@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Eye,
   EyeOff,
+  Info,
   LockKeyhole,
   LogIn,
   Mail,
@@ -14,7 +15,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { getLoginErrorMessage, login } from "@/api/auth.api";
-import { getApiErrorMessage } from "@/api/http";
+import { getApiErrorMessage, SESSION_EXPIRED_MESSAGE } from "@/api/http";
 import { PageHeader } from "@/components/page-header";
 import {
   Alert,
@@ -32,6 +33,7 @@ import {
   Spinner,
 } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/store/auth.store";
 import z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -60,6 +62,9 @@ function Login() {
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const [showPassword, setShowPassword] = useState(false);
+  const sessionExpired = useAuthStore(
+    (state) => state.endReason === "expired",
+  );
 
   const {
     register,
@@ -142,6 +147,14 @@ function Login() {
 
             <form id="login-form" onSubmit={handleSubmit(onSubmit)} noValidate>
               <CardContent className="space-y-5">
+                {sessionExpired && !mutation.isError ? (
+                  <Alert variant="info">
+                    <Info />
+                    <AlertTitle>Sesión expirada</AlertTitle>
+                    <AlertDescription>{SESSION_EXPIRED_MESSAGE}</AlertDescription>
+                  </Alert>
+                ) : null}
+
                 <div className="space-y-2">
                   <Label htmlFor="login-email">Correo electrónico</Label>
                   <div className="relative">

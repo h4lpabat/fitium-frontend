@@ -1,0 +1,234 @@
+import axios, {
+  AxiosError,
+  type AxiosAdapter,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from "axios";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+type HttpModule = typeof import("./http");
+type StoreModule = typeof import("@/store/auth.store");
+
+// El adaptador se instala en axios.defaults ANTES de importar http.ts, porque
+// axios.create copia los defaults al crear los clientes (http y refresh).
+const adapter = vi.fn<AxiosAdapter>();
+
+let httpModule: HttpModule;
+let storeModule: StoreModule;
+
+function respond(
+  config: InternalAxiosRequestConfig,
+  status: number,
+  data: unknown,
+): Promise<AxiosResponse> {
+  const response: AxiosResponse = {
+    data,
+    status,
+    statusText: String(status),
+    headers: {},
+    config,
+  };
+
+  if (status >= 400) {
+    return Promise.reject(
+      new AxiosError(
+        `Request failed with status code ${status}`,
+        AxiosError.ERR_BAD_REQUEST,
+        config,
+        undefined,
+        response,
+      ),
+    );
+  }
+
+  return Promise.resolve(response);
+}
+
+function seedSession() {
+  storeModule.useAuthStore.getState().setSession({
+    accessToken: "old-access",
+    refreshToken: "old-refresh",
+    user: { id: "u1", name: "Ana" },
+  });
+}
+
+beforeAll(async () => {
+  axios.defaults.adapter = adapter;
+  httpModule = await import("./http");
+  storeModule = await import("@/store/auth.store");
+});
+
+beforeEach(() => {
+  adapter.mockReset();
+  localStorage.clear();
+  storeModule.useAuthStore.setState({
+    accessToken: null,
+    refreshToken: null,
+    user: null,
+    sessionUpdatedAt: 0,
+    endReason: null,
+  });
+});
+
+afterEach(() => {
+  localStorage.clear();
+});
+
+describe("cliente http: timeout", () => {
+  it("el cliente compartido tiene un timeout de 15 s", () => {
+    expect(httpModule.http.defaults.timeout).toBe(15_000);
+  });
+
+  it("la petición de refresh también usa timeout", async () => {
+    seedSession();
+    adapter.mockImplementation((config) => {
+      if (config.url === "/auth/refresh") {
+        return respond(config, 200, {
+          data: {
+            accessToken: "new-access",
+            refreshToken: "new-refresh",
+            user: { id: "u1", name: "Ana" },
+          },
+        });
+      }
+
+      const auth = String(config.headers?.Authorization ?? "");
+      return auth === "Bearer new-access"
+        ? respond(config, 200, { data: "ok" })
+        : respond(config, 401, { message: "expirado" });
+    });
+
+    await httpModule.http.get("/products");
+
+    const refreshCall = adapter.mock.calls.find(
+      ([config]) => config.url === "/auth/refresh",
+    );
+    expect(refreshCall?.[0].timeout).toBe(15_000);
+  });
+
+  it("un error de timeout llega con un mensaje comprensible en español", async () => {
+    adapter.mockImplementation((config) =>
+      Promise.reject(
+        new AxiosError(
+          "timeout of 15000ms exceeded",
+          AxiosError.ECONNABORTED,
+          config,
+        ),
+      ),
+    );
+
+    const error = await httpModule.http.get("/products").catch((e) => e);
+
+    expect(httpModule.getApiErrorMessage(error)).toBe(
+      "El servidor tardó demasiado en responder. Revisa tu conexión e inténtalo de nuevo.",
+    );
+  });
+});
+
+describe("cliente http: refresh de sesión", () => {
+  it("dos 401 simultáneos comparten una sola llamada a /auth/refresh", async () => {
+    seedSession();
+    adapter.mockImplementation((config) => {
+      if (config.url === "/auth/refresh") {
+        return respond(config, 200, {
+          data: {
+            accessToken: "new-access",
+            refreshToken: "new-refresh",
+            user: { id: "u1", name: "Ana" },
+          },
+        });
+      }
+
+      const auth = String(config.headers?.Authorization ?? "");
+      return auth === "Bearer new-access"
+        ? respond(config, 200, { data: config.url })
+        : respond(config, 401, { message: "expirado" });
+    });
+
+    const [first, second] = await Promise.all([
+      httpModule.http.get("/products"),
+      httpModule.http.get("/categories"),
+    ]);
+
+    expect(first.data.data).toBe("/products");
+    expect(second.data.data).toBe("/categories");
+    expect(
+      adapter.mock.calls.filter(([config]) => config.url === "/auth/refresh"),
+    ).toHaveLength(1);
+    expect(storeModule.useAuthStore.getState().accessToken).toBe("new-access");
+  });
+
+  it("refresh rechazado: limpia la sesión con motivo 'expired' y devuelve un error comprensible", async () => {
+    seedSession();
+    adapter.mockImplementation((config) =>
+      config.url === "/auth/refresh"
+        ? respond(config, 401, { message: "Refresh token inválido" })
+        : respond(config, 401, { message: "expirado" }),
+    );
+
+    const error = await httpModule.http.post("/products", {}).catch((e) => e);
+
+    const state = storeModule.useAuthStore.getState();
+    expect(state.accessToken).toBeNull();
+    expect(state.refreshToken).toBeNull();
+    expect(state.endReason).toBe("expired");
+    expect(httpModule.isSessionExpiredError(error)).toBe(true);
+    expect(httpModule.getApiErrorMessage(error)).toBe(
+      "Tu sesión expiró. Inicia sesión de nuevo para continuar.",
+    );
+  });
+
+  it("dos 401 simultáneos con refresh rechazado: una sola llamada y ambos reciben el error de sesión expirada", async () => {
+    seedSession();
+    adapter.mockImplementation((config) =>
+      config.url === "/auth/refresh"
+        ? respond(config, 401, { message: "Refresh token inválido" })
+        : respond(config, 401, { message: "expirado" }),
+    );
+
+    const results = await Promise.allSettled([
+      httpModule.http.get("/products"),
+      httpModule.http.get("/categories"),
+    ]);
+
+    expect(
+      adapter.mock.calls.filter(([config]) => config.url === "/auth/refresh"),
+    ).toHaveLength(1);
+    for (const result of results) {
+      expect(result.status).toBe("rejected");
+      if (result.status === "rejected") {
+        expect(httpModule.isSessionExpiredError(result.reason)).toBe(true);
+      }
+    }
+    expect(storeModule.useAuthStore.getState().endReason).toBe("expired");
+  });
+
+  it("un 401 tardío tras expirar la sesión conserva el motivo 'expired'", async () => {
+    seedSession();
+    storeModule.useAuthStore.getState().clearSession("expired");
+    adapter.mockImplementation((config) =>
+      respond(config, 401, { message: "expirado" }),
+    );
+
+    await httpModule.http.get("/products").catch(() => undefined);
+
+    expect(storeModule.useAuthStore.getState().endReason).toBe("expired");
+  });
+
+  it("un fallo de red en el refresh no cierra la sesión ni marca motivo", async () => {
+    seedSession();
+    adapter.mockImplementation((config) =>
+      config.url === "/auth/refresh"
+        ? Promise.reject(
+            new AxiosError("Network Error", AxiosError.ERR_NETWORK, config),
+          )
+        : respond(config, 401, { message: "expirado" }),
+    );
+
+    await httpModule.http.get("/products").catch(() => undefined);
+
+    const state = storeModule.useAuthStore.getState();
+    expect(state.accessToken).toBe("old-access");
+    expect(state.endReason).toBeNull();
+  });
+});
