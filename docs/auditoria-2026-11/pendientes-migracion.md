@@ -20,3 +20,11 @@ Lista acumulada de ajustes que las tareas de piezas compartidas dejaron para cua
 - Backend: endpoints de "cambiar estado" que reciban el estado deseado (idempotente) + `GET /membership-plans/:id`.
 - "Nuevo plan": el usuario decidió no tocarlo por ahora.
 - Mínimo de $1.000 para abrir caja; tamaño de página de Productos (5 vs 10); confirmación/motivo en ajustes de inventario; estilo único del filtro de pastillas.
+
+## Decisiones del usuario (2026-11-21)
+- Buscador de tablas: por INICIO DE PALABRA (no subcadena).
+- Backend de 'cambiar estado' idempotente: MÁS ADELANTE, tras terminar la limpieza del frontend.
+- 'Nuevo plan': no tocar.
+
+## De refactor-r1-review
+- Ver docs/auditoria-2026-11/refactor-r1-review.md (I1, I2 y menores se corrigen en R1-bis).
