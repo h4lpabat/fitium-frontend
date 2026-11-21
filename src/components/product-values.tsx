@@ -1,11 +1,11 @@
 import { Badge } from "@/components/ui";
-import { formatCurrency } from "@/lib/format";
+import { ActiveStatusBadge } from "@/components/values/active-status-badge";
+import { MoneyAmount } from "@/components/values/money-amount";
 import {
   LOW_STOCK_THRESHOLD,
   formatUnits,
   getProductStockLabel,
 } from "@/lib/product";
-import { cn } from "@/lib/utils";
 
 function ProductPrice({
   price,
@@ -14,30 +14,11 @@ function ProductPrice({
   price?: number | null;
   className?: string;
 }) {
-  if (price == null || !Number.isFinite(price)) {
-    return <span className="text-muted-foreground">—</span>;
-  }
-
-  return (
-    <span className={cn("tabular-nums", className)}>
-      {formatCurrency(price)}
-    </span>
-  );
+  return <MoneyAmount amount={price} className={className} />;
 }
 
 function ProductStatusBadge({ isActive }: { isActive: boolean }) {
-  if (isActive) {
-    return <Badge variant="success">Activo</Badge>;
-  }
-
-  return (
-    <Badge
-      variant="outline"
-      className="border-transparent bg-muted text-muted-foreground"
-    >
-      Inactivo
-    </Badge>
-  );
+  return <ActiveStatusBadge active={isActive} />;
 }
 
 function ProductStockBadge({ stock }: { stock: number }) {
@@ -57,14 +38,7 @@ function ProductStockBadge({ stock }: { stock: number }) {
     );
   }
 
-  return (
-    <Badge
-      variant="outline"
-      className="border-transparent bg-muted text-muted-foreground"
-    >
-      {formatUnits(stock)}
-    </Badge>
-  );
+  return <Badge variant="muted">{formatUnits(stock)}</Badge>;
 }
 
 export { ProductPrice, ProductStatusBadge, ProductStockBadge };

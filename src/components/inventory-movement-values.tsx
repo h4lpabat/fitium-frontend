@@ -25,14 +25,7 @@ function InventoryMovementTypeBadge({
     return <Badge variant="warning">{label}</Badge>;
   }
 
-  return (
-    <Badge
-      variant="outline"
-      className="border-transparent bg-muted text-muted-foreground"
-    >
-      {label}
-    </Badge>
-  );
+  return <Badge variant="muted">{label}</Badge>;
 }
 
 function InventoryMovementQuantity({ quantity }: { quantity: number }) {

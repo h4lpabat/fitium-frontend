@@ -23,6 +23,7 @@ const badgeVariants = cva(
         warning:
           "bg-warning/15 text-warning-subtle-foreground [a]:hover:bg-warning/25",
         info: "bg-info/10 text-info [a]:hover:bg-info/20",
+        muted: "bg-muted text-muted-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
     },

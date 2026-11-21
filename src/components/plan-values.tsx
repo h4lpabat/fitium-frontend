@@ -1,6 +1,5 @@
-import { Badge } from "@/components/ui";
-import { formatCurrency } from "@/lib/format";
-import { cn } from "cn";
+import { ActiveStatusBadge } from "@/components/values/active-status-badge";
+import { MoneyAmount } from "@/components/values/money-amount";
 
 function PlanPrice({
   price,
@@ -9,30 +8,11 @@ function PlanPrice({
   price?: number | null;
   className?: string;
 }) {
-  if (price == null || !Number.isFinite(price)) {
-    return <span className="text-muted-foreground">—</span>;
-  }
-
-  return (
-    <span className={cn("tabular-nums", className)}>
-      {formatCurrency(price)}
-    </span>
-  );
+  return <MoneyAmount amount={price} className={className} />;
 }
 
 function PlanStatusBadge({ status }: { status: boolean }) {
-  if (status) {
-    return <Badge variant="success">Activo</Badge>;
-  }
-
-  return (
-    <Badge
-      variant="outline"
-      className="border-transparent bg-muted text-muted-foreground"
-    >
-      Inactivo
-    </Badge>
-  );
+  return <ActiveStatusBadge active={status} />;
 }
 
 export { PlanStatusBadge, PlanPrice };
