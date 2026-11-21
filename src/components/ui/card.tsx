@@ -33,9 +33,15 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
+// Por defecto sigue siendo un <div> (no altera la jerarquía existente).
+// Usa `as="h2"`/`"h3"` para que el título sea navegable como encabezado.
+function CardTitle({
+  className,
+  as: Tag = "div",
+  ...props
+}: React.ComponentProps<"div"> & { as?: "div" | "h2" | "h3" | "h4" }) {
   return (
-    <div
+    <Tag
       data-slot="card-title"
       className={cn(
         "text-base leading-snug font-medium tracking-tight group-data-[size=sm]/card:text-sm",
