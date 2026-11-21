@@ -71,8 +71,8 @@ function Login() {
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: "usuario@prueba.com",
-      password: "Usuario123#",
+      email: "",
+      password: "",
     },
     mode: "onBlur",
     reValidateMode: "onChange",
