@@ -1,3 +1,4 @@
+import { parseApiDate } from "@/lib/date";
 import type { InventoryMovementType } from "@/types/inventory.type";
 
 const quantityFormatter = new Intl.NumberFormat("es-CO");
@@ -15,13 +16,7 @@ export const inventoryMovementTypeLabels: Record<
 export function parseInventoryMovementDate(
   value?: string | null,
 ): Date | null {
-  if (!value) {
-    return null;
-  }
-
-  const date = new Date(value);
-
-  return Number.isNaN(date.getTime()) ? null : date;
+  return parseApiDate(value);
 }
 
 /**
