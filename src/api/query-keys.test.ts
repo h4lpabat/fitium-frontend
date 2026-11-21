@@ -17,10 +17,9 @@ describe("queryKeys", () => {
   });
 
   it("products e inventory coinciden con las constantes existentes", () => {
-    expect(queryKeys.products.all).toEqual(PRODUCTS_QUERY_KEY);
-    expect(queryKeys.inventory.movements()).toEqual(
-      INVENTORY_MOVEMENTS_QUERY_KEY,
-    );
+    expect(queryKeys.products.all).toBe(PRODUCTS_QUERY_KEY);
+    // Misma referencia: una sola fuente de verdad.
+    expect(queryKeys.inventory.movements()).toBe(INVENTORY_MOVEMENTS_QUERY_KEY);
     expect(queryKeys.inventory.movements({ productId: "p1" })).toEqual([
       ...INVENTORY_MOVEMENTS_QUERY_KEY,
       { productId: "p1" },
@@ -29,10 +28,8 @@ describe("queryKeys", () => {
 
   it("cash-registers coincide con las constantes existentes", () => {
     expect(queryKeys.cashRegisters.all).toEqual(["cash-registers"]);
-    expect(queryKeys.cashRegisters.open()).toEqual(
-      OPEN_CASH_REGISTER_QUERY_KEY,
-    );
-    expect(queryKeys.cashRegisters.history()).toEqual(
+    expect(queryKeys.cashRegisters.open()).toBe(OPEN_CASH_REGISTER_QUERY_KEY);
+    expect(queryKeys.cashRegisters.history()).toBe(
       CASH_REGISTER_HISTORY_QUERY_KEY,
     );
     expect(queryKeys.cashRegisters.detail("abc")).toEqual([

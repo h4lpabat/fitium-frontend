@@ -6,6 +6,7 @@ import {
   type ControllerProps,
   type FieldPathByValue,
   type FieldValues,
+  useFormState,
 } from "react-hook-form";
 
 import { FormField } from "@/components/form/form-field";
@@ -76,6 +77,11 @@ function NumericField<
   inputClassName,
 }: NumericFieldProps<TValues, TName>) {
   const changedSinceFocus = React.useRef(false);
+  const { submitCount } = useFormState({ control });
+  // `submitCount` en el que el usuario tecleó por última vez, o null si no está
+  // editando (reposo, salió del campo, o recibió el foco sin teclear).
+  const [editingAt, setEditingAt] = React.useState<number | null>(null);
+  const isEditing = editingAt === submitCount;
   const [announced, setAnnounced] = React.useState<{
     value: number | undefined;
   } | null>(null);
@@ -87,6 +93,12 @@ function NumericField<
       rules={rules}
       render={({ field, fieldState }) => {
         const previewValue = toPreviewValue(field.value);
+        // Mientras se teclea no se muestra ni anuncia el error: los pasos
+        // intermedios ("45." camino de "45.000") serían falsos errores, y el de
+        // un paso anterior sigue ahí hasta que termina la revalidación
+        // asíncrona. Reaparece al salir del campo o al enviar (`submitCount`
+        // cambia), con lo que el error de un envío fallido sí se anuncia.
+        const error = isEditing ? undefined : fieldState.error;
 
         return (
           <>
@@ -97,7 +109,8 @@ function NumericField<
               icon={icon}
               prefix={prefix}
               describedBy={describedBy}
-              error={fieldState.error?.message}
+              error={error?.message}
+              invalid={error != null}
               preview={renderPreview ? renderPreview(previewValue) : undefined}
               className={className}
             >
@@ -114,12 +127,15 @@ function NumericField<
                   className={cn(a11y.className, inputClassName)}
                   onFocus={() => {
                     changedSinceFocus.current = false;
+                    setEditingAt(null);
                   }}
                   onValueChange={(next) => {
                     changedSinceFocus.current = true;
+                    setEditingAt(submitCount);
                     field.onChange(next);
                   }}
                   onBlur={() => {
+                    setEditingAt(null);
                     field.onBlur();
                     if (renderPreview && changedSinceFocus.current) {
                       setAnnounced({ value: previewValue });

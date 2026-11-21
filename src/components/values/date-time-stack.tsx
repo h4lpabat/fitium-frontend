@@ -9,6 +9,11 @@ type DateTimeStackProps = {
 };
 
 function DateTimeStack({ date, dateTime, className }: DateTimeStackProps) {
+  // Una fecha inválida no debe lanzar (toISOString/format) ni tumbar la tabla.
+  if (Number.isNaN(date.getTime())) {
+    return <span className={cn("block", className)}>—</span>;
+  }
+
   return (
     <time
       dateTime={dateTime ?? date.toISOString()}

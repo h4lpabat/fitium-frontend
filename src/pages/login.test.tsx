@@ -59,6 +59,10 @@ describe("Login", () => {
     renderWithProviders(<Login />);
 
     expect(screen.getByText(EXPIRED_MESSAGE)).toBeInTheDocument();
+    // Se monta ya con el texto: solo role="alert" se anuncia (I1).
+    expect(
+      screen.getByText(EXPIRED_MESSAGE).closest("[data-slot=alert]"),
+    ).toHaveAttribute("role", "alert");
   });
 
   it("no muestra el aviso si no hubo expiración", () => {

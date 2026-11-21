@@ -99,6 +99,37 @@ describe("IconTile", () => {
   });
 });
 
+describe("DateTimeStack con fecha inválida (M4)", () => {
+  it("no lanza y muestra un guion", () => {
+    expect(() =>
+      render(<DateTimeStack date={new Date("no-es-fecha")} />),
+    ).not.toThrow();
+    expect(screen.getByText("—")).toBeInTheDocument();
+  });
+
+  it("no emite atributo datetime inválido", () => {
+    const { container } = render(<DateTimeStack date={new Date("x")} />);
+    expect(container.querySelector("time")).toBeNull();
+  });
+});
+
+describe("IconTile tamaño (M8)", () => {
+  it("size='sm' usa size-9 rounded-xl y icono size-4", () => {
+    const { container } = render(<IconTile icon={Package} size="sm" />);
+    const tile = container.firstElementChild;
+    expect(tile).toHaveClass("size-9", "rounded-xl");
+    expect(tile).not.toHaveClass("size-10");
+    expect(tile?.querySelector("svg")).toHaveClass("size-4");
+  });
+
+  it("por defecto sigue siendo size-10 rounded-2xl con icono size-5", () => {
+    const { container } = render(<IconTile icon={Package} />);
+    const tile = container.firstElementChild;
+    expect(tile).toHaveClass("size-10", "rounded-2xl");
+    expect(tile?.querySelector("svg")).toHaveClass("size-5");
+  });
+});
+
 describe("DetailItem", () => {
   it("usa dt/dd semánticos", () => {
     const { container } = render(

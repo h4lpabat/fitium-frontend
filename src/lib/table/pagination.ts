@@ -49,5 +49,3 @@ export function getPageItems(
     totalPages,
   ];
 }
-
-export { getPageItems as getPaginationRange };

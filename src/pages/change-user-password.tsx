@@ -209,7 +209,7 @@ function ChangeUserPassword() {
         >
           <CardContent className="space-y-4">
             {successMessage ? (
-              <Alert variant="success">
+              <Alert variant="success" role="alert">
                 <CheckCircle2 />
                 <AlertTitle>Contraseña actualizada</AlertTitle>
                 <AlertDescription>{successMessage}</AlertDescription>

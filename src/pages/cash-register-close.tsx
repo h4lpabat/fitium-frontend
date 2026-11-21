@@ -579,7 +579,7 @@ function CloseCashRegister() {
             ) : null}
 
             {hasCounted && expectedAmount === null ? (
-              <Alert variant="info">
+              <Alert variant="info" role="alert">
                 <Info />
                 <AlertTitle>Monto esperado no disponible</AlertTitle>
                 <AlertDescription>

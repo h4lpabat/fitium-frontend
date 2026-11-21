@@ -91,6 +91,11 @@ describe("CloseCashRegister", () => {
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent(/monto esperado/i);
     expect(dialog).toHaveTextContent(/\$\s?80\.000/);
+    expect(
+      screen
+        .getByText("Monto esperado no disponible")
+        .closest("[data-slot=alert]"),
+    ).toHaveAttribute("role", "alert");
     expect(closeMock).not.toHaveBeenCalled();
   });
 

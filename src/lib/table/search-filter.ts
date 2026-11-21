@@ -1,13 +1,37 @@
 import type { FilterFn, RowData, TableFeatures } from "@tanstack/react-table";
 
-/** Minúsculas (es), sin tildes ni diacríticos y con espacios colapsados. */
+/**
+ * Minúsculas (es), sin tildes ni diacríticos y con espacios colapsados.
+ *
+ * Para que los importes se encuentren sin importar cómo se escriban
+ * ("12000", "12.000", "$12.000" y "$\u00a012.000"), se quitan los separadores
+ * entre dígitos y el signo "$". Así "000" tampoco encuentra todos los miles.
+ */
 export function normalizeSearchText(value: unknown): string {
   return String(value ?? "")
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLocaleLowerCase("es")
+    .replace(/(\d)[.,](?=\d)/g, "$1")
+    .replace(/\$/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/**
+ * Fecha corta `dd/mm/aaaa` (hora local) para añadir al texto de búsqueda junto
+ * al formato largo de `formatDate`, de modo que "21/11" encuentre
+ * "21 de noviembre de 2026". Fecha inválida: cadena vacía.
+ */
+export function toSearchDateText(date: Date): string {
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+
+  return `${day}/${month}/${date.getFullYear()}`;
 }
 
 const isWordChar = (char: string | undefined) =>
