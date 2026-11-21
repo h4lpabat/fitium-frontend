@@ -1,6 +1,5 @@
 import { Badge } from "@/components/ui";
-import { formatCurrency, formatSignedCurrency } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { MoneyAmount } from "@/components/values/money-amount";
 import type { CashRegisterStatus } from "@/types/cash-register.type";
 
 function CashRegisterStatusBadge({
@@ -13,14 +12,7 @@ function CashRegisterStatusBadge({
   }
 
   if (status === "CLOSED") {
-    return (
-      <Badge
-        variant="outline"
-        className="border-transparent bg-muted text-muted-foreground"
-      >
-        Cerrada
-      </Badge>
-    );
+    return <Badge variant="muted">Cerrada</Badge>;
   }
 
   return <Badge variant="outline">Sin estado</Badge>;
@@ -33,15 +25,7 @@ function CashRegisterAmount({
   amount?: number | null;
   className?: string;
 }) {
-  if (amount == null || !Number.isFinite(amount)) {
-    return <span className="text-muted-foreground">—</span>;
-  }
-
-  return (
-    <span className={cn("tabular-nums", className)}>
-      {formatCurrency(amount)}
-    </span>
-  );
+  return <MoneyAmount amount={amount} className={className} />;
 }
 
 function CashRegisterDifference({
@@ -51,23 +35,20 @@ function CashRegisterDifference({
   difference: number | null;
   emptyLabel?: string;
 }) {
-  if (difference === null) {
-    return <span className="text-muted-foreground">{emptyLabel}</span>;
-  }
-
   return (
-    <span
-      className={cn(
-        "font-medium tabular-nums",
+    <MoneyAmount
+      amount={difference}
+      signed
+      emptyLabel={emptyLabel}
+      tone={
         difference === 0
-          ? "text-success"
-          : difference > 0
-            ? "text-info"
-            : "text-destructive",
-      )}
-    >
-      {formatSignedCurrency(difference)}
-    </span>
+          ? "positive"
+          : difference !== null && difference > 0
+            ? "info"
+            : "negative"
+      }
+      className="font-medium"
+    />
   );
 }
 

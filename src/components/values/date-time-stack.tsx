@@ -1,0 +1,26 @@
+import { formatDate, formatTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+type DateTimeStackProps = {
+  date: Date;
+  /** Valor del atributo datetime; por defecto, date.toISOString(). */
+  dateTime?: string;
+  className?: string;
+};
+
+function DateTimeStack({ date, dateTime, className }: DateTimeStackProps) {
+  return (
+    <time
+      dateTime={dateTime ?? date.toISOString()}
+      className={cn("block space-y-0.5", className)}
+    >
+      <span className="block font-medium">{formatDate(date)}</span>
+      <span className="block text-xs text-muted-foreground">
+        {formatTime(date)}
+      </span>
+    </time>
+  );
+}
+
+export { DateTimeStack };
+export type { DateTimeStackProps };

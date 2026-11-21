@@ -1,17 +1,12 @@
-import { Badge } from "@/components/ui";
+import { ActiveStatusBadge } from "@/components/values/active-status-badge";
 
 function CategoryStatusBadge({ status }: { status: boolean }) {
-  if (status) {
-    return <Badge variant="success">Activa</Badge>;
-  }
-
   return (
-    <Badge
-      variant="outline"
-      className="border-transparent bg-muted text-muted-foreground"
-    >
-      Inactiva
-    </Badge>
+    <ActiveStatusBadge
+      active={status}
+      activeLabel="Activa"
+      inactiveLabel="Inactiva"
+    />
   );
 }
 
