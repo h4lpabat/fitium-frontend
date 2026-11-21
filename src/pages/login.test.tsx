@@ -97,3 +97,43 @@ describe("Login", () => {
     expect(useAuthStore.getState().endReason).toBeNull();
   });
 });
+
+describe("Login: destino tras iniciar sesión (?next=, M-5)", () => {
+  async function loginWithNext(next: string) {
+    vi.mocked(login).mockResolvedValue({
+      accessToken: "a",
+      refreshToken: "r",
+      user: { id: "u1", name: "Ana" },
+    });
+
+    const { user } = renderWithProviders(
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="*" element={<CurrentPath />} />
+      </Routes>,
+      { route: `/login?next=${encodeURIComponent(next)}` },
+    );
+
+    await user.type(screen.getByLabelText("Correo electrónico"), "ana@fitium.app");
+    await user.type(screen.getByLabelText("Contraseña"), "secreto123");
+    await user.click(screen.getByRole("button", { name: /entrar/i }));
+
+    return screen.findByTestId("current-path");
+  }
+
+  it("una ruta interna válida se respeta: /cajas", async () => {
+    expect(await loginWithNext("/cajas")).toHaveTextContent(/^\/cajas$/);
+  });
+
+  it.each([
+    "/\\evil.com",
+    "//evil.com",
+    "https://evil.com",
+    "javascript:alert(1)",
+    "/\tevil.com",
+    "/foo\\bar",
+    "cajas",
+  ])("rechaza %j y vuelve a /", async (next) => {
+    expect(await loginWithNext(next)).toHaveTextContent(/^\/$/);
+  });
+});

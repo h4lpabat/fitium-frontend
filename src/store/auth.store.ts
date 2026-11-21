@@ -192,16 +192,18 @@ if (typeof window !== "undefined") {
       return;
     }
 
+    // Un cambio más nuevo en otra pestaña (login, logout manual o refresh) es
+    // una acción posterior: el motivo de un cierre anterior aquí ya no aplica.
+    // El motivo no se persiste, así que otra pestaña nunca lo transmite (M-3).
     if (sameAuthSnapshot(stored, current)) {
-      if (stored.sessionUpdatedAt > current.sessionUpdatedAt) {
-        useAuthStore.setState({
-          sessionUpdatedAt: stored.sessionUpdatedAt,
-        });
-      }
+      useAuthStore.setState({
+        sessionUpdatedAt: stored.sessionUpdatedAt,
+        endReason: null,
+      });
 
       return;
     }
 
-    useAuthStore.setState(stored);
+    useAuthStore.setState({ ...stored, endReason: null });
   });
 }
