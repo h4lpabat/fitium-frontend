@@ -63,8 +63,10 @@ function DialogContent({
         data-slot="dialog-content"
         data-size={size}
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl bg-popover p-6 text-sm text-popover-foreground shadow-lg ring-1 ring-black/[0.05] outline-none duration-200 dark:ring-white/[0.06]",
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-2xl bg-popover p-6 text-sm text-popover-foreground shadow-lg ring-1 ring-black/[0.05] outline-none duration-200 dark:ring-white/[0.06]",
           "data-[size=default]:sm:max-w-lg data-[size=sm]:sm:max-w-sm",
+          // Cuerpo desplazable (todo lo que no sea header/footer/cerrar); header y footer siempre visibles
+          "[&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer]):not([data-slot=dialog-close])]:-mx-1 [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer]):not([data-slot=dialog-close])]:min-h-0 [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer]):not([data-slot=dialog-close])]:overflow-y-auto [&>:not([data-slot=dialog-header]):not([data-slot=dialog-footer]):not([data-slot=dialog-close])]:px-1",
           "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
           className
         )}
@@ -92,7 +94,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-1.5 pr-8", className)}
+      className={cn("flex shrink-0 flex-col gap-1.5 pr-8", className)}
       {...props}
     />
   )
@@ -110,7 +112,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-6 -mb-6 mt-1 flex flex-col-reverse gap-2 rounded-b-2xl bg-muted/30 px-6 py-4 sm:flex-row sm:justify-end",
+        "-mx-6 -mb-6 mt-1 flex shrink-0 flex-col-reverse gap-2 rounded-b-2xl bg-muted/30 px-6 py-4 sm:flex-row sm:justify-end",
         className
       )}
       {...props}

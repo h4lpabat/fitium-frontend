@@ -57,8 +57,10 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl bg-popover p-6 text-popover-foreground shadow-lg ring-1 ring-black/[0.05] outline-none duration-200 dark:ring-white/[0.06]",
+          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100svh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-2xl bg-popover p-6 text-popover-foreground shadow-lg ring-1 ring-black/[0.05] outline-none duration-200 dark:ring-white/[0.06]",
           "data-[size=default]:sm:max-w-sm data-[size=sm]:sm:max-w-xs",
+          // Todo salvo el footer es desplazable; el footer siempre visible
+          "[&>:not([data-slot=alert-dialog-footer])]:-mx-1 [&>:not([data-slot=alert-dialog-footer])]:min-h-0 [&>:not([data-slot=alert-dialog-footer])]:overflow-y-auto [&>:not([data-slot=alert-dialog-footer])]:px-1",
           "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
           className
         )}
@@ -92,7 +94,7 @@ function AlertDialogFooter({
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        "-mx-6 -mb-6 mt-1 flex flex-col-reverse gap-2 rounded-b-2xl bg-muted/30 px-6 py-4 sm:flex-row sm:justify-end",
+        "-mx-6 -mb-6 mt-1 flex shrink-0 flex-col-reverse gap-2 rounded-b-2xl bg-muted/30 px-6 py-4 sm:flex-row sm:justify-end",
         className
       )}
       {...props}
