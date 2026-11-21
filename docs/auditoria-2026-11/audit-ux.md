@@ -25,7 +25,7 @@ Conteo: **Crítico 3 · Importante 7 · Menor 27**
 - Solución: usar `Controller` + `NumericInput` + la vista previa con `formatCurrency`, igual que en `products.tsx:439-476`. Dejar un solo `autoFocus`.
 
 ### C3. Login precargado con credenciales de prueba
-- Ubicación: `src/pages/login.tsx:73-76` (`email: "usuario@prueba.com"`, `password: "Usuario123#"`).
+- Ubicación: `src/pages/login.tsx:73-76` (`email: "usuario@prueba.com"`, `password: "[contraseña omitida]"`).
 - Escenario: cualquier persona que abra la app en el mostrador ve el formulario relleno y entra con "Entrar" sin conocer la contraseña. Además, quien sí tiene cuenta tiene que borrar los dos campos antes de escribir los suyos.
 - Solución: dejar `defaultValues` vacíos. Si se quiere comodidad en desarrollo, cargarlos solo con `import.meta.env.DEV`.
 

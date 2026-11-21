@@ -97,7 +97,7 @@ Conteo: Critico 0 | Importante 9 | Menor 11
 - M11. Enlace "Volver a caja" durante el cierre usa `aria-disabled` + `pointer-events-none` pero sigue siendo enfocable y activable con Enter (cash-register-close.tsx:560-566): el usuario de teclado puede abandonar la pantalla con el cierre en curso. 2.1.1/3.2.2. Solucion: no renderizar el enlace como `<a>` mientras `isPending` (boton disabled) o bloquear navegacion.
 
 ## Observaciones fuera de accesibilidad (para quien corresponda)
-- login.tsx:73-76: credenciales precargadas (`usuario@prueba.com` / `Usuario123#`) en defaultValues de produccion; seguridad/UX, no a11y.
+- login.tsx:73-76: credenciales precargadas (`usuario@prueba.com` / `[contraseña omitida]`) en defaultValues de produccion; seguridad/UX, no a11y.
 - components/plan-values.tsx:3: `import { cn } from "cn"` (no es el alias "@/lib/utils"); comprobar que resuelve.
 - page-header.tsx:5-8: el comentario dice que la ventana Tauri recibe el titulo; `document.title` no cambia el titulo de la ventana nativa. Para 2.4.2 en escritorio hay que llamar a `getCurrentWindow().setTitle(...)` (no verificado en ejecucion).
 - aria-live/role="status" montados con contenido ya presente no suelen anunciarse en NVDA/JAWS: conviene probar con lector real (no se hizo; solo revision de codigo).
