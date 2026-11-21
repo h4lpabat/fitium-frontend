@@ -312,7 +312,7 @@ function CategoryStatusDialog({
           : "Esta categoría ya estaba activa",
         {
           description:
-            "Alguien la cambió antes. No se hizo ningún cambio y la lista se actualizó.",
+            "No se hizo ningún cambio y la lista se actualizó.",
         },
       );
       onOpenChange(false);
@@ -606,12 +606,10 @@ function CategoryTable({
   categories,
   onEditCategory,
   onChangeCategoryStatus,
-  isStatusChangeDisabled,
 }: {
   categories: Category[];
   onEditCategory: CategoryTableMeta["onEditCategory"];
   onChangeCategoryStatus: CategoryTableMeta["onChangeCategoryStatus"];
-  isStatusChangeDisabled: boolean;
 }) {
   const [globalFilter, setGlobalFilter] = useState("");
 
@@ -632,7 +630,6 @@ function CategoryTable({
     meta: {
       onEditCategory,
       onChangeCategoryStatus,
-      isStatusChangeDisabled,
     },
   });
 
@@ -886,7 +883,6 @@ function CategoryList() {
         categories={categories}
         onEditCategory={openEditDialog}
         onChangeCategoryStatus={openStatusDialog}
-        isStatusChangeDisabled={isFetching}
       />
     );
   }

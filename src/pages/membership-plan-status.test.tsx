@@ -63,6 +63,8 @@ describe("MembershipPlanList - cambio de estado seguro", () => {
         expect.anything(),
       ),
     );
+    // No afirma quién lo cambió (puede haber sido el propio usuario).
+    expect(toast.info.mock.calls[0][1].description).not.toMatch(/alguien/i);
     expect(changeStatusPlan).not.toHaveBeenCalled();
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
   });
@@ -89,7 +91,7 @@ describe("MembershipPlanList - cambio de estado seguro", () => {
     expect(getMembershipPlans.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("mientras la lista se recarga, la acción de cambiar estado está deshabilitada", async () => {
+  it("mientras la lista se recarga, el botón de cambiar estado sigue habilitado (la pre-lectura protege)", async () => {
     getMembershipPlans.mockResolvedValue([plan]);
     const { queryClient } = renderWithProviders(<MembershipPlanList />);
     const button = await screen.findByRole("button", {
@@ -100,10 +102,69 @@ describe("MembershipPlanList - cambio de estado seguro", () => {
     getMembershipPlans.mockReturnValue(new Promise(() => {}));
     void queryClient.invalidateQueries({ queryKey: ["plans"] });
 
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Desactivar Mensual" }),
-      ).toBeDisabled(),
-    );
+    await waitFor(() => expect(getMembershipPlans).toHaveBeenCalledTimes(2));
+    expect(
+      screen.getByRole("button", { name: "Desactivar Mensual" }),
+    ).toBeEnabled();
+  });
+
+  it("tras confirmar con éxito, el foco vuelve al botón de la fila aunque la lista siga recargando", async () => {
+    getMembershipPlans.mockResolvedValue([plan]);
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const button = await screen.findByRole("button", {
+      name: "Desactivar Mensual",
+    });
+    // 1.ª lectura (pre-lectura) responde; la recarga posterior queda pendiente.
+    getMembershipPlans
+      .mockResolvedValueOnce([plan])
+      .mockReturnValue(new Promise(() => {}));
+
+    const dialog = await confirmDeactivation(user);
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveFocus());
+    expect(document.body).not.toHaveFocus();
+  });
+
+  it("si la pre-lectura falla, no envía el cambio, muestra el error y el diálogo permite reintentar", async () => {
+    getMembershipPlans.mockResolvedValueOnce([plan]);
+    getMembershipPlans.mockRejectedValueOnce(new Error("red caída"));
+    getMembershipPlans.mockResolvedValue([plan]);
+    const { user } = renderWithProviders(<MembershipPlanList />);
+
+    const dialog = await confirmDeactivation(user);
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(changeStatusPlan).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText("No pudimos cambiar el estado"),
+    ).toBeInTheDocument();
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancelar" })).toBeEnabled();
+    // La lista no se contamina con el error de la pre-lectura.
+    expect(
+      screen.getByRole("button", { name: "Desactivar Mensual", hidden: true }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^desactivar$/i }));
+    await waitFor(() => expect(changeStatusPlan).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  });
+
+  it("si la pre-lectura falla, el usuario puede cancelar y el foco vuelve al botón", async () => {
+    getMembershipPlans.mockResolvedValueOnce([plan]);
+    getMembershipPlans.mockRejectedValue(new Error("red caída"));
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const button = await screen.findByRole("button", {
+      name: "Desactivar Mensual",
+    });
+
+    const dialog = await confirmDeactivation(user);
+    await screen.findByText("No pudimos cambiar el estado");
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveFocus());
+    expect(changeStatusPlan).not.toHaveBeenCalled();
   });
 });

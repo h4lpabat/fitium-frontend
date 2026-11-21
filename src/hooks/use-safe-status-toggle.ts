@@ -8,8 +8,8 @@ import axios from "axios";
 /**
  * Resultado de un intento de cambio de estado:
  * - "toggled": el estado se cambió en el servidor.
- * - "already-in-target": el elemento ya estaba en el estado deseado (alguien
- *   lo cambió antes); no se envió nada.
+ * - "already-in-target": el elemento ya estaba en el estado deseado (no se
+ *   sabe quién lo cambió; puede haber sido el propio usuario); no se envió nada.
  * - "not-found": el elemento ya no existe; no se envió nada.
  */
 export type SafeStatusToggleOutcome =

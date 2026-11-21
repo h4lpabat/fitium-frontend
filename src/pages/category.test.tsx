@@ -61,6 +61,8 @@ describe("CategoryList - cambio de estado seguro", () => {
         expect.anything(),
       ),
     );
+    // No afirma quién lo cambió (puede haber sido el propio usuario).
+    expect(toast.info.mock.calls[0][1].description).not.toMatch(/alguien/i);
     expect(changeStatusCategory).not.toHaveBeenCalled();
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
     expect(getCategories.mock.calls.length).toBeGreaterThanOrEqual(2);
@@ -78,7 +80,7 @@ describe("CategoryList - cambio de estado seguro", () => {
     expect(changeStatusCategory).toHaveBeenCalledWith("cat-1");
   });
 
-  it("mientras la lista se recarga, la acción de cambiar estado está deshabilitada", async () => {
+  it("mientras la lista se recarga, el botón de cambiar estado sigue habilitado (la pre-lectura protege)", async () => {
     const { queryClient } = renderWithProviders(<CategoryList />);
     const button = await screen.findByRole("button", {
       name: "Desactivar Suplementos",
@@ -88,10 +90,60 @@ describe("CategoryList - cambio de estado seguro", () => {
     getCategories.mockReturnValue(new Promise(() => {}));
     void queryClient.invalidateQueries({ queryKey: ["categories"] });
 
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Desactivar Suplementos" }),
-      ).toBeDisabled(),
-    );
+    await waitFor(() => expect(getCategories).toHaveBeenCalledTimes(2));
+    expect(
+      screen.getByRole("button", { name: "Desactivar Suplementos" }),
+    ).toBeEnabled();
+  });
+
+  it("tras confirmar con éxito, el foco vuelve al botón de la fila aunque la lista siga recargando", async () => {
+    getCategoryById.mockResolvedValue(category);
+    const { user } = renderWithProviders(<CategoryList />);
+    const button = await screen.findByRole("button", {
+      name: "Desactivar Suplementos",
+    });
+    getCategories.mockReturnValue(new Promise(() => {}));
+
+    const dialog = await confirmDeactivation(user);
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveFocus());
+    expect(document.body).not.toHaveFocus();
+  });
+
+  it("si la pre-lectura falla, no envía el cambio, muestra el error y el diálogo permite reintentar", async () => {
+    getCategoryById.mockRejectedValueOnce(new Error("red caída"));
+    getCategoryById.mockResolvedValue(category);
+    const { user } = renderWithProviders(<CategoryList />);
+
+    const dialog = await confirmDeactivation(user);
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(changeStatusCategory).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText("No pudimos cambiar el estado"),
+    ).toBeInTheDocument();
+    expect(dialog).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cancelar" })).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: /^desactivar$/i }));
+    await waitFor(() => expect(changeStatusCategory).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  });
+
+  it("si la pre-lectura falla, el usuario puede cancelar y el foco vuelve al botón", async () => {
+    getCategoryById.mockRejectedValue(new Error("red caída"));
+    const { user } = renderWithProviders(<CategoryList />);
+    const button = await screen.findByRole("button", {
+      name: "Desactivar Suplementos",
+    });
+
+    const dialog = await confirmDeactivation(user);
+    await screen.findByText("No pudimos cambiar el estado");
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveFocus());
+    expect(changeStatusCategory).not.toHaveBeenCalled();
   });
 });

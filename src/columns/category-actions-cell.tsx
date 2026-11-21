@@ -40,7 +40,6 @@ function CategoryActionsCell({
             ? `Desactivar ${category.name}`
             : `Activar ${category.name}`
         }
-        disabled={meta?.isStatusChangeDisabled}
         onClick={(event) =>
           meta?.onChangeCategoryStatus(category, event.currentTarget)
         }

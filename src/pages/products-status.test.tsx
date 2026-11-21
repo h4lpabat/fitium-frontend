@@ -92,6 +92,8 @@ describe("Products - cambio de estado seguro", () => {
         expect.anything(),
       ),
     );
+    // No afirma quién lo cambió (puede haber sido el propio usuario).
+    expect(toast.info.mock.calls[0][1].description).not.toMatch(/alguien/i);
     expect(changeProductStatus).not.toHaveBeenCalled();
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
     expect(getProducts.mock.calls.length).toBeGreaterThanOrEqual(2);

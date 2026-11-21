@@ -17,8 +17,6 @@ export type PlanTableMeta = {
     plan: MembershipPlan,
     trigger?: HTMLElement | null,
   ) => void;
-  /** Deshabilita cambiar estado mientras la lista se recarga (datos posiblemente viejos). */
-  isStatusChangeDisabled?: boolean;
 };
 
 export type PlanColumnMeta = {

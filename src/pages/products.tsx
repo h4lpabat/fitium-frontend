@@ -1039,7 +1039,7 @@ function ProductStatusDialog({
           : "Este producto ya estaba activo",
         {
           description:
-            "Alguien lo cambió antes. No se hizo ningún cambio y la lista se actualizó.",
+            "No se hizo ningún cambio y la lista se actualizó.",
         },
       );
       onOpenChange(false);
