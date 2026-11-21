@@ -22,11 +22,11 @@ export type CreateProductInput = {
   stock: number;
 };
 
+// El stock no se actualiza por aquí: solo cambia con entradas y ajustes de inventario.
 export type UpdateProductInput = {
   categoryId?: string;
   name?: string;
   price?: number;
-  stock?: number;
 };
 
 export type CreateProductOutput = Product & {

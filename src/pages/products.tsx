@@ -149,6 +149,18 @@ const defaultProductFormValues: ProductFormValues = {
   stock: 1,
 };
 
+// La edición no incluye stock: este solo cambia con entradas y ajustes de
+// inventario, que dejan registro del movimiento.
+const productEditSchema = productFormSchema.omit({ stock: true });
+
+type ProductEditFormValues = z.infer<typeof productEditSchema>;
+
+const defaultProductEditFormValues: ProductEditFormValues = {
+  categoryId: "",
+  name: "",
+  price: 0,
+};
+
 const inventoryAdjustmentFormSchema = z.object({
   quantity: z
     .number("Ingresa un stock válido.")
@@ -606,9 +618,9 @@ function ProductEditDialog({
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<ProductFormValues>({
-    resolver: zodResolver(productFormSchema),
-    defaultValues: defaultProductFormValues,
+  } = useForm<ProductEditFormValues>({
+    resolver: zodResolver(productEditSchema),
+    defaultValues: defaultProductEditFormValues,
     mode: "onBlur",
     reValidateMode: "onChange",
   });
@@ -619,16 +631,14 @@ function ProductEditDialog({
         categoryId: product.category.id,
         name: product.name,
         price: product.price,
-        stock: product.stock,
       });
     }
   }, [open, product, reset]);
 
   const priceValue = useWatch({ control, name: "price" });
-  const stockValue = useWatch({ control, name: "stock" });
 
   const mutation = useMutation({
-    mutationFn: (values: ProductFormValues) => {
+    mutationFn: (values: ProductEditFormValues) => {
       if (!product) {
         throw new Error("No se identificó el producto que se intenta editar.");
       }
@@ -640,7 +650,7 @@ function ProductEditDialog({
         description: `Los cambios de "${values.name}" se guardaron correctamente.`,
       });
       void queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY });
-      reset(defaultProductFormValues);
+      reset(defaultProductEditFormValues);
       onOpenChange(false);
     },
     onError: (error) => {
@@ -653,7 +663,7 @@ function ProductEditDialog({
     },
   });
 
-  function onSubmit(values: ProductFormValues) {
+  function onSubmit(values: ProductEditFormValues) {
     if (mutation.isPending || !product || categoryOptions.length === 0) {
       return;
     }
@@ -670,7 +680,7 @@ function ProductEditDialog({
       open={open}
       onOpenChange={(nextOpen) => {
         if (!nextOpen) {
-          reset(defaultProductFormValues);
+          reset(defaultProductEditFormValues);
           mutation.reset();
         }
         onOpenChange(nextOpen);
@@ -680,7 +690,7 @@ function ProductEditDialog({
         <DialogHeader>
           <DialogTitle>Editar producto</DialogTitle>
           <DialogDescription>
-            Actualiza la información del producto y sus existencias.
+            Actualiza el nombre, la categoría y el precio del producto.
           </DialogDescription>
         </DialogHeader>
 
@@ -824,58 +834,23 @@ function ProductEditDialog({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="product-edit-stock">Stock disponible</Label>
-                <div className="relative">
+                <p className="text-sm leading-none font-medium">
+                  Stock actual
+                </p>
+                <p
+                  id="product-edit-stock-info"
+                  className="flex items-center gap-2 rounded-xl bg-muted/50 px-3 py-2 text-sm font-medium"
+                >
                   <Boxes
-                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                    className="size-4 text-muted-foreground"
                     aria-hidden="true"
                   />
-                  <Controller
-                    control={control}
-                    name="stock"
-                    render={({ field }) => (
-                      <NumericInput
-                        id="product-edit-stock"
-                        placeholder="0"
-                        className="pl-9"
-                        aria-invalid={errors.stock ? true : undefined}
-                        aria-describedby={
-                          errors.stock
-                            ? "product-edit-stock-preview product-edit-stock-error"
-                            : "product-edit-stock-preview"
-                        }
-                        readOnly
-                        value={field.value}
-                        onValueChange={field.onChange}
-                        onBlur={field.onBlur}
-                      />
-                    )}
-                  />
-                </div>
-                <p
-                  id="product-edit-stock-preview"
-                  className="text-xs text-muted-foreground"
-                >
-                  {typeof stockValue === "number" ? (
-                    <>
-                      Se guardará:{" "}
-                      <span className="font-medium text-foreground">
-                        {formatUnits(stockValue)}
-                      </span>
-                    </>
-                  ) : (
-                    "Stock no disponible."
-                  )}
+                  {product ? formatUnits(product.stock) : "No disponible"}
                 </p>
-                {errors.stock ? (
-                  <p
-                    id="product-edit-stock-error"
-                    role="alert"
-                    className="text-xs font-medium text-destructive"
-                  >
-                    {errors.stock.message}
-                  </p>
-                ) : null}
+                <p className="text-xs text-muted-foreground">
+                  El stock no se edita aquí. Para cambiarlo usa una entrada o
+                  un ajuste de inventario.
+                </p>
               </div>
             </div>
 
