@@ -321,18 +321,15 @@ function PlanStatusDialog({
   plan: MembershipPlan | null;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
-  const queryClient = useQueryClient();
   const isDeactivating = plan?.status === true;
 
   const mutation = useSafeStatusToggle({
     queryKey: ["plans"],
     // No hay GET /membership-plans/:id: se vuelve a pedir la lista completa.
+    // Se llama directo (sin escribir en la caché de la lista) para que un fallo
+    // de la pre-lectura no sustituya la tabla por la pantalla de error.
     getCurrentStatus: async (id) => {
-      const plans = await queryClient.fetchQuery({
-        queryKey: ["plans"],
-        queryFn: getMembershipPlans,
-        staleTime: 0,
-      });
+      const plans = await getMembershipPlans();
       return plans.find((item) => item.id === id)?.status ?? null;
     },
     toggleStatus: changeStatusPlan,
@@ -351,7 +348,7 @@ function PlanStatusDialog({
           : "Este plan ya estaba activo",
         {
           description:
-            "Alguien lo cambió antes. No se hizo ningún cambio y la lista se actualizó.",
+            "No se hizo ningún cambio y la lista se actualizó.",
         },
       );
       onOpenChange(false);
@@ -497,12 +494,10 @@ function MembershipPlanTable({
   plans,
   onEditPlan,
   onChangePlanStatus,
-  isStatusChangeDisabled,
 }: {
   plans: MembershipPlan[];
   onEditPlan: PlanTableMeta["onEditPlan"];
   onChangePlanStatus: PlanTableMeta["onChangePlanStatus"];
-  isStatusChangeDisabled: boolean;
 }) {
   const [globalFilter, setGlobalFilter] = useState("");
 
@@ -523,7 +518,6 @@ function MembershipPlanTable({
     meta: {
       onEditPlan,
       onChangePlanStatus,
-      isStatusChangeDisabled,
     },
   });
 
@@ -773,7 +767,6 @@ function MembershipPlanList() {
         plans={plans}
         onEditPlan={openEditDialog}
         onChangePlanStatus={openStatusDialog}
-        isStatusChangeDisabled={isFetching}
       />
     );
   }

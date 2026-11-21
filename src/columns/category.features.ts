@@ -17,8 +17,6 @@ export type CategoryTableMeta = {
     category: Category,
     trigger?: HTMLElement | null,
   ) => void;
-  /** Deshabilita cambiar estado mientras la lista se recarga (datos posiblemente viejos). */
-  isStatusChangeDisabled?: boolean;
 };
 
 export type CategoryColumnMeta = {
