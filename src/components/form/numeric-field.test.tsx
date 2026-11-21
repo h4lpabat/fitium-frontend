@@ -208,3 +208,91 @@ describe("NumericField", () => {
     expect(screen.getByLabelText("Precio")).toHaveClass("pl-9");
   });
 });
+
+describe("NumericField: revalidación tras un envío fallido (I2)", () => {
+  it("al teclear '45.000' tras un envío vacío no aparece ningún alert intermedio", async () => {
+    const user = userEvent.setup();
+    render(<AmountForm />);
+
+    await user.click(screen.getByRole("button", { name: "Abrir caja" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Ingresa el monto inicial.",
+    );
+
+    const input = screen.getByLabelText("Monto inicial");
+    const seen: string[] = [];
+    const observer = new MutationObserver(() => {
+      document
+        .querySelectorAll('[role="alert"]')
+        .forEach((node) => seen.push(`${(input as HTMLInputElement).value}|${node.textContent}`));
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    await user.type(input, "45.000");
+    observer.disconnect();
+
+    expect(seen).toEqual([]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(input).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("mientras se escribe '45.' no se muestra el error, pero sí al salir del campo", async () => {
+    const user = userEvent.setup();
+    render(<AmountForm />);
+
+    await user.click(screen.getByRole("button", { name: "Abrir caja" }));
+    const input = screen.getByLabelText("Monto inicial");
+    await user.type(input, "45.");
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await user.tab();
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Usa pesos enteros, sin centavos.",
+    );
+  });
+
+  it("un envío con un valor a medias sí muestra el error aunque el campo tenga foco", async () => {
+    const user = userEvent.setup();
+    render(<AmountForm />);
+
+    const input = screen.getByLabelText("Monto inicial");
+    await user.type(input, "45.");
+    await user.click(screen.getByRole("button", { name: "Abrir caja" }));
+
+    expect(input).toHaveFocus();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Usa pesos enteros, sin centavos.",
+    );
+  });
+});
+
+describe("NumericField: error de reglas sin mensaje (M5)", () => {
+  it("rules.required sin mensaje marca aria-invalid", async () => {
+    function RequiredForm() {
+      const { control, handleSubmit } = useForm<{ amount: number | undefined }>();
+      return (
+        <form onSubmit={handleSubmit(() => {})} noValidate>
+          <NumericField
+            control={control}
+            name="amount"
+            id="req"
+            label="Monto"
+            rules={{ required: true }}
+          />
+          <button type="submit">Enviar</button>
+        </form>
+      );
+    }
+    const user = userEvent.setup();
+    render(<RequiredForm />);
+
+    await user.click(screen.getByRole("button", { name: "Enviar" }));
+
+    expect(screen.getByLabelText("Monto")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  });
+});

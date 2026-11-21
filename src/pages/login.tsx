@@ -171,7 +171,7 @@ function Login() {
             <form id="login-form" onSubmit={handleSubmit(onSubmit)} noValidate>
               <CardContent className="space-y-5">
                 {sessionExpired && !mutation.isError ? (
-                  <Alert variant="info">
+                  <Alert variant="info" role="alert">
                     <Info />
                     <AlertTitle>Sesión expirada</AlertTitle>
                     <AlertDescription>{SESSION_EXPIRED_MESSAGE}</AlertDescription>

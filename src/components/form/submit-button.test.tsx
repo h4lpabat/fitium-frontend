@@ -17,6 +17,17 @@ function renderInForm(ui: React.ReactElement) {
   return { onSubmit, user: userEvent.setup() };
 }
 
+describe("SubmitButton (M7)", () => {
+  it("con pending se ve atenuado y sin cursor de acción", () => {
+    renderInForm(<SubmitButton pending label="Guardar" />);
+
+    const button = screen.getByRole("button");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button.className).toContain("aria-disabled:opacity-50");
+    expect(button.className).toContain("aria-disabled:cursor-not-allowed");
+  });
+});
+
 describe("SubmitButton", () => {
   it("es type=submit con la variante ember por defecto", () => {
     renderInForm(<SubmitButton pending={false} label="Guardar cambios" />);

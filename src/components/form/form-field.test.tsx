@@ -176,3 +176,38 @@ describe("FormField", () => {
     expect(screen.getByRole("button", { name: "Ver" })).toBeInTheDocument();
   });
 });
+
+describe("FormField: error sin mensaje y ayuda vacía (M5, M6)", () => {
+  function Bare(props: Partial<React.ComponentProps<typeof FormField>>) {
+    return (
+      <FormField id="x" label="Campo" {...props}>
+        {(control) => <Input {...control} />}
+      </FormField>
+    );
+  }
+
+  it("invalid sin mensaje marca aria-invalid pero no referencia un error inexistente", () => {
+    render(<Bare invalid />);
+
+    const input = screen.getByLabelText("Campo");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("error con mensaje sigue marcando y referenciando", () => {
+    render(<Bare error="Mal" />);
+
+    const input = screen.getByLabelText("Campo");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAttribute("aria-describedby", "x-error");
+  });
+
+  it.each([false, "", null])("help=%j no renderiza ni referencia ayuda", (help) => {
+    const { container } = render(<Bare help={help} />);
+
+    expect(container.querySelector("#x-help")).toBeNull();
+    expect(screen.getByLabelText("Campo")).not.toHaveAttribute(
+      "aria-describedby",
+    );
+  });
+});

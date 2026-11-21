@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import * as pagination from "@/lib/table/pagination";
 import { getPageItems } from "@/lib/table/pagination";
 
 // Caracterización de la copia usada por las páginas (category, plans, products,
@@ -26,5 +27,11 @@ describe("getPageItems", () => {
 
   it("devuelve lista vacía sin páginas", () => {
     expect(getPageItems(1, 0)).toEqual([]);
+  });
+});
+
+describe("API del módulo", () => {
+  it("no expone alias duplicados de getPageItems (M9)", () => {
+    expect(Object.keys(pagination)).toEqual(["getPageItems"]);
   });
 });

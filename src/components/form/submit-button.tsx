@@ -2,12 +2,18 @@ import { Loader2, type LucideIcon } from "lucide-react";
 import type * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type SubmitButtonProps = Omit<
   React.ComponentProps<typeof Button>,
   "children" | "type" | "asChild"
 > & {
-  /** Envío en curso: muestra el spinner y bloquea nuevos envíos. */
+  /**
+   * Envío en curso: muestra el spinner, atenúa el botón y bloquea nuevos
+   * envíos. Pasa `mutation.isPending || formState.isSubmitting`: con solo
+   * `isPending`, un doble clic durante la validación asíncrona del resolver
+   * enviaría dos veces.
+   */
   pending: boolean;
   label: React.ReactNode;
   /** Texto mientras se envía. Por defecto "Guardando…". */
@@ -30,6 +36,7 @@ function SubmitButton({
   icon: Icon,
   variant = "ember",
   onClick,
+  className,
   ...props
 }: SubmitButtonProps) {
   return (
@@ -39,6 +46,10 @@ function SubmitButton({
       variant={variant}
       aria-disabled={pending ? true : undefined}
       aria-busy={pending ? true : undefined}
+      className={cn(
+        "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+        className,
+      )}
       onClick={(event) => {
         if (pending) {
           event.preventDefault();

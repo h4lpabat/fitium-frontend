@@ -19,6 +19,11 @@ type FormFieldProps = {
   id: string;
   label: React.ReactNode;
   error?: string;
+  /**
+   * Marca el campo como inválido aunque no haya mensaje (p. ej.
+   * `fieldState.invalid` con `rules={{ required: true }}`).
+   */
+  invalid?: boolean;
   help?: React.ReactNode;
   /** Vista previa (normalmente `<ValuePreview />`); se envuelve con `<id>-preview`. */
   preview?: React.ReactNode;
@@ -51,6 +56,7 @@ function FormField({
   id,
   label,
   error,
+  invalid,
   help,
   preview,
   icon: Icon,
@@ -64,12 +70,14 @@ function FormField({
   const errorId = `${id}-error`;
   const helpId = `${id}-help`;
   const previewId = `${id}-preview`;
-  const hasError = Boolean(error);
+  const hasErrorMessage = Boolean(error);
+  const hasError = hasErrorMessage || invalid === true;
+  const hasHelp = help != null && help !== false && help !== "";
   const hasPreview = preview != null && preview !== false;
 
   const describedByIds = [
-    hasError ? errorId : null,
-    help != null ? helpId : null,
+    hasErrorMessage ? errorId : null,
+    hasHelp ? helpId : null,
     hasPreview ? previewId : null,
     ...(Array.isArray(describedBy) ? describedBy : [describedBy]),
   ].filter(Boolean);
@@ -118,7 +126,7 @@ function FormField({
       ) : (
         control
       )}
-      {help != null ? (
+      {hasHelp ? (
         <p id={helpId} className="text-xs text-muted-foreground">
           {help}
         </p>
