@@ -210,4 +210,119 @@ describe("CloseCashRegister", () => {
       screen.queryByLabelText(/monto contado físicamente/i),
     ).not.toBeInTheDocument();
   });
+
+  it("si el cierre falla cierra el diálogo, muestra el error y permite reintentar", async () => {
+    getByIdMock.mockResolvedValue(makeRegister({ expectedAmount: 150_000 }));
+    closeMock.mockRejectedValueOnce(new Error("Fallo de red"));
+    const { user } = renderPage();
+
+    await fillAndSubmit(user, "150000");
+
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: /confirmar cierre/i }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(
+      (await screen.findAllByText(/no se pudo cerrar la caja/i)).length,
+    ).toBeGreaterThan(0);
+    expect(closeMock).toHaveBeenCalledTimes(1);
+
+    await user.click(
+      screen.getByRole("button", { name: /confirmar cierre de caja/i }),
+    );
+    const retryDialog = await screen.findByRole("alertdialog");
+    await user.click(
+      within(retryDialog).getByRole("button", { name: /confirmar cierre/i }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: /caja cerrada/i }),
+    ).toBeInTheDocument();
+    expect(closeMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("tras cerrar con éxito sigue mostrando el éxito aunque la nueva consulta traiga la caja CERRADA", async () => {
+    getByIdMock
+      .mockResolvedValueOnce(makeRegister({ expectedAmount: 150_000 }))
+      .mockResolvedValue(
+        makeRegister({
+          status: "CLOSED",
+          closedAt: "2026-11-20T23:00:00.000Z",
+          countedAmount: 150_000,
+        }),
+      );
+    const { user } = renderPage();
+
+    await fillAndSubmit(user, "150000");
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: /confirmar cierre/i }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: /caja cerrada/i }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(getByIdMock.mock.calls.length).toBeGreaterThan(1));
+    expect(
+      screen.queryByRole("heading", { name: /ya está cerrada/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /caja cerrada/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("tras cerrar con éxito sigue mostrando el éxito aunque la nueva consulta falle", async () => {
+    getByIdMock
+      .mockResolvedValueOnce(makeRegister({ expectedAmount: 150_000 }))
+      .mockRejectedValue(new Error("Sin conexión"));
+    const { user } = renderPage();
+
+    await fillAndSubmit(user, "150000");
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: /confirmar cierre/i }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: /caja cerrada/i }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(getByIdMock.mock.calls.length).toBeGreaterThan(1));
+    expect(
+      screen.queryByText(/no pudimos consultar la caja/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /caja cerrada/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("si el cierre falla porque otra persona ya cerró la caja, vuelve a consultar y lo informa", async () => {
+    getByIdMock
+      .mockResolvedValueOnce(makeRegister({ expectedAmount: 150_000 }))
+      .mockResolvedValue(
+        makeRegister({
+          status: "CLOSED",
+          closedAt: "2026-11-20T23:00:00.000Z",
+          countedAmount: 150_000,
+        }),
+      );
+    closeMock.mockRejectedValueOnce(new Error("La caja ya está cerrada"));
+    const { user } = renderPage();
+
+    await fillAndSubmit(user, "150000");
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: /confirmar cierre/i }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: /esta caja ya está cerrada/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/monto contado físicamente/i),
+    ).not.toBeInTheDocument();
+  });
 });
