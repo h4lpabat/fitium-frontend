@@ -105,6 +105,8 @@ describe("NumericInput", () => {
         await user.type(input, text);
 
         expect(lastValue()).toBeNaN();
+        // aria-invalid se marca al salir del campo (ver "aria-invalid").
+        await user.tab();
         expect(input).toHaveAttribute("aria-invalid", "true");
       },
     );
@@ -121,10 +123,11 @@ describe("NumericInput", () => {
       },
     );
 
-    it("marca el campo como inválido mientras tenga centavos", async () => {
+    it("marca el campo como inválido al salir si tiene centavos", async () => {
       const { user, input } = setup();
 
       await user.type(input, "4500,50");
+      await user.tab();
 
       expect(input).toHaveAttribute("aria-invalid", "true");
     });
@@ -157,6 +160,7 @@ describe("NumericInput", () => {
       await user.paste("100000000000000000000");
 
       expect(lastValue()).toBeNaN();
+      await user.tab();
       expect(input).toHaveAttribute("aria-invalid", "true");
     });
 
@@ -168,6 +172,93 @@ describe("NumericInput", () => {
       await user.click(screen.getByRole("button", { name: "Otro" }));
 
       expect(input.value).toBe("100000000000000000000");
+    });
+  });
+
+  describe("aria-invalid: sin parpadeo mientras se teclea", () => {
+    it('no marca inválido en ningún paso intermedio al teclear "45.000" (aunque "45." entregue NaN)', async () => {
+      const { user, input, onValue } = setup();
+      const invalidPerKeystroke: (string | null)[] = [];
+
+      await user.click(input);
+      for (const char of "45.000") {
+        await user.keyboard(char);
+        invalidPerKeystroke.push(input.getAttribute("aria-invalid"));
+      }
+
+      // "45." sí se entrega como NaN: el valor sigue siendo estricto.
+      expect(onValue.mock.calls.map(([value]) => value)).toEqual([
+        4,
+        45,
+        Number.NaN,
+        Number.NaN,
+        Number.NaN,
+        45_000,
+      ]);
+      expect(invalidPerKeystroke).toEqual([null, null, null, null, null, null]);
+    });
+
+    it("marca inválido al salir del campo con un valor inválido", async () => {
+      const { user, input } = setup();
+
+      await user.type(input, "45.");
+      expect(input).not.toHaveAttribute("aria-invalid");
+
+      await user.tab();
+
+      expect(input).toHaveAttribute("aria-invalid", "true");
+    });
+
+    it("al volver al campo sigue inválido mientras se corrige y se limpia al quedar válido", async () => {
+      const { user, input } = setup();
+
+      await user.type(input, "45.");
+      await user.tab();
+      await user.click(input);
+
+      expect(input).toHaveAttribute("aria-invalid", "true");
+
+      await user.keyboard("0");
+      expect(input).toHaveAttribute("aria-invalid", "true");
+
+      await user.keyboard("00");
+      expect(input).not.toHaveAttribute("aria-invalid");
+
+      // Ya corregido, un nuevo separador intermedio no vuelve a parpadear.
+      await user.keyboard("{Backspace}{Backspace}{Backspace}");
+      expect(input).not.toHaveAttribute("aria-invalid");
+    });
+
+    it("respeta aria-invalid explícito (p. ej. error del formulario al enviar) aunque tenga el foco", async () => {
+      render(
+        <NumericInput
+          aria-label="Monto"
+          aria-invalid
+          value={undefined}
+          onValueChange={() => {}}
+        />,
+      );
+      const input = screen.getByLabelText("Monto");
+      const user = userEvent.setup();
+
+      await user.click(input);
+
+      expect(input).toHaveAttribute("aria-invalid", "true");
+    });
+
+    it("un valor inválido recibido sin foco se marca inválido de inmediato", () => {
+      render(
+        <NumericInput
+          aria-label="Monto"
+          value={Number.NaN}
+          onValueChange={() => {}}
+        />,
+      );
+
+      expect(screen.getByLabelText("Monto")).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
     });
   });
 
@@ -204,6 +295,7 @@ describe("NumericInput", () => {
         await user.type(input, text);
 
         expect(lastValue()).toBeNaN();
+        await user.tab();
         expect(input).toHaveAttribute("aria-invalid", "true");
       },
     );

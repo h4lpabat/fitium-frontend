@@ -90,6 +90,16 @@ function NumericInput({
 }: NumericInputProps) {
   const [isFocused, setIsFocused] = React.useState(false);
   const [draft, setDraft] = React.useState("");
+  // El valor ya estaba marcado inválido al entrar al campo: se mantiene la
+  // marca mientras se corrige y se retira en cuanto el valor es válido.
+  const [isCorrecting, setIsCorrecting] = React.useState(false);
+
+  // Mientras se teclea, los pasos intermedios ("45." camino de "45.000") no
+  // se marcan inválidos para no parpadear: la marca aparece al salir del
+  // campo. El valor entregado sigue siendo NaN en esos pasos, y un
+  // `aria-invalid` explícito (error del formulario al enviar) manda siempre.
+  const showInvalid =
+    !isValidAmount(value) && (!isFocused || isCorrecting);
 
   return (
     <Input
@@ -97,15 +107,14 @@ function NumericInput({
       type="text"
       inputMode="numeric"
       autoComplete="off"
-      aria-invalid={
-        props["aria-invalid"] ?? (isValidAmount(value) ? undefined : true)
-      }
+      aria-invalid={props["aria-invalid"] ?? (showInvalid ? true : undefined)}
       className={cn("tabular-nums", className)}
       value={
         isFocused || Number.isNaN(value) ? draft : formatNumericValue(value)
       }
       onFocus={(event) => {
         setIsFocused(true);
+        setIsCorrecting(!isValidAmount(value));
         // Un texto rechazado (NaN) se conserva tal cual para poder corregirlo.
         if (!Number.isNaN(value)) {
           setDraft(formatNumericValue(value));
@@ -116,6 +125,9 @@ function NumericInput({
         const nextValue = parseNumericValue(event.target.value);
 
         setDraft(sanitizeNumericText(event.target.value));
+        if (isValidAmount(nextValue)) {
+          setIsCorrecting(false);
+        }
         onValueChange(nextValue);
       }}
       onBlur={(event) => {
