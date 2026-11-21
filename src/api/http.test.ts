@@ -217,7 +217,28 @@ describe("cliente http: escrituras inciertas, alcance (M-B, M-C)", () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  it.each(["/auth/register", "/auth/refresh", "/auth/logout"])(
+  it.each([
+    ["post", "/auth/register"],
+    ["patch", "/auth/change-password/user-1"],
+    ["patch", "/auth/change-status/user-1"],
+  ] as const)(
+    "el timeout de %s %s sí es una escritura incierta (guarda datos)",
+    async (method, url) => {
+      adapter.mockImplementation(timeoutAdapter);
+      const listener = vi.fn();
+      const unsubscribe = httpModule.onUncertainWrite(listener);
+
+      const error = await httpModule.http
+        .request({ url, method, data: {} })
+        .catch((e) => e);
+      unsubscribe();
+
+      expect(httpModule.getApiErrorMessage(error)).toBe(UNCERTAIN_WRITE_MESSAGE);
+      expect(listener).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(["/auth/refresh", "/auth/logout"])(
     "el timeout de %s no es una escritura incierta",
     async (url) => {
       adapter.mockImplementation(timeoutAdapter);

@@ -434,6 +434,7 @@ function InventoryMovementsTable({
         count={filteredCount}
         emptyMessage={emptyTitle}
         busy={isFetching}
+        announceKey={filterSignature}
       />
 
       {pageRows.length === 0 ? (
@@ -544,6 +545,8 @@ function InventoryMovementsTable({
             rangeEnd={rangeEnd}
             total={filteredCount}
             onPageChange={(page) => goToPage(page - 1)}
+            // TableStatus ya anuncia el recuento: evita el doble anuncio.
+            announce={false}
           />
         </>
       )}
@@ -584,9 +587,11 @@ function InventoryMovements() {
     data: movements,
     error,
     errorUpdateCount,
+    dataUpdatedAt,
     isError,
     isFetching,
     isPending,
+    isPlaceholderData,
     isSuccess,
     refetch,
   } = useQuery({
@@ -638,10 +643,38 @@ function InventoryMovements() {
     filtersHeadingRef.current?.focus();
   }
 
-  // Sin datos previos, React Query devuelve la consulta a «pending» al
-  // reintentar tras un error. Mantenemos el ErrorState montado durante el
-  // reintento para que el botón conserve el foco y anuncie «Cargando…».
-  const isRetryingAfterError = isPending && isFetching && errorUpdateCount > 0;
+  // Reintento lanzado desde el ErrorState. Guardamos el error mostrado, el
+  // contador de errores y la fecha de los datos en ese momento: el reintento
+  // sigue en curso mientras no llegue ni un error nuevo ni datos nuevos. No basta con
+  // `isPending`: si el error llegó tras cambiar un filtro, keepPreviousData
+  // devuelve los datos del filtro anterior (`isPlaceholderData`) y la consulta
+  // deja de estar «pending» durante el reintento. Así el ErrorState (y el foco
+  // en «Reintentar») sigue montado y su mensaje no cambia hasta el resultado.
+  const [retry, setRetry] = useState<{
+    error: unknown;
+    filterSignature: string;
+    errorUpdateCount: number;
+    dataUpdatedAt: number;
+  } | null>(null);
+
+  const isRetryingAfterError =
+    retry !== null &&
+    retry.filterSignature === filterSignature &&
+    retry.errorUpdateCount === errorUpdateCount &&
+    retry.dataUpdatedAt === dataUpdatedAt;
+
+  // Terminado el reintento se olvida la instantánea, para que no pueda volver
+  // a coincidir más adelante (p. ej. si la consulta se recrea en la caché).
+  if (retry !== null && !isRetryingAfterError) {
+    setRetry(null);
+  }
+
+  function retryAfterError() {
+    setRetry({ error, filterSignature, errorUpdateCount, dataUpdatedAt });
+    return refetch();
+  }
+
+  const displayedError = isRetryingAfterError ? retry.error : error;
 
   let content: ReactNode;
 
@@ -657,13 +690,13 @@ function InventoryMovements() {
       <ErrorState
         title="No pudimos cargar los movimientos"
         description={getInventoryErrorMessage(
-          error,
+          displayedError,
           "Revisa tu conexión e inténtalo de nuevo.",
         )}
         actions={
           <RetryButton
-            onRetry={() => refetch()}
-            isRetrying={isFetching}
+            onRetry={retryAfterError}
+            isRetrying={isFetching || isRetryingAfterError}
             focusTarget={MOVEMENTS_TITLE_ID}
           />
         }
@@ -682,7 +715,12 @@ function InventoryMovements() {
         }
       />
     );
-  } else if (isSuccess && rows.length === 0 && !hasFilters) {
+  } else if (
+    isSuccess &&
+    !isPlaceholderData &&
+    rows.length === 0 &&
+    !hasFilters
+  ) {
     content = (
       <EmptyState
         icon={ArrowLeftRight}
