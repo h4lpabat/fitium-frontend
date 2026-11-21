@@ -3,9 +3,14 @@ import {
   createCategory,
   editCategory,
   getCategories,
+  getCategoryById,
   getCategoryErrorMessage,
   type Category,
 } from "@/api/category.api";
+import {
+  isNotFoundError,
+  useSafeStatusToggle,
+} from "@/hooks/use-safe-status-toggle";
 import {
   categoryColumns,
   categoryGlobalFilterFn,
@@ -260,6 +265,18 @@ function CategoryEditDialog({
   );
 }
 
+async function getCategoryCurrentStatus(id: string): Promise<boolean | null> {
+  try {
+    const category = await getCategoryById(id);
+    return category.status;
+  } catch (error) {
+    if (isNotFoundError(error)) {
+      return null;
+    }
+    throw error;
+  }
+}
+
 function CategoryStatusDialog({
   open,
   onOpenChange,
@@ -271,19 +288,13 @@ function CategoryStatusDialog({
   category: Category | null;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
-  const queryClient = useQueryClient();
   const isDeactivating = category?.status === true;
 
-  const mutation = useMutation({
-    mutationFn: () => {
-      if (!category) {
-        throw new Error(
-          "No se identificó la categoría que se intenta cambiar.",
-        );
-      }
-      return changeStatusCategory(category.id);
-    },
-    onSuccess: () => {
+  const mutation = useSafeStatusToggle({
+    queryKey: ["categories"],
+    getCurrentStatus: getCategoryCurrentStatus,
+    toggleStatus: changeStatusCategory,
+    onToggled: () => {
       toast.success(
         isDeactivating ? "Categoría desactivada" : "Categoría activada",
         {
@@ -292,7 +303,24 @@ function CategoryStatusDialog({
             : "La categoría volvió a estar disponible para clasificar productos.",
         },
       );
-      void queryClient.invalidateQueries({ queryKey: ["categories"] });
+      onOpenChange(false);
+    },
+    onAlreadyInTarget: () => {
+      toast.info(
+        isDeactivating
+          ? "Esta categoría ya estaba desactivada"
+          : "Esta categoría ya estaba activa",
+        {
+          description:
+            "Alguien la cambió antes. No se hizo ningún cambio y la lista se actualizó.",
+        },
+      );
+      onOpenChange(false);
+    },
+    onNotFound: () => {
+      toast.warning("Esta categoría ya no existe", {
+        description: "No se hizo ningún cambio y la lista se actualizó.",
+      });
       onOpenChange(false);
     },
     onError: (error) => {
@@ -364,11 +392,11 @@ function CategoryStatusDialog({
             onClick={(event) => {
               event.preventDefault();
 
-              if (mutation.isPending) {
+              if (mutation.isPending || !category) {
                 return;
               }
 
-              mutation.mutate();
+              mutation.mutate({ id: category.id, seenStatus: category.status });
             }}
           >
             {mutation.isPending ? (
@@ -578,10 +606,12 @@ function CategoryTable({
   categories,
   onEditCategory,
   onChangeCategoryStatus,
+  isStatusChangeDisabled,
 }: {
   categories: Category[];
   onEditCategory: CategoryTableMeta["onEditCategory"];
   onChangeCategoryStatus: CategoryTableMeta["onChangeCategoryStatus"];
+  isStatusChangeDisabled: boolean;
 }) {
   const [globalFilter, setGlobalFilter] = useState("");
 
@@ -602,6 +632,7 @@ function CategoryTable({
     meta: {
       onEditCategory,
       onChangeCategoryStatus,
+      isStatusChangeDisabled,
     },
   });
 
@@ -855,6 +886,7 @@ function CategoryList() {
         categories={categories}
         onEditCategory={openEditDialog}
         onChangeCategoryStatus={openStatusDialog}
+        isStatusChangeDisabled={isFetching}
       />
     );
   }

@@ -84,6 +84,7 @@ function ProductActionsCell({
                 ? undefined
                 : "text-success focus:bg-success/10 focus:text-success"
             }
+            disabled={meta?.isStatusChangeDisabled}
             onSelect={() =>
               meta?.onChangeProductStatus(product, triggerRef.current)
             }

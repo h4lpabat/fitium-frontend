@@ -36,6 +36,7 @@ function MembershipPlanActionsCell({
         aria-label={
           plan.status ? `Desactivar ${plan.name}` : `Activar ${plan.name}`
         }
+        disabled={meta?.isStatusChangeDisabled}
         onClick={(event) => meta?.onChangePlanStatus(plan, event.currentTarget)}
       >
         {plan.status ? (

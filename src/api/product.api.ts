@@ -13,6 +13,16 @@ export async function getProducts(): Promise<ProductWithCategoryRow[]> {
   return response.data.data;
 }
 
+export async function getProductById(
+  id: string,
+): Promise<CreateProductOutput> {
+  const response = await http.get<ApiResponse<CreateProductOutput>>(
+    `/products/${id}`,
+  );
+
+  return response.data.data;
+}
+
 export async function createProduct(
   input: CreateProductInput,
 ): Promise<CreateProductOutput> {
