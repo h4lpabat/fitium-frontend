@@ -20,6 +20,9 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90 focus-visible:ring-destructive/25 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // CTA principal único de la vista (UI_RULES 7.2).
+        ember:
+          "bg-ember text-primary-foreground shadow-sm hover:brightness-[1.03]",
       },
       size: {
         default:

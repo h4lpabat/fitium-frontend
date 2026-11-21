@@ -63,11 +63,13 @@ describe("OpenCashRegister", () => {
       },
     );
 
-    it("marca el campo como inválido antes de enviar", async () => {
+    it("marca el campo como inválido antes de enviar (al salir del campo)", async () => {
       const { user } = renderWithProviders(<OpenCashRegister />);
       const input = screen.getByLabelText(/monto inicial/i);
 
       await user.type(input, "4500,50");
+      // NumericInput marca aria-invalid al salir del campo, no al teclear.
+      await user.tab();
 
       expect(input).toHaveAttribute("aria-invalid", "true");
     });
