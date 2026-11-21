@@ -194,6 +194,88 @@ describe("cliente http: timeout de una escritura (I-2)", () => {
   });
 });
 
+describe("cliente http: escrituras inciertas, alcance (M-B, M-C)", () => {
+  function networkAdapter(config: InternalAxiosRequestConfig) {
+    return Promise.reject(
+      new AxiosError("Network Error", AxiosError.ERR_NETWORK, config),
+    );
+  }
+
+  it("el timeout del login no dice 'no sabemos si se guardó' ni notifica", async () => {
+    adapter.mockImplementation(timeoutAdapter);
+    const listener = vi.fn();
+    const unsubscribe = httpModule.onUncertainWrite(listener);
+
+    const error = await httpModule.http
+      .post("/auth/login", {})
+      .catch((e) => e);
+    unsubscribe();
+
+    expect(httpModule.getApiErrorMessage(error)).toBe(
+      "El servidor tardó demasiado en responder. Revisa tu conexión e inténtalo de nuevo.",
+    );
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it.each(["/auth/register", "/auth/refresh", "/auth/logout"])(
+    "el timeout de %s no es una escritura incierta",
+    async (url) => {
+      adapter.mockImplementation(timeoutAdapter);
+      const listener = vi.fn();
+      const unsubscribe = httpModule.onUncertainWrite(listener);
+
+      const error = await httpModule.http.post(url, {}).catch((e) => e);
+      unsubscribe();
+
+      expect(httpModule.getApiErrorMessage(error)).not.toBe(
+        UNCERTAIN_WRITE_MESSAGE,
+      );
+      expect(listener).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["post", "put", "patch", "delete"] as const)(
+    "%s sin respuesta por red caída: incierta y notifica",
+    async (method) => {
+      adapter.mockImplementation(networkAdapter);
+      const listener = vi.fn();
+      const unsubscribe = httpModule.onUncertainWrite(listener);
+
+      const error = await httpModule.http
+        .request({ url: "/inventory-movements/entry", method })
+        .catch((e) => e);
+      unsubscribe();
+
+      expect(httpModule.getApiErrorMessage(error)).toBe(UNCERTAIN_WRITE_MESSAGE);
+      expect(listener).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("un GET sin conexión conserva el mensaje de red y no notifica", async () => {
+    adapter.mockImplementation(networkAdapter);
+    const listener = vi.fn();
+    const unsubscribe = httpModule.onUncertainWrite(listener);
+
+    const error = await httpModule.http.get("/products").catch((e) => e);
+    unsubscribe();
+
+    expect(httpModule.getApiErrorMessage(error)).toBe(
+      "No hay conexión con el servidor. Revisa la red e inténtalo de nuevo.",
+    );
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("el login sin conexión conserva el mensaje de red", async () => {
+    adapter.mockImplementation(networkAdapter);
+
+    const error = await httpModule.http.post("/auth/login", {}).catch((e) => e);
+
+    expect(httpModule.getApiErrorMessage(error)).toBe(
+      "No hay conexión con el servidor. Revisa la red e inténtalo de nuevo.",
+    );
+  });
+});
+
 describe("cliente http: sesión aplicada desde otra pestaña (M-3)", () => {
   it("si otra pestaña ya refrescó, adopta su sesión y limpia el motivo 'expired'", async () => {
     seedSession();

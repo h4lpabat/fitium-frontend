@@ -61,6 +61,12 @@ function isPublicAuthEndpoint(url?: string) {
   );
 }
 
+// Login, registro, refresh y demás /auth/*: no guardan datos del usuario, así
+// que un fallo ahí nunca es "no sabemos si se guardó".
+function isAuthEndpoint(url?: string) {
+  return Boolean(url && url.includes("/auth/"));
+}
+
 export const UNCERTAIN_WRITE_MESSAGE =
   "El servidor tardó demasiado en responder y no sabemos si se guardó. Revisa los datos antes de volver a intentarlo.";
 
@@ -71,14 +77,19 @@ function isTimeoutError(error: AxiosError): boolean {
 }
 
 /**
- * Una escritura que expiró pudo haberse guardado en el servidor: reintentarla
- * a ciegas puede duplicar datos (p. ej. una entrada de inventario).
+ * Una escritura que falló sin respuesta (timeout o conexión caída tras
+ * enviar) pudo haberse guardado en el servidor: reintentarla a ciegas puede
+ * duplicar datos (p. ej. una entrada de inventario).
  */
 function isUncertainWriteError(error: AxiosError): boolean {
   const method = error.config?.method?.toLowerCase();
 
   return Boolean(
-    !error.response && isTimeoutError(error) && method && WRITE_METHODS.has(method),
+    !error.response &&
+      method &&
+      WRITE_METHODS.has(method) &&
+      !isAuthEndpoint(error.config?.url) &&
+      (isTimeoutError(error) || error.code === "ERR_NETWORK"),
   );
 }
 

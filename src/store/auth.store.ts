@@ -192,13 +192,13 @@ if (typeof window !== "undefined") {
       return;
     }
 
-    // Un cambio más nuevo en otra pestaña (login, logout manual o refresh) es
-    // una acción posterior: el motivo de un cierre anterior aquí ya no aplica.
-    // El motivo no se persiste, así que otra pestaña nunca lo transmite (M-3).
+    // Mismo estado que aquí (p. ej. sesión vacía por un 401 atrasado en otra
+    // pestaña): no cambia nada para el usuario, así que se conserva el aviso
+    // "sesión expirada" que ya se muestra aquí. Un cambio real (login, logout
+    // manual o refresh) cae en la rama siguiente y sí limpia el motivo (M-3).
     if (sameAuthSnapshot(stored, current)) {
       useAuthStore.setState({
         sessionUpdatedAt: stored.sessionUpdatedAt,
-        endReason: null,
       });
 
       return;

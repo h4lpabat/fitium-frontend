@@ -43,13 +43,15 @@ function sanitizeNumericText(text: string) {
 
 // Miles válidos en COP: 1-3 dígitos y luego grupos de exactamente 3 con el
 // mismo separador ("45.000", "1.500.000", "45,000").
-const THOUSANDS_PATTERN = /^\d{1,3}(?:([.,])\d{3})(?:\1\d{3})*$/;
+// El primer grupo no puede empezar en cero ("0.500" no es 500).
+const THOUSANDS_PATTERN = /^[1-9]\d{0,2}(?:([.,])\d{3})(?:\1\d{3})*$/;
 /**
  * Interpreta el texto como pesos COP enteros. Nunca adivina: si el texto no es
  * inequívocamente un entero, entrega NaN (inválido) y el campo conserva el
  * texto tal cual para corregirlo.
  *
  * - "" → undefined (vacío).
+ * - Texto que termina en separador ("45.", "4500,") → NaN.
  * - Sin separadores o con miles válidos → entero ("1.500.000" → 1500000).
  * - Cualquier parte decimal, incluidos ceros ("45.00", "4500,50",
  *   "1.500.00", "150.000,00") → NaN: "45.00" podría ser 45 o un 45.000 mal
@@ -58,11 +60,15 @@ const THOUSANDS_PATTERN = /^\d{1,3}(?:([.,])\d{3})(?:\1\d{3})*$/;
  * - Entero que excede el máximo seguro → NaN (no vacío).
  */
 function parseNumericValue(value: string) {
-  // Un separador final ("45.") es un estado intermedio al teclear "45.000".
-  const text = sanitizeNumericText(value).replace(/[.,]+$/, "");
+  const text = sanitizeNumericText(value);
 
   if (!text) {
     return undefined;
+  }
+
+  // Un separador final ("45.", "4500,") es ambiguo: no se adivina.
+  if (/[.,]$/.test(text)) {
+    return Number.NaN;
   }
 
   if (!/[.,]/.test(text) || THOUSANDS_PATTERN.test(text)) {
