@@ -16,7 +16,6 @@ import { InventoryMovements } from "@/pages/inventory-movements";
 import { Login } from "@/pages/login";
 import { Memberships } from "@/pages/memberships";
 import { NotFoundPage } from "@/pages/not-found";
-import { Plans } from "@/pages/plans";
 import { Products } from "@/pages/products";
 import { RouteErrorPage } from "@/pages/route-error";
 import RoutinesPage from "@/pages/routines";
