@@ -28,3 +28,4 @@ Lista acumulada de ajustes que las tareas de piezas compartidas dejaron para cua
 
 ## De refactor-r1-review
 - Ver docs/auditoria-2026-11/refactor-r1-review.md (I1, I2 y menores se corrigen en R1-bis).
+- Conectar toSearchDateText(openedAt/closedAt) en getCashRegisterSearchValue (lib/cash-register.ts) al migrar el historial de caja, para que '21/11' encuentre la fecha.
