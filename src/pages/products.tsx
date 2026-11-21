@@ -38,10 +38,15 @@ import {
 import {
   changeProductStatus,
   createProduct,
+  getProductById,
   getProductErrorMessage,
   getProducts,
   updateProduct,
 } from "@/api/product.api";
+import {
+  isNotFoundError,
+  useSafeStatusToggle,
+} from "@/hooks/use-safe-status-toggle";
 import { getCategories, type Category } from "@/api/category.api";
 import {
   productColumns,
@@ -987,6 +992,18 @@ function ProductEditDialog({
   );
 }
 
+async function getProductCurrentStatus(id: string): Promise<boolean | null> {
+  try {
+    const product = await getProductById(id);
+    return product.isActive;
+  } catch (error) {
+    if (isNotFoundError(error)) {
+      return null;
+    }
+    throw error;
+  }
+}
+
 function ProductStatusDialog({
   open,
   onOpenChange,
@@ -998,18 +1015,13 @@ function ProductStatusDialog({
   product: ProductWithCategoryRow | null;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
-  const queryClient = useQueryClient();
   const isDeactivating = product?.isActive === true;
 
-  const mutation = useMutation({
-    mutationFn: () => {
-      if (!product) {
-        throw new Error("No se identificó el producto que se intenta cambiar.");
-      }
-
-      return changeProductStatus(product.id);
-    },
-    onSuccess: () => {
+  const mutation = useSafeStatusToggle({
+    queryKey: PRODUCTS_QUERY_KEY,
+    getCurrentStatus: getProductCurrentStatus,
+    toggleStatus: changeProductStatus,
+    onToggled: () => {
       toast.success(
         isDeactivating ? "Producto desactivado" : "Producto activado",
         {
@@ -1018,7 +1030,24 @@ function ProductStatusDialog({
             : "El producto volvió a estar disponible para la venta.",
         },
       );
-      void queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY });
+      onOpenChange(false);
+    },
+    onAlreadyInTarget: () => {
+      toast.info(
+        isDeactivating
+          ? "Este producto ya estaba desactivado"
+          : "Este producto ya estaba activo",
+        {
+          description:
+            "Alguien lo cambió antes. No se hizo ningún cambio y la lista se actualizó.",
+        },
+      );
+      onOpenChange(false);
+    },
+    onNotFound: () => {
+      toast.warning("Este producto ya no existe", {
+        description: "No se hizo ningún cambio y la lista se actualizó.",
+      });
       onOpenChange(false);
     },
     onError: (error) => {
@@ -1092,11 +1121,11 @@ function ProductStatusDialog({
             onClick={(event) => {
               event.preventDefault();
 
-              if (mutation.isPending) {
+              if (mutation.isPending || !product) {
                 return;
               }
 
-              mutation.mutate();
+              mutation.mutate({ id: product.id, seenStatus: product.isActive });
             }}
           >
             {mutation.isPending ? (
@@ -1162,6 +1191,7 @@ function ProductsTable({
   onEntryProduct,
   onAdjustmentProduct,
   onChangeProductStatus,
+  isStatusChangeDisabled,
 }: {
   rows: ProductWithCategoryRow[];
   categories: Category[];
@@ -1172,6 +1202,7 @@ function ProductsTable({
   onEntryProduct: (product: ProductWithCategoryRow) => void;
   onAdjustmentProduct: (product: ProductWithCategoryRow) => void;
   onChangeProductStatus: (product: ProductWithCategoryRow) => void;
+  isStatusChangeDisabled: boolean;
 }) {
   const [globalFilter, setGlobalFilter] = useState("");
 
@@ -1195,6 +1226,7 @@ function ProductsTable({
       onEntryProduct,
       onAdjustmentProduct,
       onChangeProductStatus,
+      isStatusChangeDisabled,
     },
   });
 
@@ -1869,6 +1901,7 @@ function Products() {
         onEntryProduct={handleEntryProduct}
         onAdjustmentProduct={handleAdjustmentProduct}
         onChangeProductStatus={handleChangeProductStatus}
+        isStatusChangeDisabled={isFetching}
       />
     );
   }

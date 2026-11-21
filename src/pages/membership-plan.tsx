@@ -5,6 +5,7 @@ import {
   getPlanErrorMessage,
   type MembershipPlan,
 } from "@/api/membership-plan.api";
+import { useSafeStatusToggle } from "@/hooks/use-safe-status-toggle";
 import {
   planColumns,
   planGlobalFilterFn,
@@ -323,20 +324,42 @@ function PlanStatusDialog({
   const queryClient = useQueryClient();
   const isDeactivating = plan?.status === true;
 
-  const mutation = useMutation({
-    mutationFn: () => {
-      if (!plan) {
-        throw new Error("No se identificó el plan que se intenta cambiar.");
-      }
-      return changeStatusPlan(plan.id);
+  const mutation = useSafeStatusToggle({
+    queryKey: ["plans"],
+    // No hay GET /membership-plans/:id: se vuelve a pedir la lista completa.
+    getCurrentStatus: async (id) => {
+      const plans = await queryClient.fetchQuery({
+        queryKey: ["plans"],
+        queryFn: getMembershipPlans,
+        staleTime: 0,
+      });
+      return plans.find((item) => item.id === id)?.status ?? null;
     },
-    onSuccess: () => {
+    toggleStatus: changeStatusPlan,
+    onToggled: () => {
       toast.success(isDeactivating ? "Plan desactivado" : "Plan activado", {
         description: isDeactivating
           ? "El plan dejó de estar disponible para crear membresias."
           : "El plan volvió a estar disponible para crear membresias.",
       });
-      void queryClient.invalidateQueries({ queryKey: ["plans"] });
+      onOpenChange(false);
+    },
+    onAlreadyInTarget: () => {
+      toast.info(
+        isDeactivating
+          ? "Este plan ya estaba desactivado"
+          : "Este plan ya estaba activo",
+        {
+          description:
+            "Alguien lo cambió antes. No se hizo ningún cambio y la lista se actualizó.",
+        },
+      );
+      onOpenChange(false);
+    },
+    onNotFound: () => {
+      toast.warning("Este plan ya no existe", {
+        description: "No se hizo ningún cambio y la lista se actualizó.",
+      });
       onOpenChange(false);
     },
     onError: (error) => {
@@ -410,11 +433,11 @@ function PlanStatusDialog({
             onClick={(event) => {
               event.preventDefault();
 
-              if (mutation.isPending) {
+              if (mutation.isPending || !plan) {
                 return;
               }
 
-              mutation.mutate();
+              mutation.mutate({ id: plan.id, seenStatus: plan.status });
             }}
           >
             {mutation.isPending ? (
@@ -474,10 +497,12 @@ function MembershipPlanTable({
   plans,
   onEditPlan,
   onChangePlanStatus,
+  isStatusChangeDisabled,
 }: {
   plans: MembershipPlan[];
   onEditPlan: PlanTableMeta["onEditPlan"];
   onChangePlanStatus: PlanTableMeta["onChangePlanStatus"];
+  isStatusChangeDisabled: boolean;
 }) {
   const [globalFilter, setGlobalFilter] = useState("");
 
@@ -498,6 +523,7 @@ function MembershipPlanTable({
     meta: {
       onEditPlan,
       onChangePlanStatus,
+      isStatusChangeDisabled,
     },
   });
 
@@ -747,6 +773,7 @@ function MembershipPlanList() {
         plans={plans}
         onEditPlan={openEditDialog}
         onChangePlanStatus={openStatusDialog}
+        isStatusChangeDisabled={isFetching}
       />
     );
   }

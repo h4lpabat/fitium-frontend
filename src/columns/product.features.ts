@@ -32,6 +32,8 @@ export type ProductTableMeta = {
     product: ProductWithCategoryRow,
     trigger?: HTMLElement | null,
   ) => void;
+  /** Deshabilita cambiar estado mientras la lista se recarga (datos posiblemente viejos). */
+  isStatusChangeDisabled?: boolean;
 };
 
 export type ProductColumnMeta = {

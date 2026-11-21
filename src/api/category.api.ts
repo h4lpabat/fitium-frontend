@@ -12,6 +12,12 @@ export async function getCategories(): Promise<Category[]> {
   return response.data.data;
 }
 
+export async function getCategoryById(id: string): Promise<Category> {
+  const response = await http.get<ApiResponse<Category>>(`/categories/${id}`);
+
+  return response.data.data;
+}
+
 export async function createCategory(name: string): Promise<Category> {
   const response = await http.post<ApiResponse<Category>>("/categories", {
     name,
