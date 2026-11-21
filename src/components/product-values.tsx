@@ -1,7 +1,11 @@
 import { Badge } from "@/components/ui";
 import { formatCurrency } from "@/lib/format";
-import { LOW_STOCK_THRESHOLD } from "@/lib/product";
+import { LOW_STOCK_THRESHOLD, getProductStockLabel } from "@/lib/product";
 import { cn } from "@/lib/utils";
+
+function formatUnits(stock: number) {
+  return `${stock} ${stock === 1 ? "unidad" : "unidades"}`;
+}
 
 function ProductPrice({
   price,
@@ -46,7 +50,11 @@ function ProductStockBadge({ stock }: { stock: number }) {
   }
 
   if (stock <= LOW_STOCK_THRESHOLD) {
-    return <Badge variant="warning">{stock} unidades</Badge>;
+    return (
+      <Badge variant="warning">
+        {formatUnits(stock)} · {getProductStockLabel(stock).toLowerCase()}
+      </Badge>
+    );
   }
 
   return (
@@ -54,7 +62,7 @@ function ProductStockBadge({ stock }: { stock: number }) {
       variant="outline"
       className="border-transparent bg-muted text-muted-foreground"
     >
-      {stock} unidades
+      {formatUnits(stock)}
     </Badge>
   );
 }

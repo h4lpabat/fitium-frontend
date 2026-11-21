@@ -153,6 +153,7 @@ function OpenCashRegister() {
                   name="initialAmount"
                   render={({ field }) => (
                     <NumericInput
+                      ref={field.ref}
                       id="initial-amount"
                       placeholder="0"
                       aria-invalid={Boolean(errors.initialAmount)}

@@ -137,3 +137,99 @@ describe("Products - creación de producto", () => {
     });
   });
 });
+
+describe("Products - estado de las categorías en los diálogos", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getProducts.mockResolvedValue([product]);
+  });
+
+  async function openCreate(
+    user: ReturnType<typeof renderWithProviders>["user"],
+  ) {
+    await user.click(
+      await screen.findByRole("button", { name: /nuevo producto/i }),
+    );
+    return screen.findByRole("dialog", { name: /nuevo producto/i });
+  }
+
+  it("si las categorías fallan muestra el error con Reintentar y reconsulta", async () => {
+    getCategories.mockRejectedValueOnce(new Error("boom"));
+    getCategories.mockResolvedValue([category]);
+    const { user } = renderWithProviders(<Products />);
+    const dialog = await openCreate(user);
+
+    expect(
+      await within(dialog).findByText(/no se pudieron cargar las categorías/i),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText(/no hay categorías activas/i),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      within(dialog).getByRole("button", { name: /reintentar/i }),
+    );
+
+    await waitFor(() => expect(getCategories).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(
+        within(dialog).queryByText(/no se pudieron cargar las categorías/i),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("mientras cargan las categorías no dice que no hay categorías", async () => {
+    getCategories.mockImplementation(() => new Promise(() => {}));
+    const { user } = renderWithProviders(<Products />);
+    const dialog = await openCreate(user);
+
+    expect(
+      within(dialog).getByText(/cargando categorías/i),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText(/no hay categorías activas/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it("con lista realmente vacía mantiene el mensaje de crear categoría", async () => {
+    getCategories.mockResolvedValue([]);
+    const { user } = renderWithProviders(<Products />);
+    const dialog = await openCreate(user);
+
+    expect(
+      await within(dialog).findByText(/no hay categorías activas/i),
+    ).toBeInTheDocument();
+  });
+
+  it("si solo falta la categoría, enviar mueve el foco a la categoría", async () => {
+    getCategories.mockResolvedValue([category]);
+    const { user } = renderWithProviders(<Products />);
+    const dialog = await openCreate(user);
+
+    await user.type(
+      within(dialog).getByLabelText(/nombre del producto/i),
+      "Guantes",
+    );
+    await user.type(within(dialog).getByLabelText(/precio unitario/i), "25000");
+    await user.click(
+      within(dialog).getByRole("button", { name: /guardar producto/i }),
+    );
+
+    await waitFor(() =>
+      expect(within(dialog).getByRole("combobox")).toHaveFocus(),
+    );
+  });
+
+  it("en edición, si las categorías fallan muestra error con Reintentar", async () => {
+    getCategories.mockRejectedValue(new Error("boom"));
+    const { user } = renderWithProviders(<Products />);
+    const dialog = await openEditDialog(user);
+
+    expect(
+      await within(dialog).findByText(/no se pudieron cargar las categorías/i),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: /reintentar/i }),
+    ).toBeInTheDocument();
+  });
+});

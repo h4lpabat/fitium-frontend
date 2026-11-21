@@ -326,3 +326,17 @@ describe("CloseCashRegister", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("CloseCashRegister - foco en errores", () => {
+  it("enviar vacío mueve el foco al monto contado", async () => {
+    getByIdMock.mockResolvedValue(makeRegister());
+    const { user } = renderPage();
+
+    const input = await screen.findByLabelText(/monto contado físicamente/i);
+    await user.click(
+      screen.getByRole("button", { name: /confirmar cierre de caja/i }),
+    );
+
+    await waitFor(() => expect(input).toHaveFocus());
+  });
+});

@@ -486,6 +486,7 @@ function CloseCashRegister() {
                   name="countedAmount"
                   render={({ field }) => (
                     <NumericInput
+                      ref={field.ref}
                       id="counted-amount"
                       placeholder="0"
                       aria-describedby={

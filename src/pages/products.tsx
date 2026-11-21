@@ -266,15 +266,77 @@ function ProductDetail({ product }: { product: ProductWithCategoryRow }) {
   );
 }
 
+type CategoriesStatus = {
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+};
+
+function CategoriesStatusNotice({
+  status,
+  isEmpty,
+}: {
+  status: CategoriesStatus;
+  isEmpty: boolean;
+}) {
+  if (status.isLoading) {
+    return (
+      <p
+        role="status"
+        className="text-xs leading-relaxed text-muted-foreground"
+      >
+        Cargando categorías…
+      </p>
+    );
+  }
+
+  if (status.isError) {
+    return (
+      <div className="flex flex-wrap items-center gap-2" role="alert">
+        <p className="text-xs leading-relaxed text-destructive">
+          No se pudieron cargar las categorías.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={status.onRetry}
+        >
+          Reintentar
+        </Button>
+      </div>
+    );
+  }
+
+  if (isEmpty) {
+    return (
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        No hay categorías activas disponibles.{" "}
+        <Link
+          to="/categorias"
+          className="font-medium text-foreground underline-offset-4 hover:underline"
+        >
+          Crea una categoría
+        </Link>{" "}
+        para continuar.
+      </p>
+    );
+  }
+
+  return null;
+}
+
 function ProductCreateDialog({
   open,
   onOpenChange,
   categories,
+  categoriesStatus,
   onCloseAutoFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   categories: Category[];
+  categoriesStatus: CategoriesStatus;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
   const queryClient = useQueryClient();
@@ -366,6 +428,7 @@ function ProductCreateDialog({
                     disabled={categories.length === 0}
                   >
                     <SelectTrigger
+                      ref={field.ref}
                       id="product-category"
                       className="w-full"
                       aria-invalid={errors.categoryId ? true : undefined}
@@ -394,18 +457,10 @@ function ProductCreateDialog({
                   {errors.categoryId.message}
                 </p>
               ) : null}
-              {categories.length === 0 ? (
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  No hay categorías activas disponibles.{" "}
-                  <Link
-                    to="/categorias"
-                    className="font-medium text-foreground underline-offset-4 hover:underline"
-                  >
-                    Crea una categoría
-                  </Link>{" "}
-                  para continuar.
-                </p>
-              ) : null}
+              <CategoriesStatusNotice
+                status={categoriesStatus}
+                isEmpty={categories.length === 0}
+              />
             </div>
 
             <div className="space-y-2">
@@ -453,6 +508,7 @@ function ProductCreateDialog({
                     name="price"
                     render={({ field }) => (
                       <NumericInput
+                        ref={field.ref}
                         id="product-price"
                         placeholder="0"
                         className="pl-9"
@@ -509,6 +565,7 @@ function ProductCreateDialog({
                     name="stock"
                     render={({ field }) => (
                       <NumericInput
+                        ref={field.ref}
                         id="product-stock"
                         placeholder="1"
                         className="pl-9"
@@ -602,12 +659,14 @@ function ProductEditDialog({
   onOpenChange,
   product,
   categories,
+  categoriesStatus,
   onCloseAutoFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   product: ProductWithCategoryRow | null;
   categories: Category[];
+  categoriesStatus: CategoriesStatus;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
   const queryClient = useQueryClient();
@@ -712,6 +771,7 @@ function ProductEditDialog({
                     disabled={categoryOptions.length === 0}
                   >
                     <SelectTrigger
+                      ref={field.ref}
                       id="product-edit-category"
                       className="w-full"
                       aria-invalid={errors.categoryId ? true : undefined}
@@ -742,6 +802,10 @@ function ProductEditDialog({
                   {errors.categoryId.message}
                 </p>
               ) : null}
+              <CategoriesStatusNotice
+                status={categoriesStatus}
+                isEmpty={false}
+              />
             </div>
 
             <div className="space-y-2">
@@ -789,6 +853,7 @@ function ProductEditDialog({
                     name="price"
                     render={({ field }) => (
                       <NumericInput
+                        ref={field.ref}
                         id="product-edit-price"
                         placeholder="0"
                         className="pl-9"
@@ -1466,6 +1531,7 @@ function ProductInventoryMovementDialog({
                   name="quantity"
                   render={({ field }) => (
                     <NumericInput
+                      ref={field.ref}
                       id="product-inventory-movement-quantity"
                       placeholder={mode === "adjustment" ? "0" : "1"}
                       className="pl-9"
@@ -1611,7 +1677,13 @@ function Products() {
       retry: false,
     });
 
-  const { data: categoryData } = useQuery({
+  const {
+    data: categoryData,
+    isPending: isCategoriesPending,
+    isError: isCategoriesError,
+    isFetching: isCategoriesFetching,
+    refetch: refetchCategories,
+  } = useQuery({
     queryKey: ["categories"],
     queryFn: getCategories,
     retry: false,
@@ -1619,6 +1691,22 @@ function Products() {
 
   const rows = useMemo(() => data ?? [], [data]);
   const categories = useMemo(() => categoryData ?? [], [categoryData]);
+  const categoriesStatus = useMemo<CategoriesStatus>(
+    () => ({
+      isLoading:
+        isCategoriesPending || (isCategoriesError && isCategoriesFetching),
+      isError: isCategoriesError,
+      onRetry: () => {
+        void refetchCategories();
+      },
+    }),
+    [
+      isCategoriesPending,
+      isCategoriesError,
+      isCategoriesFetching,
+      refetchCategories,
+    ],
+  );
   const activeCategories = useMemo(
     () => categories.filter((category) => category.status),
     [categories],
@@ -1819,6 +1907,7 @@ function Products() {
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
         categories={activeCategories}
+        categoriesStatus={categoriesStatus}
         onCloseAutoFocus={restoreCreateFocus}
       />
 
@@ -1831,6 +1920,7 @@ function Products() {
         }}
         product={productToEdit}
         categories={categories}
+        categoriesStatus={categoriesStatus}
         onCloseAutoFocus={restoreActionFocus}
       />
 
