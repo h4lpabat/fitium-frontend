@@ -1,3 +1,4 @@
+import { parseApiDate } from "@/lib/date";
 import {
   formatCurrency,
   formatDate,
@@ -12,13 +13,7 @@ import type {
 } from "@/types/cash-register.type";
 
 export function parseCashRegisterDate(value?: string | null): Date | null {
-  if (!value) {
-    return null;
-  }
-
-  const date = new Date(value);
-
-  return Number.isNaN(date.getTime()) ? null : date;
+  return parseApiDate(value);
 }
 
 export function getCashRegisterDifference(
