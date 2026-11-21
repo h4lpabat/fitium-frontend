@@ -196,12 +196,30 @@ describe("NumericInput", () => {
       expect(lastValue()).toBe(500);
     });
 
-    it("un separador final sin dígitos (escribiendo) no cambia el importe", async () => {
+    it.each([["45."], ["4500,"], ["0.500"], ["00.000"], ["000.000"]])(
+      "al teclear %s entrega NaN (separador final o miles con cero a la izquierda)",
+      async (text) => {
+        const { user, input, lastValue } = setup();
+
+        await user.type(input, text);
+
+        expect(lastValue()).toBeNaN();
+        expect(input).toHaveAttribute("aria-invalid", "true");
+      },
+    );
+
+    it.each([
+      ["0", 0],
+      ["1.000", 1000],
+      ["100", 100],
+      ["$ 1.500", 1500],
+      ["12.345.678", 12_345_678],
+    ])("al teclear %s sigue siendo válido (%d)", async (text, expected) => {
       const { user, input, lastValue } = setup();
 
-      await user.type(input, "45.");
+      await user.type(input, text);
 
-      expect(lastValue()).toBe(45);
+      expect(lastValue()).toBe(expected);
     });
 
     it("muestra el valor con separadores de miles fuera de foco", async () => {

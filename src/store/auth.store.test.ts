@@ -95,14 +95,25 @@ describe("auth.store: sincronización entre pestañas del motivo de cierre (M-3)
     expect(useAuthStore.getState().endReason).toBeNull();
   });
 
-  it("un cierre manual en otra pestaña cuando aquí ya no había sesión limpia el motivo", () => {
+  it("un cierre manual en otra pestaña con sesión activa aquí deja el motivo en null", () => {
+    useAuthStore.getState().setSession(session);
+    const t = useAuthStore.getState().sessionUpdatedAt;
+
+    emitStorageFromOtherTab({ ...noSession, sessionUpdatedAt: t + 10 });
+
+    expect(useAuthStore.getState().accessToken).toBeNull();
+    expect(useAuthStore.getState().endReason).toBeNull();
+  });
+
+  it("un cierre vacío de otra pestaña (401 atrasado) cuando aquí ya expiró conserva el aviso", () => {
     useAuthStore.getState().setSession(session);
     useAuthStore.getState().clearSession("expired");
     const t = useAuthStore.getState().sessionUpdatedAt;
 
     emitStorageFromOtherTab({ ...noSession, sessionUpdatedAt: t + 10 });
 
-    expect(useAuthStore.getState().endReason).toBeNull();
+    expect(useAuthStore.getState().endReason).toBe("expired");
+    expect(useAuthStore.getState().sessionUpdatedAt).toBe(t + 10);
   });
 
   it("un evento atrasado de otra pestaña no cambia el motivo", () => {
