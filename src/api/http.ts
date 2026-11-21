@@ -61,6 +61,54 @@ function isPublicAuthEndpoint(url?: string) {
   );
 }
 
+export const UNCERTAIN_WRITE_MESSAGE =
+  "El servidor tardó demasiado en responder y no sabemos si se guardó. Revisa los datos antes de volver a intentarlo.";
+
+const WRITE_METHODS = new Set(["post", "put", "patch", "delete"]);
+
+function isTimeoutError(error: AxiosError): boolean {
+  return error.code === "ECONNABORTED" || error.code === "ETIMEDOUT";
+}
+
+/**
+ * Una escritura que expiró pudo haberse guardado en el servidor: reintentarla
+ * a ciegas puede duplicar datos (p. ej. una entrada de inventario).
+ */
+function isUncertainWriteError(error: AxiosError): boolean {
+  const method = error.config?.method?.toLowerCase();
+
+  return Boolean(
+    !error.response && isTimeoutError(error) && method && WRITE_METHODS.has(method),
+  );
+}
+
+type UncertainWriteListener = () => void;
+
+const uncertainWriteListeners = new Set<UncertainWriteListener>();
+
+/**
+ * Suscribe a las escrituras que expiraron sin saber si se guardaron (p. ej.
+ * para refrescar la caché de consultas). Devuelve la función para cancelar.
+ */
+export function onUncertainWrite(listener: UncertainWriteListener): () => void {
+  uncertainWriteListeners.add(listener);
+
+  return () => {
+    uncertainWriteListeners.delete(listener);
+  };
+}
+
+function notifyUncertainWrite() {
+  for (const listener of [...uncertainWriteListeners]) {
+    try {
+      listener();
+    } catch (listenerError) {
+      // Un suscriptor que falla no debe ocultar el error original al llamador.
+      console.error(listenerError);
+    }
+  }
+}
+
 export function getApiErrorMessage(
   error: unknown,
   fallback = "No se pudo completar la operación. Inténtalo de nuevo.",
@@ -72,9 +120,13 @@ export function getApiErrorMessage(
       return message;
     }
 
+    if (isUncertainWriteError(error)) {
+      return UNCERTAIN_WRITE_MESSAGE;
+    }
+
     // Los errores de red y de timeout no traen una respuesta del backend.
     // No se debe filtrar el mensaje técnico de axios ("Network Error").
-    if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
+    if (isTimeoutError(error)) {
       return "El servidor tardó demasiado en responder. Revisa tu conexión e inténtalo de nuevo.";
     }
 
@@ -140,6 +192,9 @@ function applyAuthSnapshot(snapshot: AuthSnapshot) {
     refreshToken: snapshot.refreshToken,
     user: snapshot.user,
     sessionUpdatedAt: snapshot.sessionUpdatedAt,
+    // La sesión viene de otra pestaña: el motivo de un cierre anterior ya no
+    // aplica (M-3).
+    endReason: null,
   });
 }
 
@@ -249,6 +304,10 @@ http.interceptors.response.use(
     const originalRequest = error.config as
       | RetryableRequestConfig
       | undefined;
+
+    if (axios.isAxiosError(error) && isUncertainWriteError(error)) {
+      notifyUncertainWrite();
+    }
 
     if (
       !originalRequest ||

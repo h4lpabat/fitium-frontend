@@ -125,6 +125,110 @@ describe("cliente http: timeout", () => {
   });
 });
 
+const UNCERTAIN_WRITE_MESSAGE =
+  "El servidor tardó demasiado en responder y no sabemos si se guardó. Revisa los datos antes de volver a intentarlo.";
+
+function timeoutAdapter(config: InternalAxiosRequestConfig) {
+  return Promise.reject(
+    new AxiosError("timeout of 15000ms exceeded", AxiosError.ECONNABORTED, config),
+  );
+}
+
+describe("cliente http: timeout de una escritura (I-2)", () => {
+  it.each(["post", "put", "patch", "delete"] as const)(
+    "%s con timeout: avisa de que no se sabe si se guardó",
+    async (method) => {
+      adapter.mockImplementation(timeoutAdapter);
+
+      const error = await httpModule.http
+        .request({ url: "/inventory-movements/entry", method })
+        .catch((e) => e);
+
+      expect(httpModule.getApiErrorMessage(error)).toBe(UNCERTAIN_WRITE_MESSAGE);
+    },
+  );
+
+  it("una escritura con timeout notifica a los suscriptores una sola vez", async () => {
+    adapter.mockImplementation(timeoutAdapter);
+    const listener = vi.fn();
+    const unsubscribe = httpModule.onUncertainWrite(listener);
+
+    await httpModule.http.post("/inventory-movements/entry", {}).catch(() => null);
+    unsubscribe();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("una lectura con timeout no notifica a los suscriptores", async () => {
+    adapter.mockImplementation(timeoutAdapter);
+    const listener = vi.fn();
+    const unsubscribe = httpModule.onUncertainWrite(listener);
+
+    await httpModule.http.get("/products").catch(() => null);
+    unsubscribe();
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("una escritura que falla con respuesta del servidor no notifica", async () => {
+    adapter.mockImplementation((config) =>
+      respond(config, 422, { message: "inválido" }),
+    );
+    const listener = vi.fn();
+    const unsubscribe = httpModule.onUncertainWrite(listener);
+
+    await httpModule.http.post("/inventory-movements/entry", {}).catch(() => null);
+    unsubscribe();
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("tras cancelar la suscripción ya no se notifica", async () => {
+    adapter.mockImplementation(timeoutAdapter);
+    const listener = vi.fn();
+    httpModule.onUncertainWrite(listener)();
+
+    await httpModule.http.post("/inventory-movements/entry", {}).catch(() => null);
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe("cliente http: sesión aplicada desde otra pestaña (M-3)", () => {
+  it("si otra pestaña ya refrescó, adopta su sesión y limpia el motivo 'expired'", async () => {
+    seedSession();
+    storeModule.useAuthStore.setState({ endReason: "expired" });
+    const newer = {
+      state: {
+        accessToken: "tab-b-access",
+        refreshToken: "tab-b-refresh",
+        user: { id: "u1", name: "Ana" },
+        sessionUpdatedAt:
+          storeModule.useAuthStore.getState().sessionUpdatedAt + 10,
+      },
+      version: 0,
+    };
+    adapter.mockImplementation((config) => {
+      const auth = String(config.headers?.Authorization ?? "");
+      if (auth === "Bearer tab-b-access") {
+        return respond(config, 200, { data: "ok" });
+      }
+      // La otra pestaña rota la sesión mientras esta petición está en vuelo.
+      localStorage.setItem("fitium-auth", JSON.stringify(newer));
+      return respond(config, 401, { message: "expirado" });
+    });
+
+    await httpModule.http.get("/products");
+
+    const state = storeModule.useAuthStore.getState();
+    expect(state.accessToken).toBe("tab-b-access");
+    expect(state.endReason).toBeNull();
+    expect(
+      adapter.mock.calls.some(([config]) => config.url === "/auth/refresh"),
+    ).toBe(false);
+  });
+});
+
 describe("cliente http: refresh de sesión", () => {
   it("dos 401 simultáneos comparten una sola llamada a /auth/refresh", async () => {
     seedSession();
