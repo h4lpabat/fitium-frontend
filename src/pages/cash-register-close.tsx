@@ -156,6 +156,11 @@ function CloseCashRegister() {
           "No se pudo cerrar la caja. Inténtalo de nuevo.",
         ),
       });
+      // Si otra persona ya cerró la caja, la nueva consulta lo mostrará en vez
+      // de dejar reintentar sin fin.
+      void queryClient.invalidateQueries({
+        queryKey: ["cash-registers", "detail", cashRegisterId],
+      });
     },
   });
 
@@ -253,7 +258,7 @@ function CloseCashRegister() {
         description="Estamos cargando los montos del turno para preparar el cierre."
       />
     );
-  } else if (isError) {
+  } else if (isError && !mutation.isSuccess) {
     content = (
       <ErrorState
         title="No pudimos consultar la caja"
