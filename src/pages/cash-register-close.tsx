@@ -50,8 +50,10 @@ import {
 } from "@/components/ui";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Separator } from "@/components/ui/separator";
+import { parseCashRegisterDate } from "@/lib/cash-register";
 import {
   formatCurrency,
+  formatDateTime,
   formatSignedCurrency,
   roundCurrency,
 } from "@/lib/format";
@@ -137,6 +139,7 @@ function CloseCashRegister() {
       return closeCashRegister(cashRegisterId, countedAmount);
     },
     onSuccess: (_cashRegister, countedAmount) => {
+      setIsConfirmOpen(false);
       toast.success("Caja cerrada", {
         description: `El turno se cerró con ${formatCurrency(
           countedAmount,
@@ -146,6 +149,7 @@ function CloseCashRegister() {
       void queryClient.invalidateQueries({ queryKey: ["cash-registers"] });
     },
     onError: (error) => {
+      setIsConfirmOpen(false);
       toast.error("No se pudo cerrar la caja", {
         description: getCashRegisterErrorMessage(
           error,
@@ -199,23 +203,31 @@ function CloseCashRegister() {
       return;
     }
 
-    if (difference !== null && difference !== 0) {
-      setPendingCountedAmount(values.countedAmount);
-      setIsConfirmOpen(true);
-      return;
-    }
-
-    mutation.mutate(values.countedAmount);
+    // Cerrar caja es irreversible: siempre se pide confirmación, cuadre o no.
+    setPendingCountedAmount(values.countedAmount);
+    setIsConfirmOpen(true);
   }
 
   function confirmClose() {
-    if (pendingCountedAmount === null) {
+    if (pendingCountedAmount === null || mutation.isPending) {
       return;
     }
 
-    setIsConfirmOpen(false);
+    // El diálogo sigue abierto (y bloqueado) hasta que la petición termina.
     mutation.mutate(pendingCountedAmount);
   }
+
+  function handleConfirmOpenChange(open: boolean) {
+    if (!open && mutation.isPending) {
+      return;
+    }
+
+    setIsConfirmOpen(open);
+  }
+
+  const isAlreadyClosed =
+    cashRegister?.status === "CLOSED" || Boolean(cashRegister?.closedAt);
+  const closedAtDate = parseCashRegisterDate(cashRegister?.closedAt);
 
   let content: ReactNode;
 
@@ -285,21 +297,6 @@ function CloseCashRegister() {
         }
       />
     );
-  } else if (initialAmount === null) {
-    content = (
-      <ErrorState
-        title="Los datos de la caja están incompletos"
-        description="No pudimos leer un monto inicial válido para este turno. Vuelve a la caja e inténtalo de nuevo."
-        actions={
-          <Button asChild>
-            <Link to="/cajas">
-              <ArrowLeft />
-              Volver a caja
-            </Link>
-          </Button>
-        }
-      />
-    );
   } else if (mutation.isSuccess) {
     content = (
       <StateView
@@ -339,6 +336,55 @@ function CloseCashRegister() {
             <Link to="/cajas/historial">
               <History />
               Ver historial
+            </Link>
+          </Button>
+        }
+      />
+    );
+  } else if (isAlreadyClosed) {
+    content = (
+      <StateView
+        tone="info"
+        icon={Lock}
+        title="Esta caja ya está cerrada"
+        description={
+          closedAtDate
+            ? `Este turno se cerró el ${formatDateTime(closedAtDate)}. Puedes consultar el arqueo en el historial.`
+            : "Este turno ya se cerró. Puedes consultar el arqueo en el historial."
+        }
+        actions={
+          <Button asChild>
+            <Link to="/cajas/historial">
+              <History />
+              Ver historial
+            </Link>
+          </Button>
+        }
+        secondaryAction={
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+          >
+            <Link to="/cajas">
+              <ArrowLeft />
+              Volver a caja
+            </Link>
+          </Button>
+        }
+      />
+    );
+  } else if (initialAmount === null) {
+    content = (
+      <ErrorState
+        title="Los datos de la caja están incompletos"
+        description="No pudimos leer un monto inicial válido para este turno. Vuelve a la caja e inténtalo de nuevo."
+        actions={
+          <Button asChild>
+            <Link to="/cajas">
+              <ArrowLeft />
+              Volver a caja
             </Link>
           </Button>
         }
@@ -598,8 +644,13 @@ function CloseCashRegister() {
 
       {content}
 
-      <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+      <AlertDialog open={isConfirmOpen} onOpenChange={handleConfirmOpenChange}>
         <AlertDialogContent
+          onEscapeKeyDown={(event) => {
+            if (mutation.isPending) {
+              event.preventDefault();
+            }
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             submitButtonRef.current?.focus();
@@ -608,7 +659,9 @@ function CloseCashRegister() {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmar cierre de caja</AlertDialogTitle>
             <AlertDialogDescription>
-              {pendingDifference !== null ? (
+              {pendingCountedAmount === null ? (
+                "Vas a cerrar el turno. Esta acción no se puede deshacer. ¿Confirmas el cierre?"
+              ) : pendingDifference !== null && pendingDifference !== 0 ? (
                 <>
                   Vas a cerrar el turno con un{" "}
                   {pendingDifference > 0 ? "sobrante" : "faltante"} de{" "}
@@ -617,21 +670,46 @@ function CloseCashRegister() {
                   </span>
                   . Esta acción no se puede deshacer. ¿Confirmas el cierre?
                 </>
+              ) : pendingDifference === 0 ? (
+                <>
+                  La caja cuadra exacto. Vas a cerrar el turno con{" "}
+                  <span className="font-semibold text-foreground">
+                    {formatCurrency(pendingCountedAmount)}
+                  </span>{" "}
+                  contados en efectivo. Esta acción no se puede deshacer.
+                  ¿Confirmas el cierre?
+                </>
               ) : (
-                "Vas a cerrar el turno. Esta acción no se puede deshacer. ¿Confirmas el cierre?"
+                <>
+                  No hay un monto esperado para comparar. Vas a cerrar el turno
+                  con{" "}
+                  <span className="font-semibold text-foreground">
+                    {formatCurrency(pendingCountedAmount)}
+                  </span>{" "}
+                  contados en efectivo. Esta acción no se puede deshacer.
+                  ¿Confirmas el cierre?
+                </>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={mutation.isPending}>
+              Cancelar
+            </AlertDialogCancel>
             <AlertDialogAction
+              disabled={mutation.isPending}
+              aria-busy={mutation.isPending || undefined}
               onClick={(event) => {
                 event.preventDefault();
                 confirmClose();
               }}
             >
-              <Lock />
-              Confirmar cierre
+              {mutation.isPending ? (
+                <Spinner className="text-current" />
+              ) : (
+                <Lock />
+              )}
+              {mutation.isPending ? "Cerrando caja…" : "Confirmar cierre"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
