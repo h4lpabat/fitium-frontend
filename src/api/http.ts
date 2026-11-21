@@ -22,6 +22,33 @@ export type ApiResponse<T> = {
 
 const baseURL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
+/** Tiempo máximo de espera por petición. Evita que la UI quede colgada. */
+export const HTTP_TIMEOUT_MS = 15_000;
+
+export const SESSION_EXPIRED_MESSAGE =
+  "Tu sesión expiró. Inicia sesión de nuevo para continuar.";
+
+/**
+ * Se rechaza con este error cuando el refresh es rechazado por el servidor y la
+ * sesión local se cierra. Permite a la UI distinguir "sesión expirada" de un
+ * error de la operación (p. ej. para no mostrar un toast de error).
+ */
+export class SessionExpiredError extends Error {
+  readonly cause: unknown;
+
+  constructor(cause?: unknown) {
+    super(SESSION_EXPIRED_MESSAGE);
+    this.name = "SessionExpiredError";
+    this.cause = cause;
+  }
+}
+
+export function isSessionExpiredError(
+  error: unknown,
+): error is SessionExpiredError {
+  return error instanceof SessionExpiredError;
+}
+
 const PUBLIC_AUTH_ENDPOINTS = [
   "/auth/login",
   "/auth/register",
@@ -48,7 +75,7 @@ export function getApiErrorMessage(
     // Los errores de red y de timeout no traen una respuesta del backend.
     // No se debe filtrar el mensaje técnico de axios ("Network Error").
     if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
-      return "El servidor tardó demasiado en responder. Inténtalo de nuevo.";
+      return "El servidor tardó demasiado en responder. Revisa tu conexión e inténtalo de nuevo.";
     }
 
     if (!error.response) {
@@ -67,11 +94,13 @@ export function getApiErrorMessage(
 
 export const http = axios.create({
   baseURL,
+  timeout: HTTP_TIMEOUT_MS,
   headers: { "Content-Type": "application/json" },
 });
 
 const refreshClient = axios.create({
   baseURL,
+  timeout: HTTP_TIMEOUT_MS,
   headers: { "Content-Type": "application/json" },
 });
 
@@ -138,6 +167,15 @@ function isTerminalRefreshError(error: unknown): boolean {
   return status === 400 || status === 401 || status === 403;
 }
 
+/**
+ * Limpia la sesión local sin inventar un motivo: si ya estaba marcada como
+ * expirada (p. ej. un 401 tardío después de un refresh rechazado), lo conserva.
+ */
+function clearSessionKeepingReason() {
+  const { clearSession, endReason } = useAuthStore.getState();
+  clearSession(endReason);
+}
+
 async function withRefreshLock<T>(callback: () => Promise<T>): Promise<T> {
   // Web Locks serializa el refresh entre pestañas del mismo origen. Sin esto,
   // dos pestañas pueden rotar el mismo refresh token y activar la detección
@@ -167,7 +205,7 @@ async function refreshSession(
   }
 
   if (!snapshot.refreshToken) {
-    useAuthStore.getState().clearSession();
+    clearSessionKeepingReason();
     throw new Error("No hay un refresh token disponible.");
   }
 
@@ -185,7 +223,8 @@ async function refreshSession(
     // 400/401/403 son errores terminales (token inválido, expirado, revocado
     // o reutilizado). Un fallo de red o un 5xx no debe cerrar la sesión.
     if (isTerminalRefreshError(error)) {
-      useAuthStore.getState().clearSession();
+      useAuthStore.getState().clearSession("expired");
+      throw new SessionExpiredError(error);
     }
 
     throw error;
@@ -223,7 +262,7 @@ http.interceptors.response.use(
     const snapshot = getLatestAuthSnapshot();
 
     if (!snapshot.refreshToken) {
-      useAuthStore.getState().clearSession();
+      clearSessionKeepingReason();
       return Promise.reject(error);
     }
 

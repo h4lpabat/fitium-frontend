@@ -19,9 +19,17 @@ export type AuthSnapshot = {
   sessionUpdatedAt: number;
 };
 
+/**
+ * Motivo por el que terminó la última sesión. Solo vive en memoria (no se
+ * persiste) y se limpia al iniciar sesión. `null` = cierre voluntario o sin
+ * motivo conocido.
+ */
+export type SessionEndReason = "expired";
+
 type AuthState = AuthSnapshot & {
+  endReason: SessionEndReason | null;
   setSession: (session: AuthSession) => void;
-  clearSession: () => void;
+  clearSession: (reason?: SessionEndReason | null) => void;
   isAuthenticated: () => boolean;
 };
 
@@ -104,19 +112,22 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       user: null,
       sessionUpdatedAt: 0,
+      endReason: null,
       setSession: (session) =>
         set((state) => ({
           ...session,
+          endReason: null,
           sessionUpdatedAt: Math.max(
             Date.now(),
             state.sessionUpdatedAt + 1,
           ),
         })),
-      clearSession: () =>
+      clearSession: (reason = null) =>
         set((state) => ({
           accessToken: null,
           refreshToken: null,
           user: null,
+          endReason: reason,
           sessionUpdatedAt: Math.max(
             Date.now(),
             state.sessionUpdatedAt + 1,

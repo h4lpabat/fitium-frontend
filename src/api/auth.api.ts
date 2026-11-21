@@ -21,8 +21,19 @@ export async function login(email: string, password: string): Promise<Login> {
   return session;
 }
 
+/**
+ * Revoca la sesión en el servidor y SIEMPRE limpia la sesión local, aunque la
+ * petición falle o expire (timeout). El error se propaga para que la UI pueda
+ * avisar de que el servidor no confirmó la revocación.
+ */
 export async function logout(): Promise<void> {
-  await http.post<ApiResponse<void>>("/auth/logout");
+  try {
+    await http.post<ApiResponse<void>>("/auth/logout");
+  } finally {
+    // Cierre voluntario: sin motivo, aunque un refresh fallido durante la
+    // petición haya marcado la sesión como expirada.
+    useAuthStore.getState().clearSession(null);
+  }
 }
 
 export async function changePassword(
