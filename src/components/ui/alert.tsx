@@ -24,13 +24,16 @@ const alertVariants = cva(
 function Alert({
   className,
   variant,
+  role,
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
+  // Solo "destructive" interrumpe al lector de pantalla (role="alert");
+  // el resto se anuncia con cortesía (role="status"). Se puede forzar con `role`.
   return (
     <div
       data-slot="alert"
       data-variant={variant ?? "default"}
-      role="alert"
+      role={role ?? (variant === "destructive" ? "alert" : "status")}
       className={cn(alertVariants({ variant }), className)}
       {...props}
     />
