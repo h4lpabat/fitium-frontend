@@ -5,14 +5,21 @@ import { renderWithProviders } from "@/test/render";
 
 import { Products } from "./products";
 
-const { getProducts, createProduct, updateProduct, getCategories } = vi.hoisted(
-  () => ({
-    getProducts: vi.fn(),
-    createProduct: vi.fn(),
-    updateProduct: vi.fn(),
-    getCategories: vi.fn(),
-  }),
-);
+const {
+  getProducts,
+  createProduct,
+  updateProduct,
+  getCategories,
+  createInventoryAdjustment,
+  createInventoryEntry,
+} = vi.hoisted(() => ({
+  getProducts: vi.fn(),
+  createProduct: vi.fn(),
+  updateProduct: vi.fn(),
+  getCategories: vi.fn(),
+  createInventoryAdjustment: vi.fn(),
+  createInventoryEntry: vi.fn(),
+}));
 
 vi.mock("@/api/product.api", () => ({
   getProducts,
@@ -27,8 +34,8 @@ vi.mock("@/api/category.api", () => ({
 }));
 
 vi.mock("@/api/inventory.api", () => ({
-  createInventoryAdjustment: vi.fn(),
-  createInventoryEntry: vi.fn(),
+  createInventoryAdjustment,
+  createInventoryEntry,
   getInventoryErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 
@@ -230,6 +237,241 @@ describe("Products - estado de las categorías en los diálogos", () => {
     ).toBeInTheDocument();
     expect(
       within(dialog).getByRole("button", { name: /reintentar/i }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("Products - importes con decimales o ambiguos", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getProducts.mockResolvedValue([product]);
+    getCategories.mockResolvedValue([category]);
+  });
+
+  async function openCreate(
+    user: ReturnType<typeof renderWithProviders>["user"],
+  ) {
+    await user.click(
+      await screen.findByRole("button", { name: /nuevo producto/i }),
+    );
+    return screen.findByRole("dialog", { name: /nuevo producto/i });
+  }
+
+  async function openInventory(
+    user: ReturnType<typeof renderWithProviders>["user"],
+    action: RegExp,
+  ) {
+    await user.click(
+      await screen.findByRole("button", {
+        name: /acciones para proteína whey/i,
+      }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: action }));
+    return screen.findByRole("dialog", { name: action });
+  }
+
+  it("crear con precio vacío muestra 'Ingresa el precio.'", async () => {
+    const { user } = renderWithProviders(<Products />);
+    const dialog = await openCreate(user);
+
+    await user.clear(within(dialog).getByLabelText(/precio unitario/i));
+    await user.click(
+      within(dialog).getByRole("button", { name: /guardar producto/i }),
+    );
+
+    expect(
+      await within(dialog).findByText("Ingresa el precio."),
+    ).toBeInTheDocument();
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+
+  it.each([["45.00"], ["4500,50"], ["1.500,000"], ["1.500.00"]])(
+    "crear con precio %s no guarda y pide pesos enteros",
+    async (text) => {
+      const { user } = renderWithProviders(<Products />);
+      const dialog = await openCreate(user);
+      const price = within(dialog).getByLabelText(/precio unitario/i);
+
+      await user.clear(price);
+      await user.type(price, text);
+      await user.click(
+        within(dialog).getByRole("button", { name: /guardar producto/i }),
+      );
+
+      expect(
+        await within(dialog).findByText(
+          "Escribe un precio válido en pesos enteros, sin centavos.",
+        ),
+      ).toBeInTheDocument();
+      expect(price).toHaveValue(text);
+      expect(createProduct).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([["45.00"], ["4500,50"], ["1.500,000"]])(
+    "editar con precio %s no guarda y pide pesos enteros",
+    async (text) => {
+      const { user } = renderWithProviders(<Products />);
+      const dialog = await openEditDialog(user);
+      const price = within(dialog).getByLabelText(/precio unitario/i);
+
+      await user.clear(price);
+      await user.type(price, text);
+      await user.click(
+        within(dialog).getByRole("button", { name: /guardar cambios/i }),
+      );
+
+      expect(
+        await within(dialog).findByText(
+          "Escribe un precio válido en pesos enteros, sin centavos.",
+        ),
+      ).toBeInTheDocument();
+      expect(updateProduct).not.toHaveBeenCalled();
+    },
+  );
+
+  it("editar con precio vacío muestra 'Ingresa el precio.'", async () => {
+    const { user } = renderWithProviders(<Products />);
+    const dialog = await openEditDialog(user);
+
+    await user.clear(within(dialog).getByLabelText(/precio unitario/i));
+    await user.click(
+      within(dialog).getByRole("button", { name: /guardar cambios/i }),
+    );
+
+    expect(
+      await within(dialog).findByText("Ingresa el precio."),
+    ).toBeInTheDocument();
+    expect(updateProduct).not.toHaveBeenCalled();
+  });
+
+  it("crear con stock vacío muestra 'Ingresa el stock.'", async () => {
+    const { user } = renderWithProviders(<Products />);
+    const dialog = await openCreate(user);
+
+    await user.clear(within(dialog).getByLabelText(/stock inicial/i));
+    await user.click(
+      within(dialog).getByRole("button", { name: /guardar producto/i }),
+    );
+
+    expect(
+      await within(dialog).findByText("Ingresa el stock."),
+    ).toBeInTheDocument();
+    expect(createProduct).not.toHaveBeenCalled();
+  });
+
+  it.each([["4,5"], ["10.00"], ["1.500,000"]])(
+    "crear con stock %s no guarda, pide una cantidad entera y no muestra 'NaN'",
+    async (text) => {
+      const { user } = renderWithProviders(<Products />);
+      const dialog = await openCreate(user);
+      const stock = within(dialog).getByLabelText(/stock inicial/i);
+
+      await user.clear(stock);
+      await user.type(stock, text);
+      await user.click(
+        within(dialog).getByRole("button", { name: /guardar producto/i }),
+      );
+
+      expect(
+        await within(dialog).findByText(
+          "Escribe el stock como una cantidad entera, sin decimales.",
+        ),
+      ).toBeInTheDocument();
+      expect(within(dialog).queryByText(/NaN/)).toBeNull();
+      expect(createProduct).not.toHaveBeenCalled();
+    },
+  );
+
+  it("registrar entrada vacía muestra 'Ingresa la cantidad.'", async () => {
+    const { user } = renderWithProviders(<Products />);
+    const dialog = await openInventory(user, /registrar entrada/i);
+
+    await user.clear(within(dialog).getByLabelText(/unidades a ingresar/i));
+    await user.click(
+      within(dialog).getByRole("button", { name: /registrar entrada/i }),
+    );
+
+    expect(
+      await within(dialog).findByText("Ingresa la cantidad."),
+    ).toBeInTheDocument();
+    expect(createInventoryEntry).not.toHaveBeenCalled();
+  });
+
+  it.each([["4,5"], ["10.00"], ["1.500,000"]])(
+    "registrar entrada con %s no guarda, pide una cantidad entera y no muestra 'NaN'",
+    async (text) => {
+      const { user } = renderWithProviders(<Products />);
+      const dialog = await openInventory(user, /registrar entrada/i);
+      const quantity = within(dialog).getByLabelText(/unidades a ingresar/i);
+
+      await user.type(quantity, text);
+      await user.click(
+        within(dialog).getByRole("button", { name: /registrar entrada/i }),
+      );
+
+      expect(
+        await within(dialog).findByText(
+          "Escribe la cantidad como un número entero, sin decimales.",
+        ),
+      ).toBeInTheDocument();
+      expect(within(dialog).queryByText(/NaN/)).toBeNull();
+      expect(createInventoryEntry).not.toHaveBeenCalled();
+    },
+  );
+
+  it("ajustar inventario con 10.00 no guarda y pide una cantidad entera", async () => {
+    const { user } = renderWithProviders(<Products />);
+    const dialog = await openInventory(user, /ajustar inventario/i);
+    const quantity = within(dialog).getByLabelText(/nuevo stock/i);
+
+    await user.clear(quantity);
+    await user.type(quantity, "10.00");
+    await user.click(
+      within(dialog).getByRole("button", { name: /guardar ajuste/i }),
+    );
+
+    expect(
+      await within(dialog).findByText(
+        "Escribe el stock como una cantidad entera, sin decimales.",
+      ),
+    ).toBeInTheDocument();
+    expect(createInventoryAdjustment).not.toHaveBeenCalled();
+  });
+});
+
+describe("Products - categorías en caché tras un fallo al recargar", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getProducts.mockResolvedValue([product]);
+  });
+
+  it("si hay categorías en caché no muestra el error de carga", async () => {
+    getCategories.mockResolvedValueOnce([category]);
+    getCategories.mockRejectedValue(new Error("boom"));
+    const { user, queryClient } = renderWithProviders(<Products />);
+
+    await waitFor(() =>
+      expect(queryClient.getQueryData(["categories"])).toEqual([category]),
+    );
+    await queryClient.refetchQueries({ queryKey: ["categories"] });
+    await waitFor(() =>
+      expect(queryClient.getQueryState(["categories"])?.status).toBe("error"),
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: /nuevo producto/i }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: /nuevo producto/i,
+    });
+
+    expect(
+      within(dialog).queryByText(/no se pudieron cargar las categorías/i),
+    ).toBeNull();
+    await user.click(within(dialog).getByRole("combobox"));
+    expect(
+      await screen.findByRole("option", { name: "Suplementos" }),
     ).toBeInTheDocument();
   });
 });

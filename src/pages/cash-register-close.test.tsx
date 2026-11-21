@@ -339,4 +339,40 @@ describe("CloseCashRegister - foco en errores", () => {
 
     await waitFor(() => expect(input).toHaveFocus());
   });
+
+  describe("importes con decimales o ambiguos", () => {
+    it("vacío muestra 'Ingresa el monto contado.' y no pide confirmar", async () => {
+      getByIdMock.mockResolvedValue(makeRegister());
+      const { user } = renderPage();
+
+      await screen.findByLabelText(/monto contado físicamente/i);
+      await user.click(
+        screen.getByRole("button", { name: /confirmar cierre de caja/i }),
+      );
+
+      expect(
+        await screen.findByText("Ingresa el monto contado."),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(closeMock).not.toHaveBeenCalled();
+    });
+
+    it.each([["45.00"], ["4500,50"], ["1.500,000"], ["1.500.00"]])(
+      "con %s no pide confirmar ni cierra, y pide pesos enteros",
+      async (text) => {
+        getByIdMock.mockResolvedValue(makeRegister());
+        const { user } = renderPage();
+
+        await fillAndSubmit(user, text);
+
+        expect(
+          await screen.findByText(
+            "Escribe un monto contado válido en pesos enteros, sin centavos.",
+          ),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+        expect(closeMock).not.toHaveBeenCalled();
+      },
+    );
+  });
 });

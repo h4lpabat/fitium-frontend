@@ -87,17 +87,37 @@ describe("NumericInput", () => {
     );
 
     it.each([
-      ["4500,50", 4500.5],
-      ["1500.5", 1500.5],
-      ["150.000,50", 150_000.5],
+      ["4500,50"],
+      ["1500.5"],
+      ["150.000,50"],
+      ["45.00"],
+      ["45.0"],
+      ["1.500.00"],
+      ["4500,00"],
+      ["150.000,00"],
+      ["1.500,000"],
+      ["1500.000"],
     ])(
-      "al teclear %s entrega el valor real con decimales (%d) para que el esquema lo rechace por centavos",
-      async (text, expected) => {
+      "al teclear %s entrega NaN (inválido), nunca un entero adivinado ni un decimal",
+      async (text) => {
         const { user, input, lastValue } = setup();
 
         await user.type(input, text);
 
-        expect(lastValue()).toBe(expected);
+        expect(lastValue()).toBeNaN();
+        expect(input).toHaveAttribute("aria-invalid", "true");
+      },
+    );
+
+    it.each([["45.00"], ["1.500.00"], ["4500,00"]])(
+      "al pegar %s entrega NaN y no un entero válido",
+      async (text) => {
+        const { user, input, lastValue } = setup();
+
+        await user.click(input);
+        await user.paste(text);
+
+        expect(lastValue()).toBeNaN();
       },
     );
 
@@ -126,6 +146,28 @@ describe("NumericInput", () => {
       await user.paste("1.500,000");
 
       expect(Number.isInteger(lastValue())).toBe(false);
+    });
+  });
+
+  describe("números demasiado grandes", () => {
+    it("entrega NaN (inválido) en vez de undefined (vacío)", async () => {
+      const { user, input, lastValue } = setup();
+
+      await user.click(input);
+      await user.paste("100000000000000000000");
+
+      expect(lastValue()).toBeNaN();
+      expect(input).toHaveAttribute("aria-invalid", "true");
+    });
+
+    it("conserva el texto al salir del campo (no se ve vacío)", async () => {
+      const { user, input } = setup();
+
+      await user.click(input);
+      await user.paste("100000000000000000000");
+      await user.click(screen.getByRole("button", { name: "Otro" }));
+
+      expect(input.value).toBe("100000000000000000000");
     });
   });
 

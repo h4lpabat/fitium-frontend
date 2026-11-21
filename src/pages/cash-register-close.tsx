@@ -73,9 +73,9 @@ const closeCashRegisterSchema = z.object({
   countedAmount: z
     .number({
       error: (issue) =>
-        issue.input === undefined
+        issue.input === undefined || issue.input === null
           ? "Ingresa el monto contado."
-          : "Ingresa un monto válido.",
+          : "Escribe un monto contado válido en pesos enteros, sin centavos.",
     })
     .int("El monto debe ser en pesos enteros, sin centavos.")
     .min(

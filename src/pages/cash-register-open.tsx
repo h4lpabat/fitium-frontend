@@ -38,9 +38,9 @@ const openCashRegisterSchema = z.object({
   initialAmount: z
     .number({
       error: (issue) =>
-        typeof issue.input === "number" && Number.isNaN(issue.input)
+        issue.input === undefined || issue.input === null
           ? "Ingresa el monto inicial."
-          : "Ingresa un monto inicial válido.",
+          : "Escribe un monto inicial válido en pesos enteros, sin centavos.",
     })
     .int("El monto debe ser un número entero, sin centavos.")
     .positive("El monto inicial debe ser mayor que cero.")
@@ -156,7 +156,7 @@ function OpenCashRegister() {
                       ref={field.ref}
                       id="initial-amount"
                       placeholder="0"
-                      aria-invalid={Boolean(errors.initialAmount)}
+                      aria-invalid={errors.initialAmount ? true : undefined}
                       aria-describedby={
                         errors.initialAmount
                           ? "initial-amount-help initial-amount-preview initial-amount-error"

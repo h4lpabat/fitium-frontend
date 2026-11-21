@@ -101,12 +101,39 @@ import {
 import { NumericInput } from "@/components/ui/numeric-input";
 import { TablePagination } from "@/components/table-pagination";
 import { formatCurrency } from "@/lib/format";
-import { LOW_STOCK_THRESHOLD, getProductStockLabel } from "@/lib/product";
+import {
+  LOW_STOCK_THRESHOLD,
+  formatUnits,
+  getProductStockLabel,
+} from "@/lib/product";
 import { cn } from "@/lib/utils";
 import {
   PRODUCTS_QUERY_KEY,
   type ProductWithCategoryRow,
 } from "@/types/product.type";
+
+// NumericInput entrega undefined si el campo está vacío y NaN si el texto no
+// es un entero inequívoco (decimales, agrupación ambigua o demasiado grande).
+function wholeNumber(emptyMessage: string, invalidMessage: string) {
+  return z.number({
+    error: (issue) =>
+      issue.input === undefined || issue.input === null
+        ? emptyMessage
+        : invalidMessage,
+  });
+}
+
+const priceNumber = () =>
+  wholeNumber(
+    "Ingresa el precio.",
+    "Escribe un precio válido en pesos enteros, sin centavos.",
+  );
+
+const stockNumber = () =>
+  wholeNumber(
+    "Ingresa el stock.",
+    "Escribe el stock como una cantidad entera, sin decimales.",
+  );
 
 const productFormSchema = z.object({
   categoryId: z.string().min(1, "Selecciona una categoría."),
@@ -115,26 +142,19 @@ const productFormSchema = z.object({
     .trim()
     .min(3, "El nombre debe tener al menos 3 caracteres.")
     .max(120, "El nombre no puede tener más de 120 caracteres."),
-  price: z
-    .number("Ingresa un precio válido.")
+  price: priceNumber()
     .int("El precio debe ser en pesos enteros, sin centavos.")
     .positive("El precio debe ser mayor que cero.")
     .min(100, "El precio debe ser mayor que cien.")
     .max(99_999_999, "El precio es demasiado alto."),
-  stock: z
-    .number("Ingresa un stock válido.")
+  stock: stockNumber()
     .int("El stock debe ser un número entero.")
     .min(0, "El stock no puede ser negativo.")
     .max(1_000_000, "El stock es demasiado alto."),
 });
 
-function formatUnits(value: number) {
-  return `${value} ${value === 1 ? "unidad" : "unidades"}`;
-}
-
 const productCreateSchema = productFormSchema.extend({
-  stock: z
-    .number("Ingresa un stock válido.")
+  stock: stockNumber()
     .int("El stock debe ser un número entero.")
     .min(1, "El stock debe ser mayor que cero.")
     .max(1_000_000, "El stock es demasiado alto."),
@@ -162,16 +182,17 @@ const defaultProductEditFormValues: ProductEditFormValues = {
 };
 
 const inventoryAdjustmentFormSchema = z.object({
-  quantity: z
-    .number("Ingresa un stock válido.")
+  quantity: stockNumber()
     .int("El stock debe ser un número entero.")
     .min(0, "El stock no puede ser negativo.")
     .max(1_000_000, "El stock es demasiado alto."),
 });
 
 const inventoryEntryFormSchema = z.object({
-  quantity: z
-    .number("Ingresa una cantidad válida.")
+  quantity: wholeNumber(
+    "Ingresa la cantidad.",
+    "Escribe la cantidad como un número entero, sin decimales.",
+  )
     .int("La cantidad debe ser un número entero.")
     .min(1, "La cantidad debe ser mayor que cero.")
     .max(1_000_000, "La cantidad es demasiado alta."),
@@ -588,7 +609,8 @@ function ProductCreateDialog({
                   aria-live="polite"
                   className="text-xs text-muted-foreground"
                 >
-                  {typeof stockValue === "number" ? (
+                  {typeof stockValue === "number" &&
+                  Number.isFinite(stockValue) ? (
                     <>
                       Se guardará:{" "}
                       <span className="font-medium text-foreground">
@@ -1568,7 +1590,8 @@ function ProductInventoryMovementDialog({
                 aria-live="polite"
                 className="text-xs text-muted-foreground"
               >
-                {typeof quantityValue === "number" ? (
+                {typeof quantityValue === "number" &&
+                Number.isFinite(quantityValue) ? (
                   mode === "adjustment" ? (
                     <>
                       El stock quedará en:{" "}
@@ -1691,18 +1714,23 @@ function Products() {
 
   const rows = useMemo(() => data ?? [], [data]);
   const categories = useMemo(() => categoryData ?? [], [categoryData]);
+  // Si una recarga en segundo plano falla pero hay categorías en caché, se
+  // siguen usando esas: el error solo se muestra cuando no hay nada que elegir.
+  const hasCategoriesData = categoryData !== undefined;
+  const isCategoriesUnavailable = isCategoriesError && !hasCategoriesData;
   const categoriesStatus = useMemo<CategoriesStatus>(
     () => ({
       isLoading:
-        isCategoriesPending || (isCategoriesError && isCategoriesFetching),
-      isError: isCategoriesError,
+        isCategoriesPending ||
+        (isCategoriesUnavailable && isCategoriesFetching),
+      isError: isCategoriesUnavailable,
       onRetry: () => {
         void refetchCategories();
       },
     }),
     [
       isCategoriesPending,
-      isCategoriesError,
+      isCategoriesUnavailable,
       isCategoriesFetching,
       refetchCategories,
     ],
