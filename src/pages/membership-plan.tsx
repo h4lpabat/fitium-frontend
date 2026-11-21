@@ -54,6 +54,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui";
+import { NumericInput } from "@/components/ui/numeric-input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTable } from "@tanstack/react-table";
@@ -79,7 +80,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import z from "zod";
 
@@ -94,7 +95,9 @@ const planSchema = z.object({
   price: z
     .number({
       error: (issue) =>
-        typeof issue.input === "number" && Number.isNaN(issue.input)
+        issue.input === undefined ||
+        issue.input === null ||
+        (typeof issue.input === "number" && Number.isNaN(issue.input))
           ? "Ingresa el precio."
           : "Ingresa un precio válido.",
     })
@@ -119,6 +122,7 @@ function PlanEditDialog({
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -235,17 +239,24 @@ function PlanEditDialog({
                   className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
                   aria-hidden="true"
                 />
-                <Input
-                  id="price-edit-name"
-                  type="number"
-                  className="pl-9"
-                  aria-invalid={errors.price ? true : undefined}
-                  aria-describedby={
-                    errors.name ? "plan-edit-price-error" : undefined
-                  }
-                  readOnly={mutation.isPending}
-                  autoFocus
-                  {...register("price")}
+                <Controller
+                  control={control}
+                  name="price"
+                  render={({ field }) => (
+                    <NumericInput
+                      id="price-edit-name"
+                      className="pl-9"
+                      aria-invalid={errors.price ? true : undefined}
+                      aria-describedby={
+                        errors.price ? "plan-edit-price-error" : undefined
+                      }
+                      readOnly={mutation.isPending}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                    />
+                  )}
                 />
               </div>
               {errors.price ? (
