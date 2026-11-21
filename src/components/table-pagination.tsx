@@ -19,6 +19,12 @@ type TablePaginationProps = {
   rangeEnd: number;
   total: number;
   onPageChange: (page: number) => void;
+  /**
+   * Si es `true` (por defecto), el rango «Mostrando X–Y de N» es una región
+   * viva. Pásalo a `false` cuando la página ya anuncia el recuento con
+   * `TableStatus`, para que el lector de pantalla no lo oiga dos veces.
+   */
+  announce?: boolean;
   className?: string;
 };
 
@@ -30,6 +36,7 @@ function TablePagination({
   rangeEnd,
   total,
   onPageChange,
+  announce = true,
   className,
 }: TablePaginationProps) {
   const isFirstPage = currentPage <= 1;
@@ -43,9 +50,9 @@ function TablePagination({
       )}
     >
       <p
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
+        role={announce ? "status" : undefined}
+        aria-live={announce ? "polite" : undefined}
+        aria-atomic={announce ? "true" : undefined}
         className="text-sm text-muted-foreground"
       >
         Mostrando{" "}

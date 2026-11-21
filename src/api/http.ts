@@ -61,10 +61,24 @@ function isPublicAuthEndpoint(url?: string) {
   );
 }
 
-// Login, registro, refresh y demás /auth/*: no guardan datos del usuario, así
-// que un fallo ahí nunca es "no sabemos si se guardó".
-function isAuthEndpoint(url?: string) {
-  return Boolean(url && url.includes("/auth/"));
+// Login, refresh y logout solo gestionan la sesión: un fallo ahí nunca es
+// "no sabemos si se guardó". El resto de /auth/* (register, change-password,
+// change-status…) sí guarda datos y se trata como cualquier otra escritura.
+const SESSION_AUTH_ENDPOINTS = [
+  "/auth/login",
+  "/auth/refresh",
+  "/auth/logout",
+] as const;
+
+function isSessionAuthEndpoint(url?: string) {
+  const path = url?.split(/[?#]/)[0];
+
+  return Boolean(
+    path &&
+      SESSION_AUTH_ENDPOINTS.some(
+        (endpoint) => path === endpoint || path.endsWith(endpoint),
+      ),
+  );
 }
 
 export const UNCERTAIN_WRITE_MESSAGE =
@@ -88,7 +102,7 @@ function isUncertainWriteError(error: AxiosError): boolean {
     !error.response &&
       method &&
       WRITE_METHODS.has(method) &&
-      !isAuthEndpoint(error.config?.url) &&
+      !isSessionAuthEndpoint(error.config?.url) &&
       (isTimeoutError(error) || error.code === "ERR_NETWORK"),
   );
 }
