@@ -95,11 +95,9 @@ const planSchema = z.object({
   price: z
     .number({
       error: (issue) =>
-        issue.input === undefined ||
-        issue.input === null ||
-        (typeof issue.input === "number" && Number.isNaN(issue.input))
+        issue.input === undefined || issue.input === null
           ? "Ingresa el precio."
-          : "Ingresa un precio válido.",
+          : "Escribe un precio válido en pesos enteros, sin centavos.",
     })
     .int("El precio debe ser un número entero, sin centavos.")
     .positive("El precio debe ser mayor que cero."),

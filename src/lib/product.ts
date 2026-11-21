@@ -15,6 +15,10 @@ export function getProductStockLabel(stock: number) {
   return "Disponible";
 }
 
+export function formatUnits(value: number) {
+  return `${value} ${value === 1 ? "unidad" : "unidades"}`;
+}
+
 export function getProductSearchValue(product: ProductWithCategoryRow) {
   const price = Number.isFinite(product.price)
     ? formatCurrency(product.price)

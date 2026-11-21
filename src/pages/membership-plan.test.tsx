@@ -99,4 +99,24 @@ describe("PlanEditDialog (editar precio del plan)", () => {
     expect(priceInput).not.toHaveAttribute("aria-describedby");
     expect(screen.getByLabelText("Nombre del plan")).toHaveFocus();
   });
+
+  it.each([["45.00"], ["4500,50"], ["1.500,000"], ["1.500.00"]])(
+    "con el precio %s no guarda y pide pesos enteros",
+    async (text) => {
+      const { user, priceInput } = await openEditDialog();
+
+      await user.clear(priceInput);
+      await user.type(priceInput, text);
+      await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+      expect(
+        await screen.findByText(
+          "Escribe un precio válido en pesos enteros, sin centavos.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Ingresa el precio.")).toBeNull();
+      expect(priceInput).toHaveValue(text);
+      expect(editPlan).not.toHaveBeenCalled();
+    },
+  );
 });

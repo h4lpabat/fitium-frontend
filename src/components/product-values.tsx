@@ -1,11 +1,11 @@
 import { Badge } from "@/components/ui";
 import { formatCurrency } from "@/lib/format";
-import { LOW_STOCK_THRESHOLD, getProductStockLabel } from "@/lib/product";
+import {
+  LOW_STOCK_THRESHOLD,
+  formatUnits,
+  getProductStockLabel,
+} from "@/lib/product";
 import { cn } from "@/lib/utils";
-
-function formatUnits(stock: number) {
-  return `${stock} ${stock === 1 ? "unidad" : "unidades"}`;
-}
 
 function ProductPrice({
   price,
