@@ -15,6 +15,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { Link } from "react-router-dom";
 
@@ -26,6 +27,7 @@ import { getProducts } from "@/api/product.api";
 import { inventoryMovementColumns } from "@/columns/inventory-movement.columns";
 import { inventoryMovementFeatures } from "@/columns/inventory-movement.features";
 import { PageHeader } from "@/components/page-header";
+import { RetryButton } from "@/components/retry-button";
 import { StatCard } from "@/components/stat-card";
 import {
   EmptyState,
@@ -33,6 +35,7 @@ import {
   LoadingState,
 } from "@/components/state-view";
 import { TablePagination } from "@/components/table-pagination";
+import { TableStatus } from "@/components/table-status";
 import {
   Button,
   DatePicker,
@@ -70,6 +73,13 @@ import {
 } from "@/types/product.type";
 
 type TypeFilter = InventoryMovementType | "all";
+
+const FILTERS_TITLE_ID = "inventory-filters-title";
+const MOVEMENTS_TITLE_ID = "inventory-movements-title";
+
+/** Encabezados que reciben foco por programa: anillo visible solo con teclado. */
+const focusableHeadingClassName =
+  "rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 const typeFilterOptions: Array<{ value: TypeFilter; label: string }> = [
   { value: "all", label: "Todos" },
@@ -126,6 +136,7 @@ function InventoryMovementFilters({
   onEndDateChange,
   hasFilters,
   onClearFilters,
+  headingRef,
 }: {
   products: ProductWithCategoryRow[];
   isLoadingProducts: boolean;
@@ -139,17 +150,24 @@ function InventoryMovementFilters({
   onEndDateChange: (date: Date | undefined) => void;
   hasFilters: boolean;
   onClearFilters: () => void;
+  /** Destino del foco tras «Limpiar filtros» (el botón se desmonta). */
+  headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   return (
     <section
-      aria-labelledby="inventory-filters-title"
+      aria-labelledby={FILTERS_TITLE_ID}
       className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.04]"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h2
-            id="inventory-filters-title"
-            className="text-base font-medium tracking-tight"
+            ref={headingRef}
+            id={FILTERS_TITLE_ID}
+            tabIndex={-1}
+            className={cn(
+              "text-base font-medium tracking-tight",
+              focusableHeadingClassName,
+            )}
           >
             Filtros
           </h2>
@@ -234,9 +252,12 @@ function InventoryMovementFilters({
         </div>
 
         <div className="space-y-2 lg:col-span-2">
-          <Label htmlFor="inventory-start-date">Desde</Label>
+          <Label id="inventory-start-date-label" htmlFor="inventory-start-date">
+            Desde
+          </Label>
           <DatePicker
             id="inventory-start-date"
+            aria-labelledby="inventory-start-date-label"
             value={startDate}
             onChange={onStartDateChange}
             placeholder="Sin límite"
@@ -246,9 +267,12 @@ function InventoryMovementFilters({
         </div>
 
         <div className="space-y-2 lg:col-span-2">
-          <Label htmlFor="inventory-end-date">Hasta</Label>
+          <Label id="inventory-end-date-label" htmlFor="inventory-end-date">
+            Hasta
+          </Label>
           <DatePicker
             id="inventory-end-date"
+            aria-labelledby="inventory-end-date-label"
             value={endDate}
             onChange={onEndDateChange}
             placeholder="Sin límite"
@@ -380,7 +404,14 @@ function InventoryMovementsTable({
     >
       <header className="flex flex-wrap items-start justify-between gap-4 p-5">
         <div className="space-y-1">
-          <h2 className="text-base font-medium tracking-tight">
+          <h2
+            id={MOVEMENTS_TITLE_ID}
+            tabIndex={-1}
+            className={cn(
+              "text-base font-medium tracking-tight",
+              focusableHeadingClassName,
+            )}
+          >
             Movimientos registrados
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -399,11 +430,14 @@ function InventoryMovementsTable({
         ) : null}
       </header>
 
+      <TableStatus
+        count={filteredCount}
+        emptyMessage={emptyTitle}
+        busy={isFetching}
+      />
+
       {pageRows.length === 0 ? (
         <div className="px-5 pb-5">
-          <p role="status" className="sr-only">
-            {emptyTitle}. {emptyDescription}
-          </p>
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -549,6 +583,7 @@ function InventoryMovements() {
   const {
     data: movements,
     error,
+    errorUpdateCount,
     isError,
     isFetching,
     isPending,
@@ -591,23 +626,33 @@ function InventoryMovements() {
     [movements, productsById],
   );
 
+  const filtersHeadingRef = useRef<HTMLHeadingElement>(null);
+
   function clearFilters() {
     setProductFilter("all");
     setTypeFilter("all");
     setStartDate(undefined);
     setEndDate(undefined);
+    // Los botones «Limpiar filtros» se desmontan al no haber filtros: llevamos
+    // el foco al encabezado de filtros para que no caiga en <body>.
+    filtersHeadingRef.current?.focus();
   }
+
+  // Sin datos previos, React Query devuelve la consulta a «pending» al
+  // reintentar tras un error. Mantenemos el ErrorState montado durante el
+  // reintento para que el botón conserve el foco y anuncie «Cargando…».
+  const isRetryingAfterError = isPending && isFetching && errorUpdateCount > 0;
 
   let content: ReactNode;
 
-  if (isPending) {
+  if (isPending && !isRetryingAfterError) {
     content = (
       <LoadingState
         title="Cargando los movimientos"
         description="Estamos consultando las entradas, ventas, ajustes y cancelaciones del inventario."
       />
     );
-  } else if (isError) {
+  } else if (isError || isRetryingAfterError) {
     content = (
       <ErrorState
         title="No pudimos cargar los movimientos"
@@ -616,10 +661,11 @@ function InventoryMovements() {
           "Revisa tu conexión e inténtalo de nuevo.",
         )}
         actions={
-          <Button onClick={() => void refetch()} disabled={isFetching}>
-            {isFetching ? <Spinner className="text-current" /> : <RotateCcw />}
-            Reintentar
-          </Button>
+          <RetryButton
+            onRetry={() => refetch()}
+            isRetrying={isFetching}
+            focusTarget={MOVEMENTS_TITLE_ID}
+          />
         }
         secondaryAction={
           <Button
@@ -668,6 +714,7 @@ function InventoryMovements() {
           onEndDateChange={setEndDate}
           hasFilters={hasFilters}
           onClearFilters={clearFilters}
+          headingRef={filtersHeadingRef}
         />
 
         {rows.length > 0 ? (

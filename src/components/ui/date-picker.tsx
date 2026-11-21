@@ -12,6 +12,12 @@ import {
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
+/**
+ * Si se pasa `aria-labelledby` (id de la etiqueta visible), el nombre
+ * accesible del botón será «<etiqueta> <fecha o placeholder>», p. ej.
+ * «Desde 12 de marzo de 2026» o «Desde Sin límite». Con solo `<Label htmlFor>`
+ * el lector anunciaría únicamente la etiqueta, sin el valor elegido.
+ */
 type DatePickerProps = Omit<
   React.ComponentProps<typeof Button>,
   "value" | "onChange" | "children"
@@ -31,9 +37,11 @@ function DatePicker({
   toDate,
   className,
   disabled,
+  "aria-labelledby": ariaLabelledBy,
   ...props
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false)
+  const valueId = React.useId()
 
   const calendarDisabled: Matcher[] = []
 
@@ -56,9 +64,12 @@ function DatePicker({
             className
           )}
           {...props}
+          aria-labelledby={
+            ariaLabelledBy ? `${ariaLabelledBy} ${valueId}` : undefined
+          }
         >
-          <CalendarIcon className="text-muted-foreground" />
-          {value ? formatDate(value) : <span>{placeholder}</span>}
+          <CalendarIcon className="text-muted-foreground" aria-hidden="true" />
+          <span id={valueId}>{value ? formatDate(value) : placeholder}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">
