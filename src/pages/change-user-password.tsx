@@ -1,5 +1,7 @@
-import { changePassword, logout } from "@/api/auth.api";
-import { getApiErrorMessage } from "@/api/http";
+import { changePassword } from "@/api/auth.api";
+import { FormErrorAlert } from "@/components/form/form-error-alert";
+import { PasswordField } from "@/components/form/password-field";
+import { SubmitButton } from "@/components/form/submit-button";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/state-view";
 import {
@@ -8,34 +10,27 @@ import {
   AlertTitle,
   Button,
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
-  Input,
-  Label,
-  Spinner,
 } from "@/components/ui";
+import { useLogout } from "@/hooks/use-logout";
+import { useToastMutation } from "@/hooks/use-toast-mutation";
 import { useAuthStore } from "@/store/auth.store";
-import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   CheckCircle2,
-  Eye,
-  EyeOff,
   KeyRound,
   LockKeyhole,
+  LogIn,
   ShieldCheck,
-  TriangleAlert,
 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { Link } from "react-router-dom";
 import z from "zod";
 
 const passwordSchema = z
@@ -62,12 +57,10 @@ const passwordSchema = z
 type PasswordFormValues = z.infer<typeof passwordSchema>;
 
 function ChangeUserPassword() {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
-  const clearSession = useAuthStore((state) => state.clearSession);
   const [showPasswords, setShowPasswords] = useState(false);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [changed, setChanged] = useState(false);
+  const { logout, isLoggingOut } = useLogout({ notify: false });
 
   const {
     register,
@@ -86,7 +79,7 @@ function ChangeUserPassword() {
     reValidateMode: "onChange",
   });
 
-  const mutation = useMutation({
+  const mutation = useToastMutation({
     mutationFn: ({ currentPassword, newPassword }: PasswordFormValues) => {
       if (!user) {
         throw new Error(
@@ -96,32 +89,14 @@ function ChangeUserPassword() {
 
       return changePassword(user.id, currentPassword, newPassword);
     },
-    onSuccess: async () => {
-      toast.success("Contraseña actualizada", {
-        description:
-          "Vuelve a iniciar sesión con tu nueva contraseña para continuar.",
-      });
-
-      try {
-        await logout();
-      } catch {
-      } finally {
-        setSuccessMessage("Tu contraseña se actualizó correctamente.");
-        reset();
-        clearSession();
-        queryClient.clear();
-        navigate("/login", { replace: true });
-      }
+    errorDisplay: "inline",
+    errorTitle: "No pudimos cambiar la contraseña",
+    errorFallback: "Verifica tu contraseña actual e inténtalo de nuevo.",
+    onSuccess: () => {
+      reset();
+      setChanged(true);
     },
-    onError: (error) => {
-      toast.error("No se pudo actualizar la contraseña", {
-        description: getApiErrorMessage(
-          error,
-          "Verifica tu contraseña actual e inténtalo de nuevo.",
-        ),
-      });
-      setFocus("currentPassword");
-    },
+    onError: () => setFocus("currentPassword"),
   });
 
   function onSubmit(values: PasswordFormValues) {
@@ -129,7 +104,6 @@ function ChangeUserPassword() {
       return;
     }
 
-    setSuccessMessage(null);
     mutation.mutate(values);
   }
 
@@ -148,7 +122,7 @@ function ChangeUserPassword() {
     />
   );
 
-  if (!user) {
+  if (!user && !changed) {
     return (
       <div className="space-y-8">
         {pageHeader}
@@ -169,6 +143,15 @@ function ChangeUserPassword() {
     );
   }
 
+  // Una sola visibilidad compartida por los tres campos.
+  const sharedPasswordProps = {
+    visible: showPasswords,
+    onVisibleChange: setShowPasswords,
+    icon: LockKeyhole,
+    readOnly: mutation.isPending,
+    toggleDisabled: mutation.isPending,
+  };
+
   return (
     <div className="space-y-8">
       {pageHeader}
@@ -179,184 +162,100 @@ function ChangeUserPassword() {
             <ShieldCheck className="size-4" aria-hidden="true" />
             <span className="text-xs font-medium">Seguridad de la cuenta</span>
           </div>
-          <CardTitle className="text-xl">Cambiar contraseña</CardTitle>
+          <CardTitle as="h2" className="text-xl">
+            Cambiar contraseña
+          </CardTitle>
           <CardDescription>
             Ingresa tu contraseña actual y define una nueva de al menos 8
             caracteres.
           </CardDescription>
-          <CardAction>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="rounded-full text-muted-foreground"
-              onClick={() => setShowPasswords((current) => !current)}
-              aria-label={
-                showPasswords ? "Ocultar contraseñas" : "Mostrar contraseñas"
-              }
-              aria-pressed={showPasswords}
-              disabled={mutation.isPending}
-            >
-              {showPasswords ? <EyeOff /> : <Eye />}
-            </Button>
-          </CardAction>
         </CardHeader>
 
-        <form
-          id="change-password-form"
-          onSubmit={handleSubmit(onSubmit)}
-          noValidate
-        >
-          <CardContent className="space-y-4">
-            {successMessage ? (
+        {changed ? (
+          <>
+            <CardContent>
               <Alert variant="success" role="alert">
-                <CheckCircle2 />
+                <CheckCircle2 aria-hidden="true" />
                 <AlertTitle>Contraseña actualizada</AlertTitle>
-                <AlertDescription>{successMessage}</AlertDescription>
-              </Alert>
-            ) : null}
-
-            <div className="space-y-2">
-              <Label htmlFor="current-password">Contraseña actual</Label>
-              <div className="relative">
-                <LockKeyhole
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  id="current-password"
-                  type={showPasswords ? "text" : "password"}
-                  autoComplete="current-password"
-                  placeholder="Tu contraseña actual"
-                  className="pl-9"
-                  aria-invalid={errors.currentPassword ? true : undefined}
-                  aria-describedby={
-                    errors.currentPassword
-                      ? "current-password-error"
-                      : undefined
-                  }
-                  readOnly={mutation.isPending}
-                  autoFocus
-                  {...register("currentPassword")}
-                />
-              </div>
-              {errors.currentPassword ? (
-                <p
-                  id="current-password-error"
-                  role="alert"
-                  className="text-xs font-medium text-destructive"
-                >
-                  {errors.currentPassword.message}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="new-password">Contraseña nueva</Label>
-              <div className="relative">
-                <LockKeyhole
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  id="new-password"
-                  type={showPasswords ? "text" : "password"}
-                  autoComplete="new-password"
-                  placeholder="Una contraseña segura"
-                  className="pl-9"
-                  aria-invalid={errors.newPassword ? true : undefined}
-                  aria-describedby={
-                    errors.newPassword ? "new-password-error" : undefined
-                  }
-                  readOnly={mutation.isPending}
-                  {...register("newPassword")}
-                />
-              </div>
-              {errors.newPassword ? (
-                <p
-                  id="new-password-error"
-                  role="alert"
-                  className="text-xs font-medium text-destructive"
-                >
-                  {errors.newPassword.message}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="confirm-password">
-                Confirmar contraseña nueva
-              </Label>
-              <div className="relative">
-                <LockKeyhole
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  id="confirm-password"
-                  type={showPasswords ? "text" : "password"}
-                  autoComplete="new-password"
-                  placeholder="Repite la nueva contraseña"
-                  className="pl-9"
-                  aria-invalid={errors.confirmPassword ? true : undefined}
-                  aria-describedby={
-                    errors.confirmPassword
-                      ? "confirm-password-error"
-                      : undefined
-                  }
-                  readOnly={mutation.isPending}
-                  {...register("confirmPassword")}
-                />
-              </div>
-              {errors.confirmPassword ? (
-                <p
-                  id="confirm-password-error"
-                  role="alert"
-                  className="text-xs font-medium text-destructive"
-                >
-                  {errors.confirmPassword.message}
-                </p>
-              ) : null}
-            </div>
-
-            {mutation.isError ? (
-              <Alert variant="destructive">
-                <TriangleAlert />
-                <AlertTitle>No pudimos cambiar la contraseña</AlertTitle>
                 <AlertDescription>
-                  {getApiErrorMessage(
-                    mutation.error,
-                    "Verifica tu contraseña actual e inténtalo de nuevo.",
-                  )}
+                  Tu contraseña se actualizó correctamente. Inicia sesión con tu
+                  nueva contraseña.
                 </AlertDescription>
               </Alert>
-            ) : null}
-          </CardContent>
-        </form>
+            </CardContent>
+            <CardFooter className="flex-col items-stretch gap-3">
+              <Button
+                type="button"
+                size="lg"
+                variant="ember"
+                aria-disabled={isLoggingOut ? true : undefined}
+                onClick={() => void logout()}
+              >
+                <LogIn aria-hidden="true" data-icon="inline-start" />
+                Ir a iniciar sesión
+              </Button>
+            </CardFooter>
+          </>
+        ) : (
+          <>
+            <form
+              id="change-password-form"
+              onSubmit={handleSubmit(onSubmit)}
+              noValidate
+            >
+              <CardContent className="space-y-4">
+                <PasswordField
+                  id="current-password"
+                  label="Contraseña actual"
+                  error={errors.currentPassword?.message}
+                  autoComplete="current-password"
+                  placeholder="Tu contraseña actual"
+                  autoFocus
+                  {...sharedPasswordProps}
+                  {...register("currentPassword")}
+                />
+                <PasswordField
+                  id="new-password"
+                  label="Contraseña nueva"
+                  error={errors.newPassword?.message}
+                  autoComplete="new-password"
+                  placeholder="Una contraseña segura"
+                  {...sharedPasswordProps}
+                  {...register("newPassword")}
+                />
+                <PasswordField
+                  id="confirm-password"
+                  label="Confirmar contraseña nueva"
+                  error={errors.confirmPassword?.message}
+                  autoComplete="new-password"
+                  placeholder="Repite la nueva contraseña"
+                  {...sharedPasswordProps}
+                  {...register("confirmPassword")}
+                />
 
-        <CardFooter className="flex-col items-stretch gap-3">
-          <Button
-            form="change-password-form"
-            type="submit"
-            size="lg"
-            className={cn(
-              "bg-ember text-primary-foreground shadow-sm hover:brightness-[1.03]",
-              (mutation.isPending || isSubmitting) &&
-                "pointer-events-none opacity-50",
-            )}
-            aria-disabled={mutation.isPending || isSubmitting}
-          >
-            {mutation.isPending ? (
-              <Spinner className="text-current" />
-            ) : (
-              <KeyRound />
-            )}
-            {mutation.isPending ? "Cambiando…" : "Cambiar contraseña"}
-          </Button>
-          <p className="text-center text-xs text-muted-foreground">
-            Usa al menos 8 caracteres y evita reutilizar tu contraseña actual.
-          </p>
-        </CardFooter>
+                <FormErrorAlert
+                  title="No pudimos cambiar la contraseña"
+                  message={mutation.errorMessage ?? undefined}
+                />
+              </CardContent>
+            </form>
+
+            <CardFooter className="flex-col items-stretch gap-3">
+              <SubmitButton
+                form="change-password-form"
+                size="lg"
+                pending={mutation.isPending || isSubmitting}
+                label="Cambiar contraseña"
+                pendingLabel="Cambiando…"
+                icon={KeyRound}
+              />
+              <p className="text-center text-xs text-muted-foreground">
+                Usa al menos 8 caracteres y evita reutilizar tu contraseña
+                actual.
+              </p>
+            </CardFooter>
+          </>
+        )}
       </Card>
     </div>
   );
