@@ -1,5 +1,6 @@
-import { act, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { onlineManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/test/render";
 import {
@@ -267,5 +268,245 @@ describe("InventoryMovements - accesibilidad", () => {
     });
     await waitFor(() => expect(statusWithText("2 resultados")).toBeDefined());
     expect(document.activeElement).not.toBe(document.body);
+  });
+});
+
+function rangeText() {
+  // El rango visible de la paginación (el anuncio vive en otra región).
+  return screen
+    .getAllByText(/Mostrando/)
+    .find((element) => element.tagName === "P" && !element.closest("[role=status]"))
+    ?.textContent?.replace(/\s+/g, " ")
+    .trim();
+}
+
+function makeMovements(count: number): InventoryMovementSummary[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `mov-${index + 1}`,
+    productId: "prod-1",
+    quantity: index + 1,
+    type: "IN" as const,
+    createdAt: new Date(Date.UTC(2026, 2, 1 + index, 10)).toISOString(),
+  }));
+}
+
+describe("InventoryMovements - caracterización", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getProducts.mockResolvedValue([
+      product,
+      { ...product, id: "prod-2", name: "Creatina" },
+    ]);
+    getInventoryMovements.mockResolvedValue(movements);
+  });
+
+  it("consulta sin filtros al inicio y muestra totales y filas", async () => {
+    renderWithProviders(<InventoryMovements />);
+
+    await screen.findByRole("heading", { name: "Movimientos registrados" });
+    expect(getInventoryMovements).toHaveBeenCalledWith({
+      productId: undefined,
+      type: undefined,
+      startDate: undefined,
+      endDate: undefined,
+    });
+    expect(screen.getByText("Registrados en total")).toBeInTheDocument();
+    expect(screen.getAllByText("+5").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Proteína whey")).toHaveLength(2);
+  });
+
+  it("filtra por tipo, marca el botón activo y cambia el texto de totales", async () => {
+    const { user } = renderWithProviders(<InventoryMovements />);
+
+    const sales = await screen.findByRole("button", { name: "Ventas" });
+    await user.click(sales);
+
+    expect(sales).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() =>
+      expect(getInventoryMovements).toHaveBeenLastCalledWith(
+        expect.objectContaining({ type: "SALE" }),
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByText("Con los filtros seleccionados"),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it("filtra por producto", async () => {
+    const { user } = renderWithProviders(<InventoryMovements />);
+
+    await user.click(
+      await screen.findByRole("combobox", { name: "Filtrar por producto" }),
+    );
+    await user.click(await screen.findByRole("option", { name: "Creatina" }));
+
+    await waitFor(() =>
+      expect(getInventoryMovements).toHaveBeenLastCalledWith(
+        expect.objectContaining({ productId: "prod-2" }),
+      ),
+    );
+  });
+
+  it("filtra por fecha desde y la envía como día de calendario", async () => {
+    const { user } = renderWithProviders(<InventoryMovements />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Desde Sin límite" }),
+    );
+    const days = await screen.findAllByRole("gridcell");
+    const day = days
+      .map((cell) => cell.querySelector("button"))
+      .find((button) => button?.textContent === "10");
+    await user.click(day!);
+
+    await waitFor(() =>
+      expect(getInventoryMovements).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          startDate: expect.stringMatching(/^\d{4}-\d{2}-10$/),
+        }),
+      ),
+    );
+    expect(
+      screen.getByRole("button", { name: /limpiar filtros/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("ordena por fecha descendente al inicio y alterna con el encabezado", async () => {
+    const { user } = renderWithProviders(<InventoryMovements />);
+
+    await screen.findByRole("heading", { name: "Movimientos registrados" });
+    const dateHeader = screen.getByRole("columnheader", { name: /fecha/i });
+    expect(dateHeader).toHaveAttribute("aria-sort", "descending");
+    const firstRow = () => screen.getAllByRole("row")[1];
+    expect(firstRow()).toHaveTextContent("2");
+    expect(firstRow()).not.toHaveTextContent("+5");
+
+    await user.click(within(dateHeader).getByRole("button"));
+    expect(dateHeader).toHaveAttribute("aria-sort", "ascending");
+    expect(firstRow()).toHaveTextContent("+5");
+    expect(
+      screen.getByRole("columnheader", { name: /cantidad/i }),
+    ).toHaveAttribute("aria-sort", "none");
+  });
+
+  it("pagina de 10 en 10 con 12 filas y vuelve a la página 1 al filtrar", async () => {
+    getInventoryMovements.mockImplementation(
+      (filters: InventoryMovementFilters = {}) =>
+        Promise.resolve(filters.type ? makeMovements(11) : makeMovements(12)),
+    );
+    const { user } = renderWithProviders(<InventoryMovements />);
+
+    await screen.findByRole("heading", { name: "Movimientos registrados" });
+    expect(screen.getAllByRole("row")).toHaveLength(11);
+    expect(rangeText()).toBe("Mostrando 1–10 de 12");
+
+    await user.click(screen.getByRole("button", { name: /siguiente/i }));
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+    expect(rangeText()).toBe("Mostrando 11–12 de 12");
+
+    await user.click(screen.getByRole("button", { name: "Entradas" }));
+    await waitFor(() =>
+      expect(rangeText()).toBe("Mostrando 1–10 de 11"),
+    );
+  });
+
+  it("sin movimientos y sin filtros muestra el vacío general sin la tabla", async () => {
+    getInventoryMovements.mockResolvedValue([]);
+    renderWithProviders(<InventoryMovements />);
+
+    expect(
+      await screen.findByText("Todavía no hay movimientos"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Ir a productos" }),
+    ).toHaveAttribute("href", "/productos");
+    expect(screen.queryByRole("heading", { name: "Filtros" })).toBeNull();
+  });
+
+  it("sin resultados con filtros muestra el vacío filtrado con 'Limpiar filtros'", async () => {
+    getInventoryMovements.mockImplementation(
+      (filters: InventoryMovementFilters = {}) =>
+        Promise.resolve(filters.type ? [] : movements),
+    );
+    const { user } = renderWithProviders(<InventoryMovements />);
+
+    await user.click(await screen.findByRole("button", { name: "Ajustes" }));
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          "No hay movimientos que coincidan con los filtros seleccionados.",
+        ),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("error de carga: muestra el mensaje y 'Volver a productos'", async () => {
+    getInventoryMovements.mockRejectedValue(new Error("Servidor caído"));
+    renderWithProviders(<InventoryMovements />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Servidor caído",
+    );
+    expect(
+      screen.getAllByRole("link", { name: /volver a productos/i }).length,
+    ).toBeGreaterThan(1);
+  });
+
+  it("mientras carga muestra 'Cargando los movimientos'", async () => {
+    getInventoryMovements.mockImplementation(() => new Promise(() => {}));
+    renderWithProviders(<InventoryMovements />);
+
+    expect(
+      await screen.findByText("Cargando los movimientos"),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("InventoryMovements - sin red y recargas (pendientes 8 y 10)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getProducts.mockResolvedValue([product]);
+  });
+
+  afterEach(() => {
+    onlineManager.setOnline(true);
+  });
+
+  it("sin red tras un error, 'Reintentar' no se queda en 'Cargando'", async () => {
+    getInventoryMovements.mockRejectedValueOnce(new Error("sin red"));
+    const { user } = renderWithProviders(<InventoryMovements />);
+
+    const button = await screen.findByRole("button", { name: /reintentar/i });
+    onlineManager.setOnline(false);
+    await user.click(button);
+
+    await waitFor(() =>
+      expect(button).toHaveAttribute("aria-disabled", "false"),
+    );
+    expect(statusWithText("Cargando…")).toBeUndefined();
+  });
+
+  it("'Actualizando…' al recargar es solo visual (sin role=status) y la tabla queda ocupada", async () => {
+    const refetch = deferred<InventoryMovementSummary[]>();
+    getInventoryMovements.mockResolvedValue(movements);
+    const { user } = renderWithProviders(<InventoryMovements />);
+
+    await user.click(await screen.findByRole("button", { name: "Ventas" }));
+    getInventoryMovements.mockImplementation(() => refetch.promise);
+    await user.click(screen.getByRole("button", { name: "Entradas" }));
+
+    const updating = await screen.findByText("Actualizando…");
+    expect(updating.closest('[role="status"]')).toBeNull();
+    expect(
+      document.querySelector('[data-slot="data-table"]'),
+    ).toHaveAttribute("aria-busy", "true");
+
+    await act(async () => {
+      refetch.resolve(movements);
+      await refetch.promise;
+    });
   });
 });
