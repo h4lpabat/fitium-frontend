@@ -1,62 +1,46 @@
-import type { ColumnDef, FilterFn } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Lock, Receipt } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import { createListFeatures } from "@/columns/list-features";
 import {
   CashRegisterAmount,
   CashRegisterDifference,
   CashRegisterStatusBadge,
 } from "@/components/cash-register-values";
 import { Button } from "@/components/ui";
+import { DateTimeStack } from "@/components/values/date-time-stack";
 import {
   getCashRegisterDifference,
-  getCashRegisterSearchValue,
   parseCashRegisterDate,
 } from "@/lib/cash-register";
-import { formatDate, formatTime } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import type { CashRegisterHistoryRow } from "@/types/cash-register.type";
 
-import type { features } from "./features";
-
-export const cashRegisterGlobalFilterFn: FilterFn<
-  typeof features,
-  CashRegisterHistoryRow
-> = (row, _columnId, filterValue) => {
-  const query = String(filterValue ?? "")
-    .trim()
-    .toLocaleLowerCase("es");
-
-  if (!query) {
-    return true;
-  }
-
-  return getCashRegisterSearchValue(row.original).includes(query);
+export type CashRegisterTableMeta = {
+  onSelectRegister: (register: CashRegisterHistoryRow) => void;
 };
 
+export const cashRegisterFeatures = createListFeatures<CashRegisterTableMeta>();
+
+function renderDateCell(value?: string | null) {
+  const date = parseCashRegisterDate(value);
+
+  if (!date) {
+    return <span className="text-muted-foreground">—</span>;
+  }
+
+  return <DateTimeStack date={date} />;
+}
+
 const cashRegisterColumns: Array<
-  ColumnDef<typeof features, CashRegisterHistoryRow>
+  ColumnDef<typeof cashRegisterFeatures, CashRegisterHistoryRow>
 > = [
   {
     id: "openedAt",
-    accessorFn: (row) =>
-      parseCashRegisterDate(row.openedAt)?.getTime() ?? 0,
+    accessorFn: (row) => parseCashRegisterDate(row.openedAt)?.getTime() ?? 0,
     header: "Apertura",
-    cell: ({ row }) => {
-      const openedAt = parseCashRegisterDate(row.original.openedAt);
-
-      if (!openedAt) {
-        return <span className="text-muted-foreground">—</span>;
-      }
-
-      return (
-        <div className="space-y-0.5">
-          <p className="font-medium">{formatDate(openedAt)}</p>
-          <p className="text-xs text-muted-foreground">
-            {formatTime(openedAt)}
-          </p>
-        </div>
-      );
-    },
+    cell: ({ row }) => renderDateCell(row.original.openedAt),
   },
   {
     id: "status",
@@ -101,22 +85,7 @@ const cashRegisterColumns: Array<
     accessorKey: "closedAt",
     header: "Cierre",
     enableSorting: false,
-    cell: ({ row }) => {
-      const closedAt = parseCashRegisterDate(row.original.closedAt);
-
-      if (!closedAt) {
-        return <span className="text-muted-foreground">—</span>;
-      }
-
-      return (
-        <div className="space-y-0.5">
-          <p className="font-medium">{formatDate(closedAt)}</p>
-          <p className="text-xs text-muted-foreground">
-            {formatTime(closedAt)}
-          </p>
-        </div>
-      );
-    },
+    cell: ({ row }) => renderDateCell(row.original.closedAt),
     meta: {
       className: "hidden md:table-cell",
       headerClassName: "hidden md:table-cell",
@@ -128,10 +97,9 @@ const cashRegisterColumns: Array<
     enableSorting: false,
     cell: ({ row, table }) => {
       const register = row.original;
+      const openedAt = parseCashRegisterDate(register.openedAt);
 
       if (register.resolvedStatus === "OPEN") {
-        const openedAt = parseCashRegisterDate(register.openedAt);
-
         return (
           <div className="flex justify-end">
             <Button asChild variant="outline" size="sm">
@@ -148,8 +116,6 @@ const cashRegisterColumns: Array<
           </div>
         );
       }
-
-      const openedAt = parseCashRegisterDate(register.openedAt);
 
       return (
         <div className="flex justify-end">

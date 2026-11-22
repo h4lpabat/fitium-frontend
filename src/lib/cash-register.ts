@@ -7,6 +7,7 @@ import {
   formatTime,
   roundCurrency,
 } from "@/lib/format";
+import { toSearchDateText } from "@/lib/table/search-filter";
 import type {
   CashRegisterHistoryItem,
   CashRegisterHistoryRow,
@@ -40,6 +41,7 @@ export function getCashRegisterSearchValue(register: CashRegisterHistoryRow) {
     openedAt ? formatDate(openedAt) : "",
     openedAt ? formatTime(openedAt) : "",
     openedAt ? formatDateTime(openedAt) : "",
+    openedAt ? toSearchDateText(openedAt) : "",
     register.resolvedStatus === "OPEN"
       ? "abierta"
       : register.resolvedStatus === "CLOSED"
@@ -50,7 +52,6 @@ export function getCashRegisterSearchValue(register: CashRegisterHistoryRow) {
     closedAt ? formatDate(closedAt) : "",
     closedAt ? formatTime(closedAt) : "",
     closedAt ? formatDateTime(closedAt) : "",
-  ]
-    .join(" ")
-    .toLocaleLowerCase("es");
+    closedAt ? toSearchDateText(closedAt) : "",
+  ].join(" ");
 }
