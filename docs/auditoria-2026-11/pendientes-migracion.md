@@ -32,3 +32,4 @@ Lista acumulada de ajustes que las tareas de piezas compartidas dejaron para cua
 - R2C: exportar el texto 'sin conexión' desde http.ts (hoy duplicado como OFFLINE_MESSAGE en query-state-view.tsx). useLogout podría llevar navigateState para un mensaje en login (ítem 5). Ítem 10: usar isRefreshing con aria-busy, no dentro de role=status.
 
 - FUERA DE ALCANCE (pantallas aún no conectadas): Membership.startDate/endDate (@db.Date) se verían un día antes en Colombia con parseApiDate; tenerlo en cuenta cuando se conecte Membresías.
+- Búsqueda por inicio de palabra: '20 de noviembre' no filtra por día porque '20' coincide con el inicio de '2026'. Valorar que los números cortos coincidan solo con números completos o con fechas dd/mm.
