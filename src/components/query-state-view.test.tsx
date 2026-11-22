@@ -34,9 +34,18 @@ type HarnessProps = {
   keepDataOnError?: boolean;
   enabled?: boolean;
   idle?: ReactNode;
+  getErrorMessage?: (error: unknown, fallback: string) => string;
+  errorFallback?: string;
 };
 
-function Harness({ fetcher, keepDataOnError, enabled = true, idle }: HarnessProps) {
+function Harness({
+  fetcher,
+  keepDataOnError,
+  enabled = true,
+  idle,
+  getErrorMessage,
+  errorFallback,
+}: HarnessProps) {
   const [filter, setFilter] = useState("a");
   const query = useQuery({
     queryKey: ["things", filter],
@@ -63,6 +72,8 @@ function Harness({ fetcher, keepDataOnError, enabled = true, idle }: HarnessProp
         retryScope={filter}
         keepDataOnError={keepDataOnError}
         idle={idle}
+        getErrorMessage={getErrorMessage}
+        errorFallback={errorFallback}
         isEmpty={(data) => data.length === 0}
         empty={<p>Todavía no hay cosas</p>}
       >
@@ -132,6 +143,24 @@ describe("QueryStateView", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: "Cosas" })).toHaveFocus(),
     );
+  });
+
+  it("pasa el error y el fallback a un getErrorMessage de la forma (error, fallback)", async () => {
+    const failure = new Error("boom");
+    const getErrorMessage = vi.fn(
+      (_error: unknown, fallback: string) => `Módulo: ${fallback}`,
+    );
+
+    renderWithProviders(
+      <Harness
+        fetcher={() => Promise.reject(failure)}
+        getErrorMessage={getErrorMessage}
+        errorFallback="Sin datos por ahora."
+      />,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Módulo: Sin datos por ahora.");
+    expect(getErrorMessage).toHaveBeenCalledWith(failure, "Sin datos por ahora.");
   });
 
   it("si el reintento vuelve a fallar muestra el error nuevo", async () => {

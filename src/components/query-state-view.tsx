@@ -23,8 +23,12 @@ type QueryStateViewProps<TData> = {
   loadingTitle: string;
   loadingDescription?: ReactNode;
   errorTitle: string;
-  /** Traductor del error; por defecto `getApiErrorMessage(error, errorFallback)`. */
-  getErrorMessage?: (error: unknown) => string;
+  /**
+   * Traductor del error; por defecto `getApiErrorMessage(error, errorFallback)`.
+   * Acepta `(error) => string` o la firma de los helpers de módulo
+   * `(error, fallback) => string` (recibe `errorFallback`).
+   */
+  getErrorMessage?: (error: unknown, fallback: string) => string;
   errorFallback?: string;
   /** Acción secundaria del ErrorState (p. ej. «Volver a productos»). */
   errorSecondaryAction?: ReactNode;
@@ -148,7 +152,7 @@ function QueryStateView<TData>({
 
   const describe = (value: unknown) =>
     getErrorMessage
-      ? getErrorMessage(value)
+      ? getErrorMessage(value, errorFallback)
       : getApiErrorMessage(value, errorFallback);
 
   if (

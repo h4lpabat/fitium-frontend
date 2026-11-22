@@ -88,6 +88,34 @@ const DISCARD_DESCRIPTION =
  * Armazón de diálogo de formulario (crear/editar). La página pone el
  * formulario (RHF) y la mutación; este componente se encarga de cabecera,
  * cuerpo desplazable, error del servidor, pie y política de cierre.
+ *
+ * Reinicio del formulario: el diálogo no toca el estado de RHF. Hay que
+ * reiniciarlo en dos momentos: al ABRIR (para cargar la entidad a editar o
+ * los valores vacíos) y al CERRAR (`onClosed`, que descarta lo escrito).
+ * Para el reinicio al abrir puedes usar `useResetOnOpen`
+ * (`@/hooks/use-reset-on-open`):
+ *
+ * ```tsx
+ * const form = useForm<Values>({ defaultValues: EMPTY });
+ * const save = useToastMutation({ mutationFn, errorDisplay: "inline" });
+ *
+ * useResetOnOpen(open, entity ? toValues(entity) : EMPTY, form.reset);
+ *
+ * <FormDialog
+ *   open={open}
+ *   onOpenChange={setOpen}
+ *   isDirty={form.formState.isDirty}
+ *   errorMessage={save.errorMessage}
+ *   onClosed={() => {
+ *     form.reset(EMPTY);
+ *     save.reset();
+ *   }}
+ *   ...
+ * />
+ * ```
+ *
+ * Si necesitas saber si hubo cambios reales ignorando espacios (editar sin
+ * modificar nada), usa `hasChanges` de `@/lib/form/has-changes`.
  */
 function FormDialog({
   open,

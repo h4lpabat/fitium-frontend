@@ -50,6 +50,7 @@ function TablePagination({
       )}
     >
       <p
+        data-slot="table-range"
         role={announce ? "status" : undefined}
         aria-live={announce ? "polite" : undefined}
         aria-atomic={announce ? "true" : undefined}

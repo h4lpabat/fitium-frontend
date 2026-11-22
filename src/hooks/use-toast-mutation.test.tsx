@@ -149,6 +149,25 @@ describe("useToastMutation", () => {
   });
 
   describe("errorDisplay: inline", () => {
+    it("no exige errorTitle (solo se usa en el toast)", async () => {
+      const queryClient = createTestQueryClient();
+      const mutationFn = vi
+        .fn<(variables: { name: string }) => Promise<string>>()
+        .mockRejectedValue(serverError("Nombre duplicado."));
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      );
+      const { result } = renderHook(
+        () => useToastMutation({ mutationFn, errorDisplay: "inline" }),
+        { wrapper },
+      );
+
+      act(() => result.current.mutate({ name: "x" }));
+
+      await waitFor(() => expect(result.current.errorMessage).toBe("Nombre duplicado."));
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
     it("no muestra toast y expone el mensaje para el Alert del formulario", async () => {
       const { result, mutationFn } = setup({ errorDisplay: "inline" });
       mutationFn.mockRejectedValue(serverError("Nombre duplicado."));
