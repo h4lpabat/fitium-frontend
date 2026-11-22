@@ -1,102 +1,96 @@
-import type { ColumnDef, FilterFn } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Tag } from "lucide-react";
 
 import type { MembershipPlan } from "@/api/membership-plan.api";
+import { EditStatusRowActions } from "@/components/data-table/edit-status-row-actions";
+import { EntityNameCell } from "@/components/data-table/entity-name-cell";
 import { PlanPrice, PlanStatusBadge } from "@/components/plan-values";
 
-import { MembershipPlanActionsCell } from "./membership-plan-actions-cell";
-import type { planFeatures } from "./membership-plan.features";
+import { createListFeatures } from "./list-features";
 
-const categoryCollator = new Intl.Collator("es", { sensitivity: "base" });
-
-function getPlanSearchValue(plan: MembershipPlan) {
-  return [plan.name, plan.status ? "activo" : "inactivo"]
-    .join(" ")
-    .toLocaleLowerCase("es");
-}
-
-export const planGlobalFilterFn: FilterFn<
-  typeof planFeatures,
-  MembershipPlan
-> = (row, _columnId, filterValue) => {
-  const query = String(filterValue ?? "")
-    .trim()
-    .toLocaleLowerCase("es");
-
-  if (!query) {
-    return true;
-  }
-
-  return getPlanSearchValue(row.original).includes(query);
+/** Acciones de fila; reciben el botón pulsado para devolverle el foco. */
+export type PlanTableMeta = {
+  onEdit: (plan: MembershipPlan, trigger: HTMLElement) => void;
+  onToggleStatus: (plan: MembershipPlan, trigger: HTMLElement) => void;
 };
 
-const planColumns: Array<ColumnDef<typeof planFeatures, MembershipPlan>> = [
-  {
-    id: "name",
-    accessorKey: "name",
-    header: "Nombre",
-    sortFn: (first, second) =>
-      categoryCollator.compare(first.original.name, second.original.name),
-    cell: ({ row }) => (
-      <div className="flex items-center gap-3">
-        <div className="flex size-9 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-xs ring-1 ring-black/[0.03] dark:ring-white/[0.05]">
-          <Tag className="size-4" aria-hidden="true" />
-        </div>
-        <span className="font-medium text-foreground">{row.original.name}</span>
-      </div>
-    ),
-  },
-  {
-    id: "price",
-    accessorKey: "price",
-    header: "Precio",
-    cell: ({ row }) => (
-      <PlanPrice price={row.original.price} className="font-medium" />
-    ),
-    meta: {
-      className: "text-right",
-      headerClassName: "text-right",
-    },
-  },
-  {
-    id: "duration",
-    accessorFn: (row) =>
-      row.durationMonths ? row.durationMonths : row.durationDays,
-    header: "Duración",
-    enableSorting: false,
-    cell: ({ row }) => (
-      <span className="font-medium text-foreground">
-        {row.original.durationMonths | row.original.durationDays}{" "}
-        {row.original.durationMonths
-          ? row.original.durationMonths > 1
-            ? "meses"
-            : "mes"
-          : "dias"}
-      </span>
-    ),
-  },
-  {
-    id: "status",
-    accessorFn: (row) => (row.status ? "Activo" : "Inactivo"),
-    header: "Estado",
-    enableSorting: false,
-    cell: ({ row }) => <PlanStatusBadge status={row.original.status} />,
-  },
-  {
-    id: "actions",
-    header: "Acciones",
-    enableSorting: false,
-    cell: ({ row, table }) => (
-      <MembershipPlanActionsCell
-        plan={row.original}
-        meta={table.options.meta}
-      />
-    ),
-    meta: {
-      className: "text-right",
-      headerClassName: "text-right",
-    },
-  },
-];
+export const planFeatures = createListFeatures<PlanTableMeta>();
 
-export { planColumns };
+const planCollator = new Intl.Collator("es", { sensitivity: "base" });
+
+/**
+ * Texto en el que busca la tabla (por inicio de palabra): el nombre y el
+ * estado, así «inac» encuentra los inactivos y «activo» no los incluye.
+ */
+export function getPlanSearchText(plan: MembershipPlan) {
+  return `${plan.name} ${plan.status ? "activo" : "inactivo"}`;
+}
+
+function formatDuration(plan: MembershipPlan) {
+  if (plan.durationMonths) {
+    return `${plan.durationMonths} ${plan.durationMonths > 1 ? "meses" : "mes"}`;
+  }
+
+  return `${plan.durationDays} ${plan.durationDays > 1 ? "días" : "día"}`;
+}
+
+export const planColumns: Array<ColumnDef<typeof planFeatures, MembershipPlan>> =
+  [
+    {
+      id: "name",
+      accessorKey: "name",
+      header: "Nombre",
+      sortFn: (first, second) =>
+        planCollator.compare(first.original.name, second.original.name),
+      cell: ({ row }) => <EntityNameCell icon={Tag} name={row.original.name} />,
+    },
+    {
+      id: "price",
+      accessorKey: "price",
+      header: "Precio",
+      cell: ({ row }) => (
+        <PlanPrice price={row.original.price} className="font-medium" />
+      ),
+      meta: {
+        className: "text-right",
+        headerClassName: "text-right",
+      },
+    },
+    {
+      id: "duration",
+      accessorFn: (row) => row.durationMonths || row.durationDays,
+      header: "Duración",
+      enableSorting: false,
+      cell: ({ row }) => (
+        <span className="font-medium text-foreground">
+          {formatDuration(row.original)}
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      accessorFn: (row) => (row.status ? "Activo" : "Inactivo"),
+      header: "Estado",
+      enableSorting: false,
+      cell: ({ row }) => <PlanStatusBadge status={row.original.status} />,
+    },
+    {
+      id: "actions",
+      header: "Acciones",
+      enableSorting: false,
+      cell: ({ row, table }) => (
+        <EditStatusRowActions
+          name={row.original.name}
+          active={row.original.status}
+          onEdit={(trigger) => table.options.meta?.onEdit(row.original, trigger)}
+          onToggleStatus={(trigger) =>
+            table.options.meta?.onToggleStatus(row.original, trigger)
+          }
+        />
+      ),
+      meta: {
+        className: "text-right",
+        headerClassName: "text-right",
+      },
+    },
+  ];

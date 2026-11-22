@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/test/render";
@@ -42,6 +42,28 @@ async function confirmDeactivation(
   await user.click(screen.getByRole("button", { name: /^desactivar$/i }));
   return dialog;
 }
+
+describe("MembershipPlanList - activar", () => {
+  it("activa un plan inactivo tras confirmar y devuelve el foco a la fila", async () => {
+    const inactive = { ...plan, id: "plan-2", name: "Anual", status: false };
+    getMembershipPlans.mockResolvedValue([plan, inactive]);
+    changeStatusPlan.mockResolvedValue({ ...inactive, status: true });
+    const { user } = renderWithProviders(<MembershipPlanList />);
+
+    const button = await screen.findByRole("button", { name: "Activar Anual" });
+    await user.click(button);
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Activar plan",
+    });
+    expect(dialog).toHaveTextContent("¿Seguro que deseas activar el plan Anual?");
+    await user.click(within(dialog).getByRole("button", { name: /^activar$/i }));
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(changeStatusPlan).toHaveBeenCalledWith("plan-2");
+    expect(toast.success).toHaveBeenCalledWith("Plan activado", expect.anything());
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+});
 
 describe("MembershipPlanList - cambio de estado seguro", () => {
   beforeEach(() => {
@@ -134,11 +156,10 @@ describe("MembershipPlanList - cambio de estado seguro", () => {
 
     const dialog = await confirmDeactivation(user);
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(changeStatusPlan).not.toHaveBeenCalled();
     expect(
       await screen.findByText("No pudimos cambiar el estado"),
     ).toBeInTheDocument();
+    expect(changeStatusPlan).not.toHaveBeenCalled();
     expect(dialog).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancelar" })).toBeEnabled();
     // La lista no se contamina con el error de la pre-lectura.
@@ -166,5 +187,92 @@ describe("MembershipPlanList - cambio de estado seguro", () => {
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
     await waitFor(() => expect(button).toHaveFocus());
     expect(changeStatusPlan).not.toHaveBeenCalled();
+  });
+});
+
+describe("MembershipPlanList - textos nuevos del cambio de estado", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    changeStatusPlan.mockResolvedValue({ ...plan, status: false });
+  });
+
+  it("desactivar: descripción y aviso de éxito sin erratas", async () => {
+    getMembershipPlans.mockResolvedValue([plan]);
+    const { user } = renderWithProviders(<MembershipPlanList />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Desactivar Mensual" }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent(
+      "Dejará de aparecer al vender. Las membresías asociadas se conservan.",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: /^desactivar$/i }),
+    );
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Plan desactivado", {
+        description: "El plan dejó de estar disponible para crear membresías.",
+      }),
+    );
+  });
+
+  it("activar: descripción y aviso de éxito sin erratas", async () => {
+    const inactive = { ...plan, status: false };
+    getMembershipPlans.mockResolvedValue([inactive]);
+    changeStatusPlan.mockResolvedValue(plan);
+    const { user } = renderWithProviders(<MembershipPlanList />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Activar Mensual" }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent(
+      "Volverá a estar disponible para crear membresías.",
+    );
+    await user.click(within(dialog).getByRole("button", { name: /^activar$/i }));
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Plan activado", {
+        description: "El plan volvió a estar disponible para crear membresías.",
+      }),
+    );
+  });
+
+  it("si ya estaba activo, el aviso neutro lo dice sin atribuirlo a nadie", async () => {
+    const inactive = { ...plan, status: false };
+    getMembershipPlans
+      .mockResolvedValueOnce([inactive])
+      .mockResolvedValue([plan]);
+    const { user } = renderWithProviders(<MembershipPlanList />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Activar Mensual" }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: /^activar$/i }));
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith(
+        "Este plan ya estaba activo",
+        expect.anything(),
+      ),
+    );
+    expect(changeStatusPlan).not.toHaveBeenCalled();
+  });
+
+  it("si cambiar el estado falla, el error se ve solo dentro del diálogo", async () => {
+    getMembershipPlans
+      .mockResolvedValueOnce([plan])
+      .mockRejectedValue(new Error("red caída"));
+    const { user } = renderWithProviders(<MembershipPlanList />);
+
+    const dialog = await confirmDeactivation(user);
+
+    expect(
+      await within(dialog).findByText("No pudimos cambiar el estado"),
+    ).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

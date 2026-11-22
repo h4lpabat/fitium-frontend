@@ -1,10 +1,15 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { editPlan, getMembershipPlans } from "@/api/membership-plan.api";
 import { renderWithProviders } from "@/test/render";
+import { getVisibleRange } from "@/test/table";
 
 import { MembershipPlanList } from "./membership-plan";
+
+const { toast } = vi.hoisted(() => ({
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
+}));
 
 vi.mock("@/api/membership-plan.api", () => ({
   getMembershipPlans: vi.fn(),
@@ -12,6 +17,13 @@ vi.mock("@/api/membership-plan.api", () => ({
   changeStatusPlan: vi.fn(),
   getPlanErrorMessage: (_error: unknown, fallback: string) => fallback,
 }));
+
+vi.mock("sonner", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("sonner")>()),
+  toast,
+}));
+
+type User = ReturnType<typeof renderWithProviders>["user"];
 
 const plan = {
   id: "plan-1",
@@ -22,6 +34,45 @@ const plan = {
   durationMonths: 1,
 };
 
+const catalog = [
+  plan,
+  {
+    id: "plan-2",
+    name: "Anual",
+    price: 400000,
+    status: false,
+    durationDays: 0,
+    durationMonths: 12,
+  },
+  {
+    id: "plan-3",
+    name: "Trimestral",
+    price: 120000,
+    status: true,
+    durationDays: 0,
+    durationMonths: 3,
+  },
+];
+
+const manyPlans = Array.from({ length: 12 }, (_, index) => ({
+  ...plan,
+  id: `plan-${index + 1}`,
+  name: `Plan ${String(index + 1).padStart(2, "0")}`,
+}));
+
+/** Nombres de la columna «Nombre» en el orden en que se ven. */
+function visibleNames() {
+  const table = screen.getByRole("table");
+  return within(table)
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => within(row).getAllByRole("cell")[0].textContent);
+}
+
+function statValue(label: string) {
+  return screen.getByText(label).nextElementSibling?.textContent;
+}
+
 async function openEditDialog() {
   const view = renderWithProviders(<MembershipPlanList />);
   await view.user.click(
@@ -31,10 +82,246 @@ async function openEditDialog() {
   return { ...view, priceInput };
 }
 
-describe("PlanEditDialog (editar precio del plan)", () => {
+async function openEdit(user: User, name = "Mensual") {
+  const button = await screen.findByRole("button", { name: `Editar ${name}` });
+  await user.click(button);
+  const dialog = await screen.findByRole("dialog", { name: "Editar plan" });
+  return { button, dialog };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("MembershipPlanList - lista", () => {
+  beforeEach(() => {
+    vi.mocked(getMembershipPlans).mockResolvedValue(catalog);
+  });
+
+  it("muestra cada plan con precio, estado, métricas y el título accesible de la tabla", async () => {
+    renderWithProviders(<MembershipPlanList />);
+
+    expect(
+      await screen.findByRole("table", { name: "Listado de planes" }),
+    ).toBeInTheDocument();
+    expect(visibleNames()).toEqual(["Mensual", "Anual", "Trimestral"]);
+
+    const anual = screen.getByRole("row", { name: /Anual/ });
+    expect(within(anual).getByText(/400\.000/)).toBeInTheDocument();
+    expect(within(anual).getByText("Inactivo")).toBeInTheDocument();
+    expect(
+      within(anual).getByRole("button", { name: "Activar Anual" }),
+    ).toBeInTheDocument();
+    expect(
+      within(anual).getByRole("button", { name: "Editar Anual" }),
+    ).toBeInTheDocument();
+
+    expect(statValue("Total de planes")).toBe("3");
+    expect(statValue("Planes activos")).toBe("2");
+    expect(statValue("Planes inactivos")).toBe("1");
+    expect(
+      screen.getByRole("heading", { name: "Listado de planes" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nuevo plan" })).toBeInTheDocument();
+  });
+
+  it("muestra la duración en meses", async () => {
+    renderWithProviders(<MembershipPlanList />);
+    await screen.findByRole("table");
+
+    expect(
+      within(screen.getByRole("row", { name: /Trimestral/ })).getByText(
+        "3 meses",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("row", { name: /Anual/ })).getByText("12 meses"),
+    ).toBeInTheDocument();
+  });
+
+  it("muestra «Cargando planes» mientras llega la primera respuesta", async () => {
+    vi.mocked(getMembershipPlans).mockReturnValue(new Promise(() => {}));
+    renderWithProviders(<MembershipPlanList />);
+
+    expect(await screen.findByText("Cargando planes")).toBeInTheDocument();
+  });
+
+  it("ordena por nombre y por precio, sin volver al orden original", async () => {
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    await screen.findByRole("table");
+
+    const sortButton = screen.getByRole("button", { name: /^Nombre/ });
+    await user.click(sortButton);
+    expect(visibleNames()).toEqual(["Anual", "Mensual", "Trimestral"]);
+    expect(screen.getByRole("columnheader", { name: /Nombre/ })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
+
+    await user.click(sortButton);
+    expect(visibleNames()).toEqual(["Trimestral", "Mensual", "Anual"]);
+
+    await user.click(sortButton);
+    expect(screen.getByRole("columnheader", { name: /Nombre/ })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
+
+    await user.click(screen.getByRole("button", { name: /^Precio/ }));
+    expect(visibleNames()).toEqual(["Mensual", "Trimestral", "Anual"]);
+  });
+
+  it("busca por nombre y, sin coincidencias, muestra «Sin resultados»", async () => {
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    await screen.findByRole("table");
+    const search = screen.getByRole("textbox", { name: "Buscar planes" });
+
+    await user.type(search, "mens");
+    expect(visibleNames()).toEqual(["Mensual"]);
+
+    await user.clear(search);
+    await user.type(search, "zzz");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByText("Sin resultados")).toBeInTheDocument();
+    expect(
+      screen.getByText("No hay planes que coincidan con la búsqueda."),
+    ).toBeInTheDocument();
+  });
+
+  it("pagina de 10 en 10 y al buscar vuelve a la primera página", async () => {
+    vi.mocked(getMembershipPlans).mockResolvedValue(manyPlans);
+    const { user, container } = renderWithProviders(<MembershipPlanList />);
+    await screen.findByRole("table");
+
+    expect(visibleNames()).toHaveLength(10);
+    expect(getVisibleRange(container)).toContain("Mostrando 1–10 de 12");
+
+    await user.click(screen.getByLabelText("Ir a la página 2"));
+    expect(visibleNames()).toEqual(["Plan 11", "Plan 12"]);
+    expect(getVisibleRange(container)).toContain("Mostrando 11–12 de 12");
+
+    await user.type(screen.getByRole("textbox", { name: "Buscar planes" }), "plan");
+    expect(visibleNames()).toHaveLength(10);
+    expect(visibleNames()[0]).toBe("Plan 01");
+  });
+
+  it("sin planes muestra el estado vacío y oculta las métricas", async () => {
+    vi.mocked(getMembershipPlans).mockResolvedValue([]);
+    renderWithProviders(<MembershipPlanList />);
+
+    expect(await screen.findByText("Todavía no hay planes")).toBeInTheDocument();
+    expect(screen.queryByText("Total de planes")).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nuevo plan" })).toBeInTheDocument();
+  });
+
+  it("si la carga falla muestra el error y «Reintentar» vuelve a cargar", async () => {
+    vi.mocked(getMembershipPlans).mockRejectedValueOnce(new Error("red caída"));
+    const { user } = renderWithProviders(<MembershipPlanList />);
+
+    expect(
+      await screen.findByText("No pudimos cargar los planes"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Revisa tu conexión e inténtalo de nuevo."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Total de planes")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Reintentar/ }));
+
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(getMembershipPlans).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("PlanEditDialog (editar el plan)", () => {
   beforeEach(() => {
     vi.mocked(getMembershipPlans).mockResolvedValue([plan]);
     vi.mocked(editPlan).mockResolvedValue({ ...plan, price: 45000 });
+  });
+
+  it("carga el nombre actual, guarda el nombre nuevo, avisa y devuelve el foco a la fila", async () => {
+    vi.mocked(editPlan).mockResolvedValue({ ...plan, name: "Mensual Plus" });
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const { button, dialog } = await openEdit(user);
+
+    const input = within(dialog).getByLabelText("Nombre del plan");
+    expect(input).toHaveValue("Mensual");
+    await user.clear(input);
+    await user.type(input, "Mensual Plus");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Guardar cambios" }),
+    );
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(editPlan).toHaveBeenCalledTimes(1);
+    expect(editPlan).toHaveBeenCalledWith("plan-1", "Mensual Plus", 50000);
+    expect(toast.success).toHaveBeenCalledWith(
+      "Plan actualizado",
+      expect.anything(),
+    );
+    await waitFor(() => expect(getMembershipPlans).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
+  it("si el servidor rechaza, muestra el error dentro del diálogo, que sigue abierto", async () => {
+    vi.mocked(editPlan).mockRejectedValue(new Error("duplicado"));
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const { dialog } = await openEdit(user);
+
+    const input = within(dialog).getByLabelText("Nombre del plan");
+    await user.clear(input);
+    await user.type(input, "Mensual Plus");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Guardar cambios" }),
+    );
+
+    expect(
+      await within(dialog).findByText("No pudimos editar el plan"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("Revisa el nombre e inténtalo de nuevo."),
+    ).toBeInTheDocument();
+    expect(dialog).toBeInTheDocument();
+    expect(editPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["", "El nombre es obligatorio."],
+    ["   ", "El nombre es obligatorio."],
+    ["ab", "El nombre debe tener al menos 3 caracteres."],
+    ["x".repeat(51), "El nombre no puede tener más de 50 caracteres."],
+  ])("valida el nombre «%s» sin llamar al servidor", async (value, message) => {
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const { dialog } = await openEdit(user);
+    const input = within(dialog).getByLabelText("Nombre del plan");
+
+    await user.clear(input);
+    if (value) {
+      await user.type(input, value);
+    }
+    await user.click(
+      within(dialog).getByRole("button", { name: "Guardar cambios" }),
+    );
+
+    expect(await within(dialog).findByText(message)).toBeInTheDocument();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(message);
+    expect(editPlan).not.toHaveBeenCalled();
+  });
+
+  it("al volver a abrir otra fila carga su nombre y su precio", async () => {
+    vi.mocked(getMembershipPlans).mockResolvedValue(catalog);
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const { dialog } = await openEdit(user);
+    await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: "Editar Anual" }));
+    const next = await screen.findByRole("dialog", { name: "Editar plan" });
+
+    expect(within(next).getByLabelText("Nombre del plan")).toHaveValue("Anual");
+    expect(within(next).getByLabelText("Precio del plan")).toHaveValue("400.000");
   });
 
   it("guarda un precio nuevo enviándolo como número entero", async () => {
@@ -119,4 +406,201 @@ describe("PlanEditDialog (editar precio del plan)", () => {
       expect(editPlan).not.toHaveBeenCalled();
     },
   );
+});
+
+/*
+ * Comportamientos que la migración cambia a propósito (decisiones del usuario
+ * y hallazgos de la auditoría: P3-12, P3-16, P3-39 y las piezas compartidas).
+ */
+describe("MembershipPlanList - comportamientos nuevos", () => {
+  beforeEach(() => {
+    vi.mocked(getMembershipPlans).mockResolvedValue(catalog);
+    vi.mocked(editPlan).mockResolvedValue(plan);
+  });
+
+  it("busca por INICIO de palabra: «activo» no encuentra inactivos ni «ensual» encuentra «Mensual»", async () => {
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    await screen.findByRole("table");
+    const search = screen.getByRole("textbox", { name: "Buscar planes" });
+
+    await user.type(search, "activo");
+    expect(visibleNames()).toEqual(["Mensual", "Trimestral"]);
+
+    await user.clear(search);
+    await user.type(search, "inac");
+    expect(visibleNames()).toEqual(["Anual"]);
+
+    await user.clear(search);
+    await user.type(search, "ensual");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("anuncia el resultado de la búsqueda y el rango en una única región de estado", async () => {
+    vi.mocked(getMembershipPlans).mockResolvedValue(manyPlans);
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    await screen.findByRole("table");
+
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Mostrando 1–10 de 12 resultados",
+    );
+
+    await user.type(screen.getByRole("textbox", { name: "Buscar planes" }), "zzz");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Sin resultados para «zzz»",
+    );
+  });
+
+  it("la duración muestra los meses (y no el OR de bits con los días)", async () => {
+    vi.mocked(getMembershipPlans).mockResolvedValue([
+      plan,
+      {
+        ...plan,
+        id: "plan-9",
+        name: "Quincenal",
+        durationMonths: 0,
+        durationDays: 15,
+      },
+      {
+        ...plan,
+        id: "plan-8",
+        name: "Diario",
+        durationMonths: 0,
+        durationDays: 1,
+      },
+    ]);
+    renderWithProviders(<MembershipPlanList />);
+    await screen.findByRole("table");
+
+    const rowText = (name: RegExp) =>
+      within(screen.getByRole("row", { name })).getAllByRole("cell")[2]
+        .textContent;
+    expect(rowText(/Mensual/)).toBe("1 mes");
+    expect(rowText(/Quincenal/)).toBe("15 días");
+    expect(rowText(/Diario/)).toBe("1 día");
+  });
+
+  it("corrige las erratas de los textos de la lista", async () => {
+    renderWithProviders(<MembershipPlanList />);
+    await screen.findByRole("table");
+
+    expect(
+      screen.getByText("Gestiona los planes disponibles para crear membresías."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Disponibles para vender")).toBeInTheDocument();
+    expect(screen.queryByText("Disponibles en inventario")).toBeNull();
+  });
+
+  it("corrige las erratas del estado vacío", async () => {
+    vi.mocked(getMembershipPlans).mockResolvedValue([]);
+    renderWithProviders(<MembershipPlanList />);
+
+    expect(
+      await screen.findByText(
+        "Crea tu primer plan para empezar a organizar las membresías.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("corrige las erratas del diálogo de edición", async () => {
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const { dialog } = await openEdit(user);
+
+    expect(
+      within(dialog).getByText("Cambia el nombre o el precio de este plan."),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Nombre del plan")).toHaveAttribute(
+      "placeholder",
+      "Ej. Mensual, Anual…",
+    );
+  });
+
+  it("el aviso de éxito de la edición dice qué plan se guardó", async () => {
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const { dialog } = await openEdit(user);
+    const input = within(dialog).getByLabelText("Nombre del plan");
+    await user.clear(input);
+    await user.type(input, "Mensual Plus");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Guardar cambios" }),
+    );
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Plan actualizado", {
+        description: "Los cambios de «Mensual Plus» se guardaron.",
+      }),
+    );
+  });
+
+  it("si editar falla, el error se ve una sola vez dentro del diálogo y no en un aviso flotante", async () => {
+    vi.mocked(editPlan).mockRejectedValue(new Error("duplicado"));
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const { dialog } = await openEdit(user);
+    const input = within(dialog).getByLabelText("Nombre del plan");
+    await user.clear(input);
+    await user.type(input, "Mensual Plus");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Guardar cambios" }),
+    );
+
+    const alerts = await within(dialog).findAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toHaveTextContent("No pudimos editar el plan");
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("guardar sin cambios (ni con espacios sobrantes) no llama al servidor: avisa «Sin cambios» y cierra", async () => {
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const { button, dialog } = await openEdit(user);
+    await user.type(within(dialog).getByLabelText("Nombre del plan"), "  ");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Guardar cambios" }),
+    );
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(editPlan).not.toHaveBeenCalled();
+    expect(toast.info).toHaveBeenCalledWith("Sin cambios", expect.anything());
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
+  it("cerrar con cambios sin guardar pide confirmación; «Seguir editando» conserva lo escrito", async () => {
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const { dialog } = await openEdit(user);
+    const input = within(dialog).getByLabelText("Nombre del plan");
+    await user.type(input, " Plus");
+
+    await user.keyboard("{Escape}");
+    const confirm = await screen.findByRole("alertdialog", {
+      name: "¿Descartar los cambios?",
+    });
+    await user.click(
+      within(confirm).getByRole("button", { name: "Seguir editando" }),
+    );
+
+    await waitFor(() => expect(confirm).not.toBeInTheDocument());
+    expect(dialog).toBeInTheDocument();
+    expect(input).toHaveValue("Mensual Plus");
+  });
+
+  it("«Descartar cambios» cierra y devuelve el foco a la fila; al reabrir vuelve el valor original", async () => {
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const { button, dialog } = await openEdit(user);
+    await user.type(within(dialog).getByLabelText("Nombre del plan"), " Plus");
+
+    await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    const confirm = await screen.findByRole("alertdialog", {
+      name: "¿Descartar los cambios?",
+    });
+    await user.click(
+      within(confirm).getByRole("button", { name: "Descartar cambios" }),
+    );
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveFocus());
+
+    const { dialog: reopened } = await openEdit(user);
+    expect(within(reopened).getByLabelText("Nombre del plan")).toHaveValue(
+      "Mensual",
+    );
+  });
 });
