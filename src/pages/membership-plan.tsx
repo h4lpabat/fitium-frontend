@@ -306,7 +306,9 @@ function PlanStats({ plans }: { plans: MembershipPlan[] }) {
 type OpenDialog = "edit" | "status" | null;
 
 function MembershipPlanList() {
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  // "Nuevo plan" está pendiente (diálogo de creación desactivado más abajo).
+  // El prefijo "_" evita el aviso de variable sin usar sin cambiar nada.
+  const [_isCreateOpen, setIsCreateOpen] = useState(false);
   const createButtonRef = useRef<HTMLButtonElement>(null);
 
   const query = usePlansQuery();
@@ -347,10 +349,11 @@ function MembershipPlanList() {
     };
   const getRowTrigger = () => rowTriggerRef.current;
 
-  const restoreCreateFocus = useCallback((event: Event) => {
-    event.preventDefault();
-    createButtonRef.current?.focus();
-  }, []);
+  // Se usará al reactivar el diálogo de "Nuevo plan" (ver bloque comentado):
+  // const restoreCreateFocus = useCallback((event: Event) => {
+  //   event.preventDefault();
+  //   createButtonRef.current?.focus();
+  // }, []);
 
   return (
     <div className="space-y-8">
@@ -400,7 +403,7 @@ function MembershipPlanList() {
       </QueryStateView>
 
       {/* <CategoryCreateDialog
-        open={isCreateOpen}
+        open={_isCreateOpen}
         onOpenChange={setIsCreateOpen}
         onCloseAutoFocus={restoreCreateFocus}
       />
