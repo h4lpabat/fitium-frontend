@@ -1,19 +1,22 @@
 import type { ColumnDef } from "@tanstack/react-table";
 
+import { DateTimeStack } from "@/components/values/date-time-stack";
 import {
   InventoryMovementQuantity,
   InventoryMovementTypeBadge,
 } from "@/components/inventory-movement-values";
-import { formatDate, formatTime } from "@/lib/format";
 import { parseInventoryMovementDate } from "@/lib/inventory";
 import type { InventoryMovementRow } from "@/types/inventory.type";
 
-import type { inventoryMovementFeatures } from "./inventory-movement.features";
+import { createListFeatures, type ListFeatures } from "./list-features";
+
+/** Features de la tabla de movimientos (una sola vez, a nivel de módulo). */
+const inventoryMovementFeatures = createListFeatures();
 
 const productCollator = new Intl.Collator("es", { sensitivity: "base" });
 
 const inventoryMovementColumns: Array<
-  ColumnDef<typeof inventoryMovementFeatures, InventoryMovementRow>
+  ColumnDef<ListFeatures, InventoryMovementRow>
 > = [
   {
     id: "createdAt",
@@ -28,15 +31,10 @@ const inventoryMovementColumns: Array<
       }
 
       return (
-        <time
+        <DateTimeStack
+          date={createdAt}
           dateTime={row.original.createdAt ?? undefined}
-          className="block space-y-0.5"
-        >
-          <span className="block font-medium">{formatDate(createdAt)}</span>
-          <span className="block text-xs text-muted-foreground">
-            {formatTime(createdAt)}
-          </span>
-        </time>
+        />
       );
     },
     meta: {
@@ -79,4 +77,4 @@ const inventoryMovementColumns: Array<
   },
 ];
 
-export { inventoryMovementColumns };
+export { inventoryMovementColumns, inventoryMovementFeatures };
