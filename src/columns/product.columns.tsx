@@ -1,60 +1,70 @@
-import type { ColumnDef, FilterFn } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Package } from "lucide-react";
 
+import { EntityNameCell } from "@/components/data-table/entity-name-cell";
 import {
   ProductPrice,
   ProductStatusBadge,
   ProductStockBadge,
 } from "@/components/product-values";
 import { Badge } from "@/components/ui";
-import { getProductSearchValue } from "@/lib/product";
 import type { ProductWithCategoryRow } from "@/types/product.type";
 
+import { createListFeatures } from "./list-features";
 import { ProductActionsCell } from "./product-actions-cell";
-import type { productFeatures } from "./product.features";
 
-export const productGlobalFilterFn: FilterFn<
-  typeof productFeatures,
-  ProductWithCategoryRow
-> = (row, _columnId, filterValue) => {
-  const query = String(filterValue ?? "")
-    .trim()
-    .toLocaleLowerCase("es");
-
-  if (!query) {
-    return true;
-  }
-
-  return getProductSearchValue(row.original).includes(query);
+/**
+ * Acciones de fila. Reciben el botón que abre el menú de la fila: los
+ * elementos del menú se desmontan al abrir el diálogo, así que el foco vuelve
+ * a ese botón al cerrarlo.
+ */
+export type ProductTableMeta = {
+  onSelectProduct: (product: ProductWithCategoryRow, trigger: HTMLElement) => void;
+  onEditProduct: (product: ProductWithCategoryRow, trigger: HTMLElement) => void;
+  onEntryProduct: (product: ProductWithCategoryRow, trigger: HTMLElement) => void;
+  onAdjustmentProduct: (
+    product: ProductWithCategoryRow,
+    trigger: HTMLElement,
+  ) => void;
+  onChangeProductStatus: (
+    product: ProductWithCategoryRow,
+    trigger: HTMLElement,
+  ) => void;
+  /** Deshabilita cambiar estado mientras la lista se recarga (datos posiblemente viejos). */
+  isStatusChangeDisabled?: boolean;
 };
 
-const productColumns: Array<
+export const productFeatures = createListFeatures<ProductTableMeta>();
+
+const productCollator = new Intl.Collator("es", { sensitivity: "base" });
+
+export const productColumns: Array<
   ColumnDef<typeof productFeatures, ProductWithCategoryRow>
 > = [
   {
     id: "name",
     accessorKey: "name",
     header: "Producto",
+    sortFn: (first, second) =>
+      productCollator.compare(first.original.name, second.original.name),
     cell: ({ row }) => (
-      <div className="flex items-center gap-3">
-        <div className="flex size-9 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-xs ring-1 ring-black/[0.03] dark:ring-white/[0.05]">
-          <Package className="size-4" aria-hidden="true" />
-        </div>
-        <div className="min-w-0 space-y-0.5">
-          <p className="truncate font-medium text-foreground">
-            {row.original.name}
-          </p>
-          <p className="truncate text-xs text-muted-foreground sm:hidden">
-            {row.original.category.name}
-          </p>
-        </div>
-      </div>
+      <EntityNameCell
+        icon={Package}
+        name={row.original.name}
+        subtitle={row.original.category.name}
+        subtitleClassName="sm:hidden"
+      />
     ),
   },
   {
     id: "category",
     accessorFn: (row) => row.category.name,
     header: "Categoría",
+    sortFn: (first, second) =>
+      productCollator.compare(
+        first.original.category.name,
+        second.original.category.name,
+      ),
     cell: ({ row }) => (
       <Badge
         variant="outline"
@@ -112,19 +122,12 @@ const productColumns: Array<
     id: "actions",
     header: "Acciones",
     enableSorting: false,
-    cell: ({ row, table }) => {
-      return (
-        <ProductActionsCell
-          product={row.original}
-          meta={table.options.meta}
-        />
-      );
-    },
+    cell: ({ row, table }) => (
+      <ProductActionsCell product={row.original} meta={table.options.meta} />
+    ),
     meta: {
       className: "text-right",
       headerClassName: "text-right",
     },
   },
 ];
-
-export { productColumns };

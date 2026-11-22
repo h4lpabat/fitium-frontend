@@ -19,23 +19,24 @@ export function formatUnits(value: number) {
   return `${value} ${value === 1 ? "unidad" : "unidades"}`;
 }
 
-export function getProductSearchValue(product: ProductWithCategoryRow) {
+/**
+ * Texto en el que busca la tabla de productos (por inicio de palabra, sin
+ * tildes; ver `lib/table/search-filter`): nombre, categoría, precio, stock,
+ * disponibilidad y estado. Así «activo» no encuentra los inactivos y «inac» sí.
+ * Extractor puro de la fila (a nivel de módulo).
+ */
+export function getProductSearchText(product: ProductWithCategoryRow) {
   const price = Number.isFinite(product.price)
     ? formatCurrency(product.price)
     : "";
-  const stock = Number.isFinite(product.stock) ? String(product.stock) : "";
-  const stockLabel = getProductStockLabel(product.stock);
-  const statusLabel = product.isActive ? "activo" : "inactivo";
+  const stock = Number.isFinite(product.stock) ? formatUnits(product.stock) : "";
 
   return [
     product.name,
     product.category.name,
     price,
     stock,
-    `${stock} unidades`,
-    stockLabel,
-    statusLabel,
-  ]
-    .join(" ")
-    .toLocaleLowerCase("es");
+    getProductStockLabel(product.stock),
+    product.isActive ? "activo" : "inactivo",
+  ].join(" ");
 }
