@@ -7,6 +7,7 @@ import { SortableTableHeader } from "@/components/data-table/sortable-table-head
 import { TableSearchInput } from "@/components/data-table/table-search-input";
 import { TablePagination } from "@/components/table-pagination";
 import { TableStatus } from "@/components/table-status";
+import { formatResultCount } from "@/lib/table/format-result-count";
 import {
   Empty,
   EmptyContent,
@@ -62,10 +63,6 @@ type ListDataTableProps<
   className?: string;
 };
 
-function formatCount(count: number) {
-  return count === 1 ? "1 resultado" : `${count} resultados`;
-}
-
 /**
  * Contenedor de tabla de listado (UI_RULES 7.5 y 8): cabecera interna con
  * título, subtítulo, búsqueda y acciones; tabla con cabecera ordenable; estado
@@ -108,8 +105,8 @@ function ListDataTable<
   ]);
   const formatStatus = (count: number) =>
     pageCount > 1
-      ? `Mostrando ${rangeStart}–${rangeEnd} de ${formatCount(count)}`
-      : formatCount(count);
+      ? `Mostrando ${rangeStart}–${rangeEnd} de ${formatResultCount(count)}`
+      : formatResultCount(count);
 
   const EmptyIcon = empty.icon ?? Search;
   const { className: headingClassName, ...restHeadingProps } =

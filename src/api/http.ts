@@ -95,7 +95,7 @@ function isTimeoutError(error: AxiosError): boolean {
  * enviar) pudo haberse guardado en el servidor: reintentarla a ciegas puede
  * duplicar datos (p. ej. una entrada de inventario).
  */
-function isUncertainWriteError(error: AxiosError): boolean {
+function isUncertainAxiosWrite(error: AxiosError): boolean {
   const method = error.config?.method?.toLowerCase();
 
   return Boolean(
@@ -106,6 +106,15 @@ function isUncertainWriteError(error: AxiosError): boolean {
       (isTimeoutError(error) || error.code === "ERR_NETWORK"),
   );
 }
+
+/** `true` si el error es una escritura que pudo guardarse sin que lo supiéramos. */
+export function isUncertainWriteError(error: unknown): boolean {
+  return axios.isAxiosError(error) && isUncertainAxiosWrite(error);
+}
+
+/** Texto cuando no hay respuesta del servidor (sin red o servidor caído). */
+export const OFFLINE_MESSAGE =
+  "No hay conexión con el servidor. Revisa la red e inténtalo de nuevo.";
 
 type UncertainWriteListener = () => void;
 
@@ -145,7 +154,7 @@ export function getApiErrorMessage(
       return message;
     }
 
-    if (isUncertainWriteError(error)) {
+    if (isUncertainAxiosWrite(error)) {
       return UNCERTAIN_WRITE_MESSAGE;
     }
 
@@ -156,7 +165,7 @@ export function getApiErrorMessage(
     }
 
     if (!error.response) {
-      return "No hay conexión con el servidor. Revisa la red e inténtalo de nuevo.";
+      return OFFLINE_MESSAGE;
     }
 
     return fallback;

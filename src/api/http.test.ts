@@ -439,3 +439,28 @@ describe("cliente http: refresh de sesión", () => {
     expect(state.endReason).toBeNull();
   });
 });
+
+describe("helpers de errores de escritura y conexión", () => {
+  it("OFFLINE_MESSAGE es el texto que devuelve getApiErrorMessage sin respuesta", async () => {
+    adapter.mockImplementation((config) =>
+      Promise.reject(
+        new AxiosError("Network Error", AxiosError.ERR_NETWORK, config),
+      ),
+    );
+
+    const error = await httpModule.http.get("/products").catch((e) => e);
+
+    expect(httpModule.getApiErrorMessage(error)).toBe(httpModule.OFFLINE_MESSAGE);
+  });
+
+  it("isUncertainWriteError reconoce una escritura sin respuesta y nada más", async () => {
+    adapter.mockImplementation(timeoutAdapter);
+    const uncertain = await httpModule.http.post("/products", {}).catch((e) => e);
+    const read = await httpModule.http.get("/products").catch((e) => e);
+
+    expect(httpModule.isUncertainWriteError(uncertain)).toBe(true);
+    expect(httpModule.isUncertainWriteError(read)).toBe(false);
+    expect(httpModule.isUncertainWriteError(new Error("x"))).toBe(false);
+    expect(httpModule.isUncertainWriteError(undefined)).toBe(false);
+  });
+});

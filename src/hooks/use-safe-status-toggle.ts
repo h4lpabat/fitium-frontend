@@ -5,6 +5,8 @@ import {
 } from "@tanstack/react-query";
 import axios from "axios";
 
+import { isUncertainWriteError } from "@/api/http";
+
 /**
  * Resultado de un intento de cambio de estado:
  * - "toggled": el estado se cambió en el servidor.
@@ -90,6 +92,10 @@ export function useSafeStatusToggle({
       }
     },
     onError: (error) => {
+      // Un timeout tras enviar pudo guardarse: la lista no debe quedar vieja.
+      if (isUncertainWriteError(error)) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
       onError?.(error);
     },
   });

@@ -4,10 +4,12 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { act, screen, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/test/render";
+
+import { OFFLINE_MESSAGE } from "@/api/http";
 
 import { QueryStateView } from "./query-state-view";
 
@@ -30,15 +32,18 @@ function deferred<T>(): Deferred<T> {
 type HarnessProps = {
   fetcher: (filter: string) => Promise<string[]>;
   keepDataOnError?: boolean;
+  enabled?: boolean;
+  idle?: ReactNode;
 };
 
-function Harness({ fetcher, keepDataOnError }: HarnessProps) {
+function Harness({ fetcher, keepDataOnError, enabled = true, idle }: HarnessProps) {
   const [filter, setFilter] = useState("a");
   const query = useQuery({
     queryKey: ["things", filter],
     queryFn: () => fetcher(filter),
     retry: false,
     placeholderData: keepPreviousData,
+    enabled,
   });
 
   return (
@@ -57,6 +62,7 @@ function Harness({ fetcher, keepDataOnError }: HarnessProps) {
         focusTarget="things-title"
         retryScope={filter}
         keepDataOnError={keepDataOnError}
+        idle={idle}
         isEmpty={(data) => data.length === 0}
         empty={<p>Todavía no hay cosas</p>}
       >
@@ -222,6 +228,34 @@ describe("QueryStateView", () => {
     });
   });
 
+  describe("consulta deshabilitada (enabled: false)", () => {
+    it("no se queda en «Cargando» para siempre: no pinta la carga ni llama al servidor", () => {
+      const fetcher = vi.fn<(filter: string) => Promise<string[]>>();
+
+      renderWithProviders(<Harness fetcher={fetcher} enabled={false} />);
+
+      expect(
+        screen.queryByRole("heading", { name: "Cargando las cosas" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(fetcher).not.toHaveBeenCalled();
+    });
+
+    it("muestra el contenido de la prop `idle` si se indica", () => {
+      renderWithProviders(
+        <Harness
+          fetcher={vi.fn()}
+          enabled={false}
+          idle={<p>Elige una caja para ver el detalle</p>}
+        />,
+      );
+
+      expect(
+        screen.getByText("Elige una caja para ver el detalle"),
+      ).toBeInTheDocument();
+    });
+  });
+
   describe("sin red (consulta en pausa)", () => {
     it("en la primera carga no se queda en «Cargando»: avisa de que no hay conexión", async () => {
       onlineManager.setOnline(false);
@@ -233,7 +267,7 @@ describe("QueryStateView", () => {
 
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent("No pudimos cargar las cosas");
-      expect(alert).toHaveTextContent(/no hay conexión/i);
+      expect(alert).toHaveTextContent(OFFLINE_MESSAGE);
       expect(retryButton()).toHaveAttribute("aria-disabled", "false");
       expect(fetcher).not.toHaveBeenCalled();
 

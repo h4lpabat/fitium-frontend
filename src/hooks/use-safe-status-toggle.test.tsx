@@ -94,6 +94,33 @@ describe("useSafeStatusToggle", () => {
     await waitFor(() => expect(ctx.onError).toHaveBeenCalledTimes(1));
     expect(ctx.toggleStatus).not.toHaveBeenCalled();
   });
+
+  it("si el cambio queda en incertidumbre (timeout tras enviar), invalida la lista y reporta el error", async () => {
+    const ctx = setup(vi.fn().mockResolvedValue(true));
+    const config = {
+      method: "post",
+      url: "/things/a/change-status",
+      headers: new AxiosHeaders(),
+    };
+    ctx.toggleStatus.mockRejectedValue(
+      new AxiosError("timeout", "ECONNABORTED", config),
+    );
+
+    act(() => ctx.result.current.mutate({ id: "a", seenStatus: true }));
+
+    await waitFor(() => expect(ctx.onError).toHaveBeenCalledTimes(1));
+    expect(ctx.invalidate).toHaveBeenCalledWith({ queryKey: ["things"] });
+  });
+
+  it("un error normal (p. ej. 409) no invalida la lista", async () => {
+    const ctx = setup(vi.fn().mockResolvedValue(true));
+    ctx.toggleStatus.mockRejectedValue(new Error("boom"));
+
+    act(() => ctx.result.current.mutate({ id: "a", seenStatus: true }));
+
+    await waitFor(() => expect(ctx.onError).toHaveBeenCalledTimes(1));
+    expect(ctx.invalidate).not.toHaveBeenCalled();
+  });
 });
 
 describe("isNotFoundError", () => {

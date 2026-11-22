@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import {
   getApiErrorMessage,
   isSessionExpiredError,
+  isUncertainWriteError,
   UNCERTAIN_WRITE_MESSAGE,
 } from "@/api/http";
 
@@ -62,10 +63,6 @@ function toToastArgs(content: ToastContent) {
     : content;
 }
 
-function isUncertainWrite(error: unknown) {
-  return getApiErrorMessage(error) === UNCERTAIN_WRITE_MESSAGE;
-}
-
 /**
  * `useMutation` con el ciclo habitual de las pantallas: toast de éxito,
  * invalidación de consultas y una sola vía de error.
@@ -98,7 +95,7 @@ function useToastMutation<TData, TVariables = void>({
   }
 
   function resolveMessage(error: unknown) {
-    return isUncertainWrite(error)
+    return isUncertainWriteError(error)
       ? UNCERTAIN_WRITE_MESSAGE
       : getErrorMessage(error, errorFallback);
   }
@@ -120,7 +117,7 @@ function useToastMutation<TData, TVariables = void>({
     },
     onError: (error, variables) => {
       if (!isSessionExpiredError(error)) {
-        const uncertain = isUncertainWrite(error);
+        const uncertain = isUncertainWriteError(error);
 
         if (uncertain) invalidate();
 
