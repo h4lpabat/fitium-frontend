@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { formatResultCount } from "@/lib/table/format-result-count";
 import { cn } from "@/lib/utils";
 
 type TableStatusProps = {
@@ -27,15 +28,11 @@ type TableStatusProps = {
   className?: string;
 };
 
-function defaultFormatCount(count: number) {
-  return count === 1 ? "1 resultado" : `${count} resultados`;
-}
-
 function getTableStatusMessage({
   count,
   query,
   emptyMessage = "Sin resultados",
-  formatCount = defaultFormatCount,
+  formatCount = formatResultCount,
 }: Pick<TableStatusProps, "count" | "query" | "emptyMessage" | "formatCount">) {
   if (count > 0) return formatCount(count);
 

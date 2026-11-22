@@ -3,6 +3,12 @@ import { Ban, CheckCircle2, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import {
+  getApiErrorMessage,
+  isSessionExpiredError,
+  isUncertainWriteError,
+  UNCERTAIN_WRITE_MESSAGE,
+} from "@/api/http";
 import { FormErrorAlert } from "@/components/form/form-error-alert";
 import {
   AlertDialog,
@@ -197,10 +203,12 @@ function StatusToggleDialog({
     mutation.mutate({ id: shown.id, seenStatus: shown.active });
   }
 
-  const errorMessage =
-    mutation.isError && getErrorMessage
-      ? getErrorMessage(mutation.error, errorFallback)
-      : undefined;
+  // Sesión expirada: la app ya lleva al login, no se muestra error aquí.
+  const errorMessage = !mutation.isError || isSessionExpiredError(mutation.error)
+    ? undefined
+    : isUncertainWriteError(mutation.error)
+      ? UNCERTAIN_WRITE_MESSAGE
+      : (getErrorMessage ?? getApiErrorMessage)(mutation.error, errorFallback);
 
   return (
     <AlertDialog
@@ -242,14 +250,10 @@ function StatusToggleDialog({
           <span className="font-semibold">{shown?.name}</span>?
         </p>
 
-        {mutation.isError ? (
-          <FormErrorAlert
-            title="No pudimos cambiar el estado"
-            error={mutation.error}
-            message={errorMessage}
-            fallback={errorFallback}
-          />
-        ) : null}
+        <FormErrorAlert
+          title="No pudimos cambiar el estado"
+          message={errorMessage}
+        />
 
         <AlertDialogFooter>
           <AlertDialogCancel

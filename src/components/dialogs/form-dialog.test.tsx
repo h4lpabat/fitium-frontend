@@ -184,6 +184,13 @@ describe("FormDialog", () => {
     expect(screen.getByLabelText("Nombre de la categoría")).toHaveValue(
       "Suplementos",
     );
+    // El foco vuelve al formulario, no se pierde en <body> ni sale del diálogo.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("dialog", { name: "Editar categoría" }),
+      ).toContainElement(document.activeElement as HTMLElement),
+    );
+    expect(document.activeElement).not.toBe(document.body);
   });
 
   it("con cambios, Cancelar pide confirmación y «Descartar cambios» cierra", async () => {
@@ -201,6 +208,12 @@ describe("FormDialog", () => {
     expect(spy).toHaveBeenCalledWith(false);
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    // Tras descartar, el foco vuelve al botón que abrió el diálogo.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Editar Suplementos" }),
+      ).toHaveFocus(),
     );
   });
 

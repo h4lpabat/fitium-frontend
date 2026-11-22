@@ -1,8 +1,10 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { useEffect, useState, type ReactElement } from "react";
+import { AxiosError, AxiosHeaders } from "axios";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SessionExpiredError, UNCERTAIN_WRITE_MESSAGE } from "@/api/http";
 import { renderWithProviders } from "@/test/render";
 
 import {
@@ -245,6 +247,41 @@ describe("StatusToggleDialog", () => {
     expect(alert).toHaveTextContent("La categoría tiene productos activos.");
     expect(toast.error).not.toHaveBeenCalled();
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("con sesión expirada no muestra ningún error dentro del diálogo", async () => {
+    const toggleStatus = vi.fn().mockRejectedValue(new SessionExpiredError());
+    const { user, dialog } = await openDialog(
+      <Harness toggleStatus={toggleStatus} />,
+    );
+
+    await user.click(within(dialog).getByRole("button", { name: "Desactivar" }));
+
+    await waitFor(() => expect(toggleStatus).toHaveBeenCalledTimes(1));
+    await within(dialog).findByRole("button", { name: "Desactivar" });
+    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("ante una escritura incierta avisa «no sabemos si se guardó» y refresca la lista", async () => {
+    const config = {
+      method: "post",
+      url: "/categories/cat-1/change-status",
+      headers: new AxiosHeaders(),
+    };
+    const toggleStatus = vi
+      .fn()
+      .mockRejectedValue(new AxiosError("timeout", "ECONNABORTED", config));
+    const { user, dialog, queryClient } = await openDialog(
+      <Harness toggleStatus={toggleStatus} />,
+    );
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+
+    await user.click(within(dialog).getByRole("button", { name: "Desactivar" }));
+
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent(UNCERTAIN_WRITE_MESSAGE);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["categories"] });
   });
 
   it("conserva el nombre si la página borra el elemento antes de terminar de cerrar", async () => {

@@ -65,11 +65,12 @@ export type FormDialogProps = DialogFocusProps & {
 
   /** Título de la alerta de error del servidor. */
   errorTitle: string;
-  /** Error de la mutación (`mutation.error`). */
-  error?: unknown;
-  /** Mensaje ya listo; tiene prioridad sobre `error`. */
-  errorMessage?: string;
-  errorFallback?: string;
+  /**
+   * Mensaje del error del servidor. Pasa `mutation.errorMessage` de
+   * `useToastMutation({ errorDisplay: "inline" })`: ya viene en `null` si no
+   * hay error o la sesión expiró, y evita mostrar el error dos veces.
+   */
+  errorMessage?: string | null;
 
   /**
    * Se llama cada vez que el diálogo pasa de abierto a cerrado (por el
@@ -104,9 +105,7 @@ function FormDialog({
   submitDisabled,
   cancelLabel = "Cancelar",
   errorTitle,
-  error,
   errorMessage,
-  errorFallback,
   onClosed,
   returnFocusTo,
   fallbackFocus,
@@ -114,6 +113,9 @@ function FormDialog({
 }: FormDialogProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const discardingRef = useRef(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // Elemento del formulario con el foco al pedir confirmación.
+  const focusBeforeConfirmRef = useRef<HTMLElement | null>(null);
   const handleCloseAutoFocus = useDialogRestoreFocus(open, {
     returnFocusTo,
     fallbackFocus,
@@ -139,6 +141,11 @@ function FormDialog({
       return;
     }
     if (isDirty) {
+      const active = document.activeElement;
+      focusBeforeConfirmRef.current =
+        active instanceof HTMLElement && dialogRef.current?.contains(active)
+          ? active
+          : null;
       setConfirmOpen(true);
       return;
     }
@@ -163,6 +170,7 @@ function FormDialog({
       }}
     >
       <DialogContent
+        ref={dialogRef}
         showCloseButton={false}
         onCloseAutoFocus={handleCloseAutoFocus}
         onEscapeKeyDown={blockWhilePending}
@@ -179,9 +187,7 @@ function FormDialog({
             {children}
             <FormErrorAlert
               title={errorTitle}
-              error={error}
-              message={errorMessage}
-              fallback={errorFallback}
+              message={errorMessage ?? undefined}
             />
           </div>
         </form>
@@ -228,6 +234,17 @@ function FormDialog({
             if (discardingRef.current) {
               event.preventDefault();
               discardingRef.current = false;
+              return;
+            }
+            // «Seguir editando»: el foco vuelve al formulario (el AlertDialog
+            // no tiene disparador y, si no, caería en <body>).
+            event.preventDefault();
+            const previous = focusBeforeConfirmRef.current;
+            focusBeforeConfirmRef.current = null;
+            if (previous?.isConnected) {
+              previous.focus();
+            } else {
+              dialogRef.current?.focus();
             }
           }}
         >

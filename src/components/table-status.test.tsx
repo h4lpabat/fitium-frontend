@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { TableStatus } from "@/components/table-status";
+import { formatResultCount } from "@/lib/table/format-result-count";
 
 describe("TableStatus", () => {
   it("anuncia «N resultados» en una región de estado siempre montada", () => {
@@ -74,5 +75,12 @@ describe("TableStatus", () => {
     rerender(<TableStatus count={3} announceKey="a" busy />);
     rerender(<TableStatus count={4} announceKey="a" />);
     expect(status.textContent).toBe("4 resultados");
+  });
+});
+
+describe("formatResultCount", () => {
+  it("es la única fuente del texto «N resultados»", () => {
+    expect(formatResultCount(1)).toBe("1 resultado");
+    expect(formatResultCount(12)).toBe("12 resultados");
   });
 });

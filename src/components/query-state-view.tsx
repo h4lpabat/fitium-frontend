@@ -1,14 +1,11 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
-import { getApiErrorMessage } from "@/api/http";
+import { getApiErrorMessage, OFFLINE_MESSAGE } from "@/api/http";
 import { RetryButton, type RetryFocusTarget } from "@/components/retry-button";
 import { ErrorState, LoadingState } from "@/components/state-view";
 
 const DEFAULT_ERROR_FALLBACK = "Revisa tu conexión e inténtalo de nuevo.";
-// Mismo texto que `getApiErrorMessage` para un error sin respuesta.
-const OFFLINE_MESSAGE =
-  "No hay conexión con el servidor. Revisa la red e inténtalo de nuevo.";
 
 type QueryContentMeta = {
   /** `true` si `data` son los datos de la clave anterior (keepPreviousData). */
@@ -46,6 +43,11 @@ type QueryStateViewProps<TData> = {
    * del error. Por defecto `false` (lo que hacen hoy las páginas).
    */
   keepDataOnError?: boolean;
+  /**
+   * Qué mostrar si la consulta está deshabilitada (`enabled: false`) y aún no
+   * tiene datos. Por defecto nada (nunca se queda en «Cargando» sin fin).
+   */
+  idle?: ReactNode;
   titleAs?: "h1" | "h2";
   compact?: boolean;
   children: (data: TData, meta: QueryContentMeta) => ReactNode;
@@ -81,6 +83,7 @@ function QueryStateView<TData>({
   isEmpty,
   empty,
   keepDataOnError = false,
+  idle = null,
   titleAs,
   compact,
   children,
@@ -158,6 +161,10 @@ function QueryStateView<TData>({
   if (isPending) {
     if (fetchStatus === "paused") {
       return renderError(OFFLINE_MESSAGE, () => refetch());
+    }
+
+    if (fetchStatus === "idle") {
+      return <>{idle}</>;
     }
 
     return (
