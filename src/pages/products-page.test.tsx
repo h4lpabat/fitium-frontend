@@ -271,15 +271,15 @@ describe("Products - lista", () => {
     expect(screen.getAllByText("Sin resultados").length).toBeGreaterThan(0);
   });
 
-  it("pagina de 5 en 5 y al buscar vuelve a la primera página", async () => {
+  it("pagina de 10 en 10 (como el resto de tablas) y al buscar vuelve a la primera página", async () => {
     getProducts.mockResolvedValue(manyProducts);
     const { user } = renderWithProviders(<Products />);
     await screen.findByRole("table");
 
-    expect(visibleNames()).toHaveLength(5);
-    expect(visibleRange()).toHaveTextContent("Mostrando 1–5 de 12");
+    expect(visibleNames()).toHaveLength(10);
+    expect(visibleRange()).toHaveTextContent("Mostrando 1–10 de 12");
 
-    await user.click(screen.getByLabelText("Ir a la página 3"));
+    await user.click(screen.getByLabelText("Ir a la página 2"));
     expect(visibleNames()).toEqual(["Producto 11", "Producto 12"]);
     expect(visibleRange()).toHaveTextContent("Mostrando 11–12 de 12");
 
@@ -287,7 +287,7 @@ describe("Products - lista", () => {
       screen.getByRole("textbox", { name: "Buscar productos" }),
       "producto",
     );
-    expect(visibleRange()).toHaveTextContent("Mostrando 1–5 de 12");
+    expect(visibleRange()).toHaveTextContent("Mostrando 1–10 de 12");
   });
 
   it("filtra por categoría, vuelve a la página 1 y avisa si la categoría no tiene productos", async () => {
@@ -325,7 +325,7 @@ describe("Products - lista", () => {
     await user.click(
       await screen.findByRole("option", { name: "Todas las categorías" }),
     );
-    expect(visibleRange()).toHaveTextContent("Mostrando 1–5 de 12");
+    expect(visibleRange()).toHaveTextContent("Mostrando 1–10 de 12");
   });
 });
 
@@ -759,7 +759,7 @@ describe("Products - comportamientos nuevos", () => {
 
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Mostrando 1–5 de 12 resultados",
+      "Mostrando 1–10 de 12 resultados",
     );
 
     await user.type(

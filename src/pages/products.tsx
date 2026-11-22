@@ -91,7 +91,7 @@ const focusListHeading = () => document.getElementById(PRODUCT_LIST_HEADING_ID);
 
 const ALL_CATEGORIES = "all";
 /** Decisión pendiente del usuario (5 vs 10): se conserva 5. */
-const PRODUCTS_PAGE_SIZE = 5;
+const PRODUCTS_PAGE_SIZE = 10;
 const MIN_PRICE = 100;
 
 // ---------------------------------------------------------------------------
