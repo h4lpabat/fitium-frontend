@@ -1,56 +1,44 @@
-import type { ColumnDef, FilterFn } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Tag } from "lucide-react";
 
 import type { Category } from "@/api/category.api";
 import { CategoryStatusBadge } from "@/components/category-values";
+import { EditStatusRowActions } from "@/components/data-table/edit-status-row-actions";
+import { EntityNameCell } from "@/components/data-table/entity-name-cell";
 
-import { CategoryActionsCell } from "./category-actions-cell";
-import type { categoryFeatures } from "./category.features";
+import { createListFeatures } from "./list-features";
+
+/** Acciones de fila; reciben el botón pulsado para devolverle el foco. */
+export type CategoryTableMeta = {
+  onEdit: (category: Category, trigger: HTMLElement) => void;
+  onToggleStatus: (category: Category, trigger: HTMLElement) => void;
+};
+
+export const categoryFeatures = createListFeatures<CategoryTableMeta>();
 
 const categoryCollator = new Intl.Collator("es", { sensitivity: "base" });
 
-function getCategorySearchValue(category: Category) {
-  return [category.name, category.status ? "activa" : "inactiva"]
-    .join(" ")
-    .toLocaleLowerCase("es");
+/**
+ * Texto en el que busca la tabla (por inicio de palabra): el nombre y el
+ * estado, así «inac» encuentra las inactivas y «activa» no las incluye.
+ */
+export function getCategorySearchText(category: Category) {
+  return `${category.name} ${category.status ? "activa" : "inactiva"}`;
 }
 
-export const categoryGlobalFilterFn: FilterFn<
-  typeof categoryFeatures,
-  Category
-> = (row, _columnId, filterValue) => {
-  const query = String(filterValue ?? "")
-    .trim()
-    .toLocaleLowerCase("es");
-
-  if (!query) {
-    return true;
-  }
-
-  return getCategorySearchValue(row.original).includes(query);
-};
-
-const categoryColumns: Array<ColumnDef<typeof categoryFeatures, Category>> = [
+export const categoryColumns: Array<
+  ColumnDef<typeof categoryFeatures, Category>
+> = [
   {
     id: "name",
     accessorKey: "name",
     header: "Nombre",
     sortFn: (first, second) =>
       categoryCollator.compare(first.original.name, second.original.name),
-    cell: ({ row }) => (
-      <div className="flex items-center gap-3">
-        <div className="flex size-9 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-xs ring-1 ring-black/[0.03] dark:ring-white/[0.05]">
-          <Tag className="size-4" aria-hidden="true" />
-        </div>
-        <span className="font-medium text-foreground">
-          {row.original.name}
-        </span>
-      </div>
-    ),
+    cell: ({ row }) => <EntityNameCell icon={Tag} name={row.original.name} />,
   },
   {
     id: "status",
-    accessorFn: (row) => (row.status ? "Activa" : "Inactiva"),
     header: "Estado",
     enableSorting: false,
     cell: ({ row }) => <CategoryStatusBadge status={row.original.status} />,
@@ -60,7 +48,14 @@ const categoryColumns: Array<ColumnDef<typeof categoryFeatures, Category>> = [
     header: "Acciones",
     enableSorting: false,
     cell: ({ row, table }) => (
-      <CategoryActionsCell category={row.original} meta={table.options.meta} />
+      <EditStatusRowActions
+        name={row.original.name}
+        active={row.original.status}
+        onEdit={(trigger) => table.options.meta?.onEdit(row.original, trigger)}
+        onToggleStatus={(trigger) =>
+          table.options.meta?.onToggleStatus(row.original, trigger)
+        }
+      />
     ),
     meta: {
       className: "text-right",
@@ -68,5 +63,3 @@ const categoryColumns: Array<ColumnDef<typeof categoryFeatures, Category>> = [
     },
   },
 ];
-
-export { categoryColumns };
