@@ -1,22 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  History,
-  Lock,
-  Receipt,
-  RotateCcw,
-  Unlock,
-  Wallet,
-} from "lucide-react";
+import { ArrowLeft, History, Lock, Receipt, Unlock, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import {
-  getCashRegisterErrorMessage,
-  getOpenCashRegister,
-} from "@/api/cash-register.api";
 import { PageHeader } from "@/components/page-header";
+import { QueryStateView } from "@/components/query-state-view";
 import { StatCard } from "@/components/stat-card";
-import { EmptyState, ErrorState, LoadingState } from "@/components/state-view";
+import { EmptyState } from "@/components/state-view";
 import {
   Badge,
   Button,
@@ -26,27 +14,15 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  Spinner,
 } from "@/components/ui";
-import { formatCurrency, formatDateTime } from "@/lib/format";
-import {
-  OPEN_CASH_REGISTER_QUERY_KEY,
-  type CashRegister as CashRegisterRecord,
-} from "@/types/cash-register.type";
+import { MoneyAmount } from "@/components/values/money-amount";
+import { useOpenCashRegisterQuery } from "@/hooks/queries/use-open-cash-register-query";
+import { parseApiDate } from "@/lib/date";
+import { formatDateTime } from "@/lib/format";
+import type { CashRegister as CashRegisterRecord } from "@/types/cash-register.type";
 
 function CashRegister() {
-  const {
-    data: openRegister,
-    error,
-    isError,
-    isFetching,
-    isPending,
-    refetch,
-  } = useQuery({
-    queryKey: OPEN_CASH_REGISTER_QUERY_KEY,
-    queryFn: getOpenCashRegister,
-    retry: false,
-  });
+  const query = useOpenCashRegisterQuery();
 
   return (
     <div className="space-y-8">
@@ -55,71 +31,56 @@ function CashRegister() {
         description="Abre el turno para comenzar a vender y consulta el estado de la caja."
       />
 
-      {isPending ? (
-        <LoadingState
-          title="Verificando la caja"
-          description="Estamos consultando si hay un turno abierto."
-        />
-      ) : isError ? (
-        <ErrorState
-          title="No pudimos consultar la caja"
-          description={getCashRegisterErrorMessage(
-            error,
-            "Revisa tu conexión e inténtalo de nuevo.",
-          )}
-          actions={
-            <Button onClick={() => void refetch()} disabled={isFetching}>
-              {isFetching ? (
-                <Spinner className="text-current" />
-              ) : (
-                <RotateCcw />
-              )}
-              Reintentar
-            </Button>
-          }
-          secondaryAction={
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/">
-                <ArrowLeft />
-                Volver al inicio
-              </Link>
-            </Button>
-          }
-        />
-      ) : openRegister ? (
-        <ActiveCashRegisterPanel register={openRegister} />
-      ) : (
-        <EmptyState
-          icon={Lock}
-          title="No hay caja abierta"
-          description="Para comenzar a vender necesitas abrir una caja."
-          actions={
-            <Button
-              asChild
-              size="lg"
-              className="bg-ember text-primary-foreground shadow-sm hover:brightness-[1.03]"
-            >
-              <Link to="/abrir">
-                <Unlock />
-                Abrir caja
-              </Link>
-            </Button>
-          }
-          secondaryAction={
-            <Button
-              asChild
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground"
-            >
-              <Link to="/cajas/historial">
-                <History />
-                Historial de cajas
-              </Link>
-            </Button>
-          }
-        />
-      )}
+      <QueryStateView
+        query={query}
+        loadingTitle="Verificando la caja"
+        loadingDescription="Estamos consultando si hay un turno abierto."
+        errorTitle="No pudimos consultar la caja"
+        errorFallback="Revisa tu conexión e inténtalo de nuevo."
+        errorSecondaryAction={
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/">
+              <ArrowLeft />
+              Volver al inicio
+            </Link>
+          </Button>
+        }
+        isEmpty={(register) => register === null}
+        empty={
+          <EmptyState
+            icon={Lock}
+            title="No hay caja abierta"
+            description="Para comenzar a vender necesitas abrir una caja."
+            actions={
+              <Button asChild variant="ember" size="lg">
+                <Link to="/abrir">
+                  <Unlock />
+                  Abrir caja
+                </Link>
+              </Button>
+            }
+            secondaryAction={
+              <Button
+                asChild
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground"
+              >
+                <Link to="/cajas/historial">
+                  <History />
+                  Historial de cajas
+                </Link>
+              </Button>
+            }
+          />
+        }
+      >
+        {(openRegister) =>
+          openRegister ? (
+            <ActiveCashRegisterPanel register={openRegister} />
+          ) : null
+        }
+      </QueryStateView>
     </div>
   );
 }
@@ -129,7 +90,8 @@ function ActiveCashRegisterPanel({
 }: {
   register: CashRegisterRecord;
 }) {
-  const openedAt = register.openedAt ? new Date(register.openedAt) : null;
+  // Una fecha inválida o ausente se trata como "sin fecha" (no "Invalid Date").
+  const openedAt = parseApiDate(register.openedAt);
 
   return (
     <section className="space-y-6">
@@ -168,7 +130,7 @@ function ActiveCashRegisterPanel({
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           label="Monto inicial"
-          value={formatCurrency(register.initialAmount)}
+          value={<MoneyAmount amount={register.initialAmount} />}
           hint="Efectivo base registrado al abrir"
           icon={Wallet}
         />
@@ -188,7 +150,7 @@ function ActiveCashRegisterPanel({
 
       <Card>
         <CardHeader>
-          <CardTitle>Movimientos del turno</CardTitle>
+          <CardTitle as="h2">Movimientos del turno</CardTitle>
           <CardDescription>
             Ventas, ingresos y retiros registrados desde la apertura.
           </CardDescription>
