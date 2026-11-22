@@ -30,3 +30,5 @@ Lista acumulada de ajustes que las tareas de piezas compartidas dejaron para cua
 - Ver docs/auditoria-2026-11/refactor-r1-review.md (I1, I2 y menores se corrigen en R1-bis).
 - Conectar toSearchDateText(openedAt/closedAt) en getCashRegisterSearchValue (lib/cash-register.ts) al migrar el historial de caja, para que '21/11' encuentre la fecha.
 - R2C: exportar el texto 'sin conexión' desde http.ts (hoy duplicado como OFFLINE_MESSAGE en query-state-view.tsx). useLogout podría llevar navigateState para un mensaje en login (ítem 5). Ítem 10: usar isRefreshing con aria-busy, no dentro de role=status.
+
+- FUERA DE ALCANCE (pantallas aún no conectadas): Membership.startDate/endDate (@db.Date) se verían un día antes en Colombia con parseApiDate; tenerlo en cuenta cuando se conecte Membresías.
