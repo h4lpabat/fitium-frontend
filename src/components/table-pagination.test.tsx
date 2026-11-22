@@ -20,6 +20,14 @@ describe("TablePagination", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Mostrando 1–3 de 3");
   });
 
+  it("marca el rango visible con data-slot=table-range", () => {
+    const { container } = render(<TablePagination {...baseProps} />);
+
+    expect(container.querySelector('[data-slot="table-range"]')).toHaveTextContent(
+      "Mostrando 1–3 de 3",
+    );
+  });
+
   it("con announce={false} muestra el rango sin región viva (otra fuente anuncia)", () => {
     render(<TablePagination {...baseProps} announce={false} />);
 

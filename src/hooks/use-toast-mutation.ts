@@ -32,10 +32,6 @@ type UseToastMutationOptions<TData, TVariables> = Omit<
   successToast?:
     | ToastContent
     | ((data: TData, variables: TVariables) => ToastContent);
-  /** Por defecto `"toast"`. Con `"inline"` lee `errorMessage` y pínchalo en un Alert. */
-  errorDisplay?: MutationErrorDisplay;
-  /** Título del toast de error (solo con `errorDisplay: "toast"`). */
-  errorTitle: string;
   /** Texto si el error no trae un mensaje legible. */
   errorFallback?: string;
   /** Traductor de errores propio del módulo; por defecto `getApiErrorMessage`. */
@@ -43,7 +39,24 @@ type UseToastMutationOptions<TData, TVariables> = Omit<
   onSuccess?: (data: TData, variables: TVariables) => void;
   /** Se llama con cualquier error, también sesión expirada (p. ej. para mover el foco). */
   onError?: (error: Error, variables: TVariables) => void;
-};
+} & (
+    | {
+        /** Por defecto `"toast"`. Con `"inline"` lee `errorMessage` y pínchalo en un Alert. */
+        errorDisplay?: "toast";
+        /** Título del toast de error (obligatorio con `"toast"`). */
+        errorTitle: string;
+      }
+    | {
+        errorDisplay: "inline";
+        /** Innecesario con `"inline"`: el error va en `errorMessage`. */
+        errorTitle?: string;
+      }
+    | {
+        /** Valor no literal (`MutationErrorDisplay`): exige `errorTitle`. */
+        errorDisplay: MutationErrorDisplay;
+        errorTitle: string;
+      }
+  );
 
 type UseToastMutationResult<TData, TVariables> = UseMutationResult<
   TData,
@@ -127,7 +140,7 @@ function useToastMutation<TData, TVariables = void>({
               description: UNCERTAIN_WRITE_MESSAGE,
             });
           } else {
-            toast.error(errorTitle, { description: resolveMessage(error) });
+            toast.error(errorTitle ?? "", { description: resolveMessage(error) });
           }
         }
       }
