@@ -1,27 +1,20 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Eye,
-  EyeOff,
-  Info,
-  LockKeyhole,
-  LogIn,
-  Mail,
-  ShieldCheck,
-  TriangleAlert,
-} from "lucide-react";
-import { useState } from "react";
+import { Info, LockKeyhole, LogIn, Mail, ShieldCheck } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { getLoginErrorMessage, login } from "@/api/auth.api";
-import { getApiErrorMessage, SESSION_EXPIRED_MESSAGE } from "@/api/http";
+import { SESSION_EXPIRED_MESSAGE } from "@/api/http";
+import { FormErrorAlert } from "@/components/form/form-error-alert";
+import { FormField } from "@/components/form/form-field";
+import { PasswordField } from "@/components/form/password-field";
+import { SubmitButton } from "@/components/form/submit-button";
 import { PageHeader } from "@/components/page-header";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Button,
   Card,
   CardContent,
   CardDescription,
@@ -29,10 +22,7 @@ import {
   CardHeader,
   CardTitle,
   Input,
-  Label,
-  Spinner,
 } from "@/components/ui";
-import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth.store";
 import z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -88,7 +78,6 @@ function Login() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const [showPassword, setShowPassword] = useState(false);
   const sessionExpired = useAuthStore(
     (state) => state.endReason === "expired",
   );
@@ -133,7 +122,6 @@ function Login() {
         type: "server",
         message,
       });
-      toast.error("No se pudo iniciar sesión", { description: message });
       setFocus("password");
     },
   });
@@ -162,7 +150,7 @@ function Login() {
                 <ShieldCheck className="size-4" aria-hidden="true" />
                 <span className="text-xs font-medium">Acceso al sistema</span>
               </div>
-              <CardTitle className="text-xl">Bienvenido de nuevo</CardTitle>
+              <CardTitle as="h2" className="text-xl">Bienvenido de nuevo</CardTitle>
               <CardDescription>
                 Ingresa tu correo y contraseña para comenzar a operar.
               </CardDescription>
@@ -178,121 +166,53 @@ function Login() {
                   </Alert>
                 ) : null}
 
-                <div className="space-y-2">
-                  <Label htmlFor="login-email">Correo electrónico</Label>
-                  <div className="relative">
-                    <Mail
-                      className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                      aria-hidden="true"
-                    />
+                <FormField
+                  id="login-email"
+                  label="Correo electrónico"
+                  icon={Mail}
+                  error={errors.email?.message}
+                >
+                  {(field) => (
                     <Input
-                      id="login-email"
+                      {...field}
                       type="email"
                       autoComplete="email"
                       placeholder="tu@fitium.app"
-                      className="pl-9"
-                      aria-invalid={errors.email ? true : undefined}
-                      aria-describedby={
-                        errors.email ? "login-email-error" : undefined
-                      }
                       readOnly={mutation.isPending}
                       autoFocus
                       {...register("email")}
                     />
-                  </div>
-                  {errors.email ? (
-                    <p
-                      id="login-email-error"
-                      role="alert"
-                      className="text-xs font-medium text-destructive"
-                    >
-                      {errors.email.message}
-                    </p>
-                  ) : null}
-                </div>
+                  )}
+                </FormField>
 
-                <div className="space-y-2">
-                  <Label htmlFor="login-password">Contraseña</Label>
-                  <div className="relative">
-                    <LockKeyhole
-                      className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                    <Input
-                      id="login-password"
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="current-password"
-                      placeholder="Tu contraseña"
-                      className="pr-10 pl-9"
-                      aria-invalid={errors.password ? true : undefined}
-                      aria-describedby={
-                        errors.password ? "login-password-error" : undefined
-                      }
-                      readOnly={mutation.isPending}
-                      {...register("password")}
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:bg-transparent"
-                      onClick={() => setShowPassword((current) => !current)}
-                      aria-label={
-                        showPassword
-                          ? "Ocultar contraseña"
-                          : "Mostrar contraseña"
-                      }
-                      aria-pressed={showPassword}
-                      disabled={mutation.isPending}
-                    >
-                      {showPassword ? <EyeOff /> : <Eye />}
-                    </Button>
-                  </div>
-                  {errors.password ? (
-                    <p
-                      id="login-password-error"
-                      role="alert"
-                      className="text-xs font-medium text-destructive"
-                    >
-                      {errors.password.message}
-                    </p>
-                  ) : null}
-                </div>
+                <PasswordField
+                  id="login-password"
+                  label="Contraseña"
+                  icon={LockKeyhole}
+                  error={errors.password?.message}
+                  autoComplete="current-password"
+                  placeholder="Tu contraseña"
+                  readOnly={mutation.isPending}
+                  toggleDisabled={mutation.isPending}
+                  {...register("password")}
+                />
 
-                {mutation.isError ? (
-                  <Alert variant="destructive">
-                    <TriangleAlert />
-                    <AlertTitle>No pudimos iniciar sesión</AlertTitle>
-                    <AlertDescription>
-                      {getApiErrorMessage(
-                        mutation.error,
-                        "Verifica tus datos e inténtalo de nuevo.",
-                      )}
-                    </AlertDescription>
-                  </Alert>
-                ) : null}
+                <FormErrorAlert
+                  title="No pudimos iniciar sesión"
+                  message={errors.root?.server?.message}
+                />
               </CardContent>
             </form>
 
             <CardFooter className="flex-col items-stretch gap-3">
-              <Button
+              <SubmitButton
                 form="login-form"
-                type="submit"
                 size="lg"
-                className={cn(
-                  "bg-ember text-primary-foreground shadow-sm hover:brightness-[1.03]",
-                  (mutation.isPending || isSubmitting) &&
-                    "pointer-events-none opacity-50",
-                )}
-                aria-disabled={mutation.isPending || isSubmitting}
-              >
-                {mutation.isPending ? (
-                  <Spinner className="text-current" />
-                ) : (
-                  <LogIn />
-                )}
-                {mutation.isPending ? "Iniciando sesión…" : "Entrar"}
-              </Button>
+                pending={mutation.isPending || isSubmitting}
+                label="Entrar"
+                pendingLabel="Iniciando sesión…"
+                icon={LogIn}
+              />
               <p className="text-center text-xs text-muted-foreground">
                 Tu sesión se mantiene de forma segura en este dispositivo.
               </p>
