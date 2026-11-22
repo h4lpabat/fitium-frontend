@@ -1,7 +1,5 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { KeyRound, LogOut, ShieldCheck, UserRound } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { Link } from "react-router-dom";
 
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/state-view";
@@ -14,38 +12,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui";
+import { useLogout } from "@/hooks/use-logout";
 import { useAuthStore } from "@/store/auth.store";
-import { logout } from "@/api/auth.api";
 
 function Account() {
   const user = useAuthStore((state) => state.user);
-  const clearSession = useAuthStore((state) => state.clearSession);
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
-  async function handleLogout() {
-    let revoked = false;
-
-    try {
-      await logout();
-      revoked = true;
-    } catch {
-    } finally {
-      if (revoked) {
-        toast.success("Sesión cerrada", {
-          description: "Has cerrado sesión correctamente.",
-        });
-      } else {
-        toast.error("No se pudo revocar la sesión en el servidor", {
-          description: "La sesión local se cerró de todos modos.",
-        });
-      }
-
-      clearSession();
-      queryClient.clear();
-      navigate("/login", { replace: true });
-    }
-  }
+  const { logout, isLoggingOut } = useLogout();
 
   if (!user) {
     return (
@@ -85,7 +57,7 @@ function Account() {
             <UserRound className="size-4" aria-hidden="true" />
             <span className="text-xs font-medium">Cuenta</span>
           </div>
-          <CardTitle className="text-xl">{user.name}</CardTitle>
+          <CardTitle as="h2" className="text-xl">{user.name}</CardTitle>
           <CardDescription>Sesión activa en este dispositivo.</CardDescription>
         </CardHeader>
 
@@ -116,7 +88,8 @@ function Account() {
           <Button
             variant="ghost"
             className="text-muted-foreground"
-            onClick={handleLogout}
+            disabled={isLoggingOut}
+            onClick={() => void logout()}
           >
             <LogOut />
             Cerrar sesión
