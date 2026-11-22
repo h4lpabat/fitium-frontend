@@ -1,4 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +11,7 @@ import { Login } from "./login";
 
 vi.mock("@/api/auth.api", () => ({
   login: vi.fn(),
-  getLoginErrorMessage: vi.fn(() => "error"),
+  getLoginErrorMessage: vi.fn(() => "Correo o contraseña incorrectos."),
 }));
 
 const EXPIRED_MESSAGE =
@@ -139,5 +140,158 @@ describe("Login: destino tras iniciar sesión (?next=, M-5)", () => {
     "cajas",
   ])("rechaza %j y vuelve a /", async (next) => {
     expect(await loginWithNext(next)).toHaveTextContent(/^\/$/);
+  });
+});
+
+describe("Login: caracterización (formulario)", () => {
+  it("etiquetas, botones y encabezados", () => {
+    renderWithProviders(<Login />);
+
+    expect(screen.getByLabelText("Correo electrónico")).toBeInTheDocument();
+    expect(screen.getByLabelText("Contraseña")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Entrar" })).toHaveAttribute(
+      "type",
+      "submit",
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Iniciar sesión" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Bienvenido de nuevo" }),
+    ).toBeInTheDocument();
+  });
+
+  it("valida el correo al salir del campo y lo enlaza con aria-describedby", async () => {
+    const { user } = renderWithProviders(<Login />);
+    const email = screen.getByLabelText("Correo electrónico");
+
+    await user.type(email, "no-es-correo");
+    await user.tab();
+
+    const error = await screen.findByText("Ingresa un correo electrónico válido.");
+    expect(error).toHaveAttribute("role", "alert");
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(email.getAttribute("aria-describedby")).toBe(error.id);
+  });
+
+  it("valida la contraseña corta al salir del campo", async () => {
+    const { user } = renderWithProviders(<Login />);
+    const password = screen.getByLabelText("Contraseña");
+
+    await user.type(password, "corta");
+    await user.tab();
+
+    const error = await screen.findByText(
+      "La contraseña debe tener al menos 8 caracteres.",
+    );
+    expect(error).toHaveAttribute("role", "alert");
+    expect(password).toHaveAttribute("aria-invalid", "true");
+    expect(password.getAttribute("aria-describedby")).toBe(error.id);
+  });
+
+  it("enviar vacío muestra ambos errores y no llama al servidor", async () => {
+    vi.mocked(login).mockClear();
+    const { user } = renderWithProviders(<Login />);
+
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(
+      await screen.findByText("Ingresa un correo electrónico válido."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("La contraseña debe tener al menos 8 caracteres."),
+    ).toBeInTheDocument();
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it("mostrar/ocultar contraseña alterna el tipo y aria-pressed", async () => {
+    const { user } = renderWithProviders(<Login />);
+    const password = screen.getByLabelText("Contraseña");
+    const toggle = () =>
+      screen.getByRole("button", { name: /(mostrar|ocultar) contraseña/i });
+
+    expect(password).toHaveAttribute("type", "password");
+    expect(toggle()).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(toggle());
+    expect(password).toHaveAttribute("type", "text");
+    expect(toggle()).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(toggle());
+    expect(password).toHaveAttribute("type", "password");
+  });
+
+  it("mientras envía: botón en espera, campos de solo lectura y un solo envío", async () => {
+    let resolveLogin: (value: Awaited<ReturnType<typeof login>>) => void = () => {};
+    vi.mocked(login).mockClear();
+    vi.mocked(login).mockImplementation(
+      () => new Promise((resolve) => (resolveLogin = resolve)),
+    );
+    const { user } = renderWithProviders(<Login />);
+
+    await user.type(screen.getByLabelText("Correo electrónico"), "ana@fitium.app");
+    await user.type(screen.getByLabelText("Contraseña"), "secreto123");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    const pending = await screen.findByRole("button", {
+      name: /iniciando sesión/i,
+    });
+    expect(pending).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByLabelText("Correo electrónico")).toHaveAttribute("readonly");
+    expect(screen.getByLabelText("Contraseña")).toHaveAttribute("readonly");
+
+    await user.click(pending);
+    expect(login).toHaveBeenCalledTimes(1);
+
+    resolveLogin({
+      accessToken: "a",
+      refreshToken: "r",
+      user: { id: "u1", name: "Ana" },
+    });
+  });
+
+  describe("error del servidor", () => {
+    async function failLogin() {
+      vi.mocked(login).mockRejectedValue(new Error("boom"));
+      const rendered = renderWithProviders(<Login />);
+      await rendered.user.type(
+        screen.getByLabelText("Correo electrónico"),
+        "ana@fitium.app",
+      );
+      await rendered.user.type(screen.getByLabelText("Contraseña"), "secreto123");
+      await rendered.user.click(screen.getByRole("button", { name: "Entrar" }));
+      return rendered;
+    }
+
+    it("se muestra una sola vez: en la alerta, sin aviso emergente duplicado", async () => {
+      const toastError = vi.spyOn(toast, "error").mockImplementation(() => "id");
+      await failLogin();
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("No pudimos iniciar sesión");
+      expect(alert).toHaveTextContent("Correo o contraseña incorrectos.");
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+      expect(toastError).not.toHaveBeenCalled();
+      toastError.mockRestore();
+    });
+
+    it("devuelve el foco a la contraseña", async () => {
+      await failLogin();
+
+      await screen.findByRole("alert");
+      expect(screen.getByLabelText("Contraseña")).toHaveFocus();
+    });
+
+    it("un nuevo intento limpia el error anterior", async () => {
+      const { user } = await failLogin();
+      await screen.findByRole("alert");
+
+      vi.mocked(login).mockImplementation(() => new Promise(() => {}));
+      await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+      );
+    });
   });
 });
