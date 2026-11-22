@@ -17,11 +17,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { toast } from "sonner";
+import { Link, useLocation } from "react-router-dom";
 
-import { logout } from "@/api/auth.api";
 import {
   Avatar,
   AvatarFallback,
@@ -30,6 +27,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui";
+import { useLogout } from "@/hooks/use-logout";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/auth.store";
 
@@ -135,11 +133,11 @@ function SecondaryLink({
 
 function MainNav() {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
-  const clearSession = useAuthStore((state) => state.clearSession);
   const [moreOpen, setMoreOpen] = useState(false);
+  const { logout, isLoggingOut } = useLogout({
+    onBeforeNavigate: () => setMoreOpen(false),
+  });
 
   const adminActive = adminNavigation.some((item) =>
     matchesPath(pathname, item),
@@ -148,34 +146,6 @@ function MainNav() {
     accountNavigation.some((item) => matchesPath(pathname, item)) ||
     pathname === "/login";
   const moreActive = adminActive || accountActive;
-
-  async function handleLogout() {
-    let revoked = false;
-
-    try {
-      // Revoca la sesión en el backend antes de borrar los tokens locales.
-      await logout();
-      revoked = true;
-    } catch {
-      // Aunque falle la red, la sesión local se cierra para no dejar la UI
-      // en un estado autenticado sin tokens utilizables.
-    } finally {
-      if (revoked) {
-        toast.success("Sesión cerrada", {
-          description: "Has cerrado sesión correctamente.",
-        });
-      } else {
-        toast.error("No se pudo revocar la sesión en el servidor", {
-          description: "La sesión local se cerró de todos modos.",
-        });
-      }
-
-      clearSession();
-      queryClient.clear();
-      setMoreOpen(false);
-      navigate("/login", { replace: true });
-    }
-  }
 
   return (
     <div className="order-last flex w-full min-w-0 items-center gap-2 xl:order-none xl:w-auto">
@@ -226,6 +196,7 @@ function MainNav() {
 
         <PopoverContent
           align="end"
+          aria-label="Más opciones"
           sideOffset={8}
           className="max-h-[calc(100vh-6rem)] w-72 overflow-y-auto p-2"
         >
@@ -273,7 +244,8 @@ function MainNav() {
 
                 <button
                   type="button"
-                  onClick={handleLogout}
+                  disabled={isLoggingOut}
+                  onClick={() => void logout()}
                   className={secondaryLinkClass(false)}
                 >
                   <LogOut className="size-4" aria-hidden="true" />
