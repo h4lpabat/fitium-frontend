@@ -19,7 +19,7 @@ import {
 } from "@/components/ui";
 import type { ProductWithCategoryRow } from "@/types/product.type";
 
-import type { ProductTableMeta } from "./product.features";
+import type { ProductTableMeta } from "./product.columns";
 
 function ProductActionsCell({
   product,
@@ -29,6 +29,15 @@ function ProductActionsCell({
   meta?: ProductTableMeta;
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
+  // Cada acción recibe el botón del menú (no el elemento del menú, que se
+  // desmonta): es el destino del foco al cerrar el diálogo.
+  const run =
+    (action?: (product: ProductWithCategoryRow, trigger: HTMLElement) => void) =>
+    () => {
+      if (triggerRef.current) {
+        action?.(product, triggerRef.current);
+      }
+    };
   const statusAction = product.isActive
     ? "Desactivar producto"
     : "Activar producto";
@@ -49,29 +58,25 @@ function ProductActionsCell({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuItem
-            onSelect={() =>
-              meta?.onSelectProduct(product, triggerRef.current)
-            }
+            onSelect={run(meta?.onSelectProduct)}
           >
             <Eye />
             Ver detalle
           </DropdownMenuItem>
           <DropdownMenuItem
-            onSelect={() => meta?.onEditProduct(product, triggerRef.current)}
+            onSelect={run(meta?.onEditProduct)}
           >
             <Pencil />
             Editar producto
           </DropdownMenuItem>
           <DropdownMenuItem
-            onSelect={() => meta?.onEntryProduct(product, triggerRef.current)}
+            onSelect={run(meta?.onEntryProduct)}
           >
             <PackagePlus />
             Registrar entrada
           </DropdownMenuItem>
           <DropdownMenuItem
-            onSelect={() =>
-              meta?.onAdjustmentProduct(product, triggerRef.current)
-            }
+            onSelect={run(meta?.onAdjustmentProduct)}
           >
             <SlidersHorizontal />
             Ajustar inventario
@@ -85,9 +90,7 @@ function ProductActionsCell({
                 : "text-success focus:bg-success/10 focus:text-success"
             }
             disabled={meta?.isStatusChangeDisabled}
-            onSelect={() =>
-              meta?.onChangeProductStatus(product, triggerRef.current)
-            }
+            onSelect={run(meta?.onChangeProductStatus)}
           >
             {product.isActive ? <Ban /> : <CheckCircle2 />}
             {statusAction}
