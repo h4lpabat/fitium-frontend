@@ -1,3 +1,10 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Layers, Plus, Tag } from "lucide-react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import z from "zod";
+
 import {
   changeStatusPlan,
   editPlan,
@@ -5,85 +12,40 @@ import {
   getPlanErrorMessage,
   type MembershipPlan,
 } from "@/api/membership-plan.api";
-import { useSafeStatusToggle } from "@/hooks/use-safe-status-toggle";
+import { queryKeys } from "@/api/query-keys";
 import {
+  getPlanSearchText,
   planColumns,
-  planGlobalFilterFn,
-} from "@/columns/membership-plan.columns";
-import {
   planFeatures,
   type PlanTableMeta,
-} from "@/columns/membership-plan.features";
+} from "@/columns/membership-plan.columns";
+import { ListDataTable } from "@/components/data-table/list-data-table";
+import { FormDialog } from "@/components/dialogs/form-dialog";
+import {
+  StatusToggleDialog,
+  type StatusToggleEntity,
+  type StatusToggleItem,
+} from "@/components/dialogs/status-toggle-dialog";
+import { FormField } from "@/components/form/form-field";
+import { NumericField } from "@/components/form/numeric-field";
 import { PageHeader } from "@/components/page-header";
+import { QueryStateView } from "@/components/query-state-view";
 import { StatCard } from "@/components/stat-card";
-import { EmptyState, ErrorState, LoadingState } from "@/components/state-view";
-import { TablePagination } from "@/components/table-pagination";
-import {
-  Alert,
-  AlertDescription,
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-  AlertTitle,
-  Button,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-  Input,
-  Label,
-  Spinner,
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTable } from "@tanstack/react-table";
-import { cn } from "cn";
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  Ban,
-  CheckCircle2,
-  Layers,
-  Plus,
-  RotateCcw,
-  Search,
-  Tag,
-  TriangleAlert,
-} from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import { Controller, useForm } from "react-hook-form";
-import { toast } from "sonner";
-import z from "zod";
+import { EmptyState } from "@/components/state-view";
+import { Button, Input } from "@/components/ui";
+import { usePlansQuery } from "@/hooks/queries/use-plans-query";
+import { useListTable } from "@/hooks/use-list-table";
+import { useResetOnOpen } from "@/hooks/use-reset-on-open";
+import { useToastMutation } from "@/hooks/use-toast-mutation";
+import { hasChanges } from "@/lib/form/has-changes";
+
+/** Encabezado de la tabla: destino del foco si la fila ya no existe o tras reintentar. */
+const LIST_HEADING_ID = "planes-listado";
+const focusListHeading = () => document.getElementById(LIST_HEADING_ID);
+
+// ---------------------------------------------------------------------------
+// Editar
+// ---------------------------------------------------------------------------
 
 const planSchema = z.object({
   name: z
@@ -106,670 +68,289 @@ const planSchema = z.object({
 
 type PlanFormValues = z.infer<typeof planSchema>;
 
+const EMPTY_VALUES: Partial<PlanFormValues> = { name: "", price: undefined };
+
 function PlanEditDialog({
   open,
   onOpenChange,
   plan,
-  onCloseAutoFocus,
+  returnFocusTo,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Plan a editar. */
   plan: MembershipPlan | null;
-  onCloseAutoFocus?: (event: Event) => void;
+  returnFocusTo?: () => HTMLElement | null;
 }) {
-  const queryClient = useQueryClient();
+  const formId = "plan-edit-form";
 
   const {
     register,
     control,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<PlanFormValues>({
     resolver: zodResolver(planSchema),
-    defaultValues: {
-      name: "",
-      price: undefined,
-    },
+    defaultValues: EMPTY_VALUES,
     mode: "onBlur",
     reValidateMode: "onChange",
   });
 
-  useEffect(() => {
-    if (open && plan) {
-      reset({
-        name: plan.name,
-        price: plan.price,
-      });
-    }
-  }, [open, plan, reset]);
+  // Al abrir, el formulario parte del nombre y el precio actuales.
+  useResetOnOpen(
+    open,
+    plan ? { name: plan.name, price: plan.price } : EMPTY_VALUES,
+    reset,
+  );
 
-  const mutation = useMutation({
+  const mutation = useToastMutation({
     mutationFn: ({ name, price }: PlanFormValues) => {
       if (!plan) {
         throw new Error("No se identificó el plan que se intenta editar.");
       }
-
       return editPlan(plan.id, name, price);
     },
-    onSuccess: (_plan, values) => {
-      toast.success("Plan actualizado", {
-        description: `El nombre se cambió a "${values.name}".`,
-      });
-      void queryClient.invalidateQueries({ queryKey: ["plans"] });
-      reset();
-      onOpenChange(false);
-    },
-    onError: (error) => {
-      toast.error("No se pudo actualizar el plan", {
-        description: getPlanErrorMessage(
-          error,
-          "Revisa el nombre o precio e inténtalo de nuevo.",
-        ),
-      });
-    },
+    invalidateKeys: [queryKeys.plans.all],
+    successToast: (_data, { name }) => ({
+      title: "Plan actualizado",
+      description: `Los cambios de «${name}» se guardaron.`,
+    }),
+    errorDisplay: "inline",
+    errorFallback: "Revisa el nombre e inténtalo de nuevo.",
+    getErrorMessage: getPlanErrorMessage,
+    onSuccess: () => onOpenChange(false),
   });
 
-  function onSubmit(values: PlanFormValues) {
+  const pending = mutation.isPending || isSubmitting;
+
+  const onSubmit = handleSubmit((values) => {
     if (mutation.isPending) {
       return;
     }
-
+    // El servidor no se entera de una edición sin cambios (ni de espacios).
+    if (
+      plan &&
+      !hasChanges({ name: plan.name, price: plan.price }, values, {
+        trim: true,
+      })
+    ) {
+      toast.info("Sin cambios", {
+        description: "El plan conserva el mismo nombre y precio.",
+      });
+      onOpenChange(false);
+      return;
+    }
     mutation.mutate(values);
-  }
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) {
-          reset();
-          mutation.reset();
-        }
-        onOpenChange(nextOpen);
-      }}
-    >
-      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
-        <DialogHeader>
-          <DialogTitle>Editar plan</DialogTitle>
-          <DialogDescription>
-            Cambia el nombre con el que se muestra esta plan.
-          </DialogDescription>
-        </DialogHeader>
-
-        <form id="plan-edit-form" onSubmit={handleSubmit(onSubmit)} noValidate>
-          <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label htmlFor="plan-edit-name">Nombre del plan</Label>
-              <div className="relative">
-                <Tag
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  id="plan-edit-name"
-                  type="text"
-                  placeholder="Ej. Mensual, Anaul…"
-                  className="pl-9"
-                  aria-invalid={errors.name ? true : undefined}
-                  aria-describedby={
-                    errors.name ? "plan-edit-name-error" : undefined
-                  }
-                  readOnly={mutation.isPending}
-                  autoFocus
-                  {...register("name")}
-                />
-              </div>
-              {errors.name ? (
-                <p
-                  id="plan-edit-name-error"
-                  role="alert"
-                  className="text-xs font-medium text-destructive"
-                >
-                  {errors.name.message}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="price-edit-name">Precio del plan</Label>
-              <div className="relative">
-                <Tag
-                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Controller
-                  control={control}
-                  name="price"
-                  render={({ field }) => (
-                    <NumericInput
-                      id="price-edit-name"
-                      className="pl-9"
-                      aria-invalid={errors.price ? true : undefined}
-                      aria-describedby={
-                        errors.price ? "plan-edit-price-error" : undefined
-                      }
-                      readOnly={mutation.isPending}
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      onBlur={field.onBlur}
-                      ref={field.ref}
-                    />
-                  )}
-                />
-              </div>
-              {errors.price ? (
-                <p
-                  id="plan-edit-price-error"
-                  role="alert"
-                  className="text-xs font-medium text-destructive"
-                >
-                  {errors.price.message}
-                </p>
-              ) : null}
-            </div>
-
-            {mutation.isError ? (
-              <Alert variant="destructive">
-                <TriangleAlert />
-                <AlertTitle>No pudimos editar el plan</AlertTitle>
-                <AlertDescription>
-                  {getPlanErrorMessage(
-                    mutation.error,
-                    "Revisa el nombre e inténtalo de nuevo.",
-                  )}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-          </div>
-        </form>
-
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" type="button">
-              Cancelar
-            </Button>
-          </DialogClose>
-          <Button
-            form="plan-edit-form"
-            type="submit"
-            className={cn(
-              "bg-ember text-primary-foreground shadow-sm hover:brightness-[1.03]",
-              (mutation.isPending || isSubmitting) &&
-                "pointer-events-none opacity-50",
-            )}
-            disabled={!plan}
-            aria-disabled={mutation.isPending || isSubmitting || !plan}
-          >
-            {mutation.isPending ? <Spinner className="text-current" /> : null}
-            {mutation.isPending ? "Guardando…" : "Guardar cambios"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function PlanStatusDialog({
-  open,
-  onOpenChange,
-  plan,
-  onCloseAutoFocus,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  plan: MembershipPlan | null;
-  onCloseAutoFocus?: (event: Event) => void;
-}) {
-  const isDeactivating = plan?.status === true;
-
-  const mutation = useSafeStatusToggle({
-    queryKey: ["plans"],
-    // No hay GET /membership-plans/:id: se vuelve a pedir la lista completa.
-    // Se llama directo (sin escribir en la caché de la lista) para que un fallo
-    // de la pre-lectura no sustituya la tabla por la pantalla de error.
-    getCurrentStatus: async (id) => {
-      const plans = await getMembershipPlans();
-      return plans.find((item) => item.id === id)?.status ?? null;
-    },
-    toggleStatus: changeStatusPlan,
-    onToggled: () => {
-      toast.success(isDeactivating ? "Plan desactivado" : "Plan activado", {
-        description: isDeactivating
-          ? "El plan dejó de estar disponible para crear membresias."
-          : "El plan volvió a estar disponible para crear membresias.",
-      });
-      onOpenChange(false);
-    },
-    onAlreadyInTarget: () => {
-      toast.info(
-        isDeactivating
-          ? "Este plan ya estaba desactivado"
-          : "Este plan ya estaba activo",
-        {
-          description:
-            "No se hizo ningún cambio y la lista se actualizó.",
-        },
-      );
-      onOpenChange(false);
-    },
-    onNotFound: () => {
-      toast.warning("Este plan ya no existe", {
-        description: "No se hizo ningún cambio y la lista se actualizó.",
-      });
-      onOpenChange(false);
-    },
-    onError: (error) => {
-      toast.error("No se pudo cambiar el estado del plan", {
-        description: getPlanErrorMessage(
-          error,
-          "No se pudo cambiar el estado. Inténtalo de nuevo.",
-        ),
-      });
-    },
   });
 
   return (
-    <AlertDialog
+    <FormDialog
       open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) {
-          mutation.reset();
-        }
-        onOpenChange(nextOpen);
+      onOpenChange={onOpenChange}
+      title="Editar plan"
+      description="Cambia el nombre o el precio de este plan."
+      formId={formId}
+      onSubmit={onSubmit}
+      pending={pending}
+      isDirty={isDirty}
+      submitLabel="Guardar cambios"
+      submitDisabled={!plan}
+      errorTitle="No pudimos editar el plan"
+      errorMessage={mutation.errorMessage}
+      onClosed={() => {
+        reset(EMPTY_VALUES);
+        mutation.reset();
       }}
+      returnFocusTo={returnFocusTo}
+      fallbackFocus={focusListHeading}
     >
-      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
-        <AlertDialogHeader>
-          <AlertDialogMedia
-            className={
-              isDeactivating ? undefined : "bg-success/10 text-success"
-            }
-          >
-            {isDeactivating ? <Ban /> : <CheckCircle2 />}
-          </AlertDialogMedia>
-          <AlertDialogTitle>
-            {isDeactivating ? "Desactivar plan" : "Activar plan"}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {isDeactivating
-              ? "Dejará de aparecer al vender. Las membresias asociadas se conservan."
-              : "Volverá a estar disponible para crear membresias."}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
+      <FormField
+        id="plan-edit-name"
+        label="Nombre del plan"
+        icon={Tag}
+        error={errors.name?.message}
+      >
+        {(control) => (
+          <Input
+            {...control}
+            type="text"
+            placeholder="Ej. Mensual, Anual…"
+            readOnly={mutation.isPending}
+            autoFocus
+            {...register("name")}
+          />
+        )}
+      </FormField>
 
-        <p className="text-sm text-balance">
-          ¿Seguro que deseas {isDeactivating ? "desactivar" : "activar"} el plan{" "}
-          <span className="font-semibold">{plan?.name}</span>?
-        </p>
-
-        {mutation.isError ? (
-          <Alert variant="destructive">
-            <TriangleAlert />
-            <AlertTitle>No pudimos cambiar el estado</AlertTitle>
-            <AlertDescription>
-              {getPlanErrorMessage(
-                mutation.error,
-                "No se pudo cambiar el estado. Inténtalo de nuevo.",
-              )}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={mutation.isPending}>
-            Cancelar
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant={isDeactivating ? "destructive" : "default"}
-            disabled={!plan}
-            aria-disabled={mutation.isPending || !plan}
-            className={cn(
-              mutation.isPending && "pointer-events-none opacity-50",
-            )}
-            onClick={(event) => {
-              event.preventDefault();
-
-              if (mutation.isPending || !plan) {
-                return;
-              }
-
-              mutation.mutate({ id: plan.id, seenStatus: plan.status });
-            }}
-          >
-            {mutation.isPending ? (
-              <Spinner className="text-current" />
-            ) : isDeactivating ? (
-              <Ban />
-            ) : (
-              <CheckCircle2 />
-            )}
-            {mutation.isPending
-              ? "Guardando…"
-              : isDeactivating
-                ? "Desactivar"
-                : "Activar"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      <NumericField
+        control={control}
+        name="price"
+        id="plan-edit-price"
+        label="Precio del plan"
+        icon={Tag}
+        readOnly={mutation.isPending}
+      />
+    </FormDialog>
   );
 }
 
-function getPageItems(
-  currentPage: number,
-  totalPages: number,
-): Array<number | "ellipsis"> {
-  if (totalPages <= 5) {
-    return Array.from({ length: totalPages }, (_, index) => index + 1);
-  }
+// ---------------------------------------------------------------------------
+// Activar / desactivar
+// ---------------------------------------------------------------------------
 
-  if (currentPage <= 3) {
-    return [1, 2, 3, 4, "ellipsis", totalPages];
-  }
+const PLAN_ENTITY: StatusToggleEntity = {
+  noun: "plan",
+  gender: "masculine",
+};
 
-  if (currentPage >= totalPages - 2) {
-    return [
-      1,
-      "ellipsis",
-      totalPages - 3,
-      totalPages - 2,
-      totalPages - 1,
-      totalPages,
-    ];
-  }
+const STATUS_DESCRIPTIONS = {
+  deactivate:
+    "Dejará de aparecer al vender. Las membresías asociadas se conservan.",
+  activate: "Volverá a estar disponible para crear membresías.",
+};
 
-  return [
-    1,
-    "ellipsis",
-    currentPage - 1,
-    currentPage,
-    currentPage + 1,
-    "ellipsis",
-    totalPages,
-  ];
+const STATUS_SUCCESS_DESCRIPTIONS = {
+  deactivate: "El plan dejó de estar disponible para crear membresías.",
+  activate: "El plan volvió a estar disponible para crear membresías.",
+};
+
+/**
+ * Estado real en el servidor antes de cambiarlo; `null` si ya no existe.
+ * No hay GET /membership-plans/:id: se vuelve a pedir la lista completa. Se
+ * llama directo (sin escribir en la caché de la lista) para que un fallo de la
+ * pre-lectura no sustituya la tabla por la pantalla de error.
+ */
+async function getPlanCurrentStatus(id: string): Promise<boolean | null> {
+  const plans = await getMembershipPlans();
+  return plans.find((item) => item.id === id)?.status ?? null;
 }
+
+// ---------------------------------------------------------------------------
+// Tabla
+// ---------------------------------------------------------------------------
 
 function MembershipPlanTable({
   plans,
-  onEditPlan,
-  onChangePlanStatus,
+  meta,
+  busy,
 }: {
   plans: MembershipPlan[];
-  onEditPlan: PlanTableMeta["onEditPlan"];
-  onChangePlanStatus: PlanTableMeta["onChangePlanStatus"];
+  meta: PlanTableMeta;
+  busy: boolean;
 }) {
-  const [globalFilter, setGlobalFilter] = useState("");
-
-  const table = useTable({
+  const list = useListTable({
     features: planFeatures,
     columns: planColumns,
     data: plans,
     getRowId: (row) => row.id,
-    globalFilterFn: planGlobalFilterFn,
-    state: { globalFilter },
-    onGlobalFilterChange: setGlobalFilter,
-    autoResetPageIndex: false,
-    initialState: {
-      pagination: { pageIndex: 0, pageSize: 10 },
-    },
-    enableSortingRemoval: false,
-    sortDescFirst: false,
-    meta: {
-      onEditPlan,
-      onChangePlanStatus,
-    },
+    meta,
+    getSearchText: getPlanSearchText,
   });
 
-  const pagination = table.state.pagination;
-  const pageCount = Math.max(1, table.getPageCount());
-  const pageIndex = Math.min(pagination.pageIndex, pageCount - 1);
-  const pageSize = pagination.pageSize;
-  const currentPage = pageIndex + 1;
-  const filteredCount = table.getFilteredRowModel().rows.length;
-  const pageRows = table.getRowModel().rows;
-  const rangeStart = filteredCount === 0 ? 0 : pageIndex * pageSize + 1;
-  const rangeEnd = Math.min((pageIndex + 1) * pageSize, filteredCount);
-  const pageItems = getPageItems(currentPage, pageCount);
+  return (
+    <ListDataTable
+      list={list}
+      title="Listado de planes"
+      description="Gestiona los planes disponibles para crear membresías."
+      headingProps={{ id: LIST_HEADING_ID, tabIndex: -1 }}
+      caption="Listado de planes"
+      search={{ label: "Buscar planes", placeholder: "Buscar planes…" }}
+      empty={
+        list.hasSearch
+          ? {
+              title: "Sin resultados",
+              description: "No hay planes que coincidan con la búsqueda.",
+            }
+          : {
+              title: "Sin planes",
+              description: "No hay planes para mostrar.",
+            }
+      }
+      busy={busy}
+    />
+  );
+}
 
-  const hasSearch = globalFilter.trim().length > 0;
-  const emptyTitle = hasSearch ? "Sin resultados" : "Sin planes";
-  const emptyDescription = hasSearch
-    ? "No hay planes que coincidan con la búsqueda."
-    : "No hay planes para mostrar.";
-
-  function goToPage(nextPage: number) {
-    table.setPageIndex(Math.min(Math.max(nextPage, 0), pageCount - 1));
-  }
+function PlanStats({ plans }: { plans: MembershipPlan[] }) {
+  const activeCount = plans.filter((plan) => plan.status).length;
 
   return (
-    <section
-      data-slot="data-table"
-      className="overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.04]"
-    >
-      <header className="flex flex-wrap items-start justify-between gap-4 p-5">
-        <div className="space-y-1">
-          <h2 className="text-base font-medium tracking-tight">
-            Listado de planes
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Gestiona los planes disponibles para crear membresias.
-          </p>
-        </div>
-
-        <div className="relative w-full sm:w-56">
-          <Search
-            className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            value={globalFilter}
-            onChange={(event) => {
-              setGlobalFilter(event.target.value);
-              table.setPageIndex(0);
-            }}
-            placeholder="Buscar planes…"
-            aria-label="Buscar planes"
-            className="pl-9"
-          />
-        </div>
-      </header>
-
-      {pageRows.length === 0 ? (
-        <div className="px-5 pb-5">
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Search aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle>{emptyTitle}</EmptyTitle>
-              <EmptyDescription>{emptyDescription}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        </div>
-      ) : (
-        <>
-          <Table containerClassName="rounded-none bg-transparent shadow-none ring-0">
-            <TableCaption className="sr-only">Listado de planes</TableCaption>
-            <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => {
-                    const canSort = header.column.getCanSort();
-                    const sorted = header.column.getIsSorted();
-
-                    return (
-                      <TableHead
-                        key={header.id}
-                        className={
-                          header.column.columnDef.meta?.headerClassName
-                        }
-                        aria-sort={
-                          canSort
-                            ? sorted === "asc"
-                              ? "ascending"
-                              : sorted === "desc"
-                                ? "descending"
-                                : "none"
-                            : undefined
-                        }
-                      >
-                        {header.isPlaceholder ? null : canSort ? (
-                          <button
-                            type="button"
-                            onClick={header.column.getToggleSortingHandler()}
-                            className="-ml-1 inline-flex items-center gap-1.5 rounded-lg px-1 py-0.5 text-left font-medium transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                          >
-                            <table.FlexRender header={header} />
-                            {sorted === "asc" ? (
-                              <ArrowUp
-                                className="size-3.5"
-                                aria-hidden="true"
-                              />
-                            ) : sorted === "desc" ? (
-                              <ArrowDown
-                                className="size-3.5"
-                                aria-hidden="true"
-                              />
-                            ) : (
-                              <ArrowUpDown
-                                className="size-3.5 text-muted-foreground/70"
-                                aria-hidden="true"
-                              />
-                            )}
-                          </button>
-                        ) : (
-                          <table.FlexRender header={header} />
-                        )}
-                      </TableHead>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {pageRows.map((row) => (
-                <TableRow key={row.id}>
-                  {row.getAllCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      className={cell.column.columnDef.meta?.className}
-                    >
-                      <table.FlexRender cell={cell} />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-
-          <TablePagination
-            currentPage={currentPage}
-            pageCount={pageCount}
-            pageItems={pageItems}
-            rangeStart={rangeStart}
-            rangeEnd={rangeEnd}
-            total={filteredCount}
-            onPageChange={(page) => goToPage(page - 1)}
-          />
-        </>
-      )}
+    <section className="grid gap-4 sm:grid-cols-3">
+      <StatCard
+        label="Total de planes"
+        value={plans.length}
+        hint="Planes registrados"
+        icon={Layers}
+      />
+      <StatCard
+        label="Planes activos"
+        value={activeCount}
+        hint="Disponibles para vender"
+        icon={Tag}
+      />
+      <StatCard
+        label="Planes inactivos"
+        value={plans.length - activeCount}
+        hint="Ocultos o pausados"
+        icon={Tag}
+      />
     </section>
   );
 }
 
+// ---------------------------------------------------------------------------
+// Página
+// ---------------------------------------------------------------------------
+
+type OpenDialog = "edit" | "status" | null;
+
 function MembershipPlanList() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isStatusOpen, setIsStatusOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<MembershipPlan | null>(null);
-  const actionTriggerRef = useRef<HTMLElement | null>(null);
   const createButtonRef = useRef<HTMLButtonElement>(null);
 
-  const openEditDialog = useCallback(
-    (plan: MembershipPlan, trigger?: HTMLElement | null) => {
-      actionTriggerRef.current = trigger ?? null;
-      setSelectedPlan(plan);
-      setIsEditOpen(true);
+  const query = usePlansQuery();
+
+  const [openDialog, setOpenDialog] = useState<OpenDialog>(null);
+  // Copia tomada al abrir: si la lista se recarga, el diálogo no cambia de texto.
+  const [selected, setSelected] = useState<MembershipPlan | null>(null);
+  const rowTriggerRef = useRef<HTMLElement | null>(null);
+
+  const openForRow = useCallback(
+    (dialog: "edit" | "status", plan: MembershipPlan, trigger: HTMLElement) => {
+      rowTriggerRef.current = trigger;
+      setSelected(plan);
+      setOpenDialog(dialog);
     },
     [],
   );
 
-  const openStatusDialog = useCallback(
-    (plan: MembershipPlan, trigger?: HTMLElement | null) => {
-      actionTriggerRef.current = trigger ?? null;
-      setSelectedPlan(plan);
-      setIsStatusOpen(true);
-    },
-    [],
+  const tableMeta = useMemo<PlanTableMeta>(
+    () => ({
+      onEdit: (plan, trigger) => openForRow("edit", plan, trigger),
+      onToggleStatus: (plan, trigger) => openForRow("status", plan, trigger),
+    }),
+    [openForRow],
   );
 
-  const restoreActionFocus = useCallback((event: Event) => {
-    event.preventDefault();
-    actionTriggerRef.current?.focus();
-  }, []);
+  const statusItem = useMemo<StatusToggleItem | null>(
+    () =>
+      selected
+        ? { id: selected.id, name: selected.name, active: selected.status }
+        : null,
+    [selected],
+  );
+
+  const handleOpenChange = (dialog: Exclude<OpenDialog, null>) =>
+    (open: boolean) => {
+      setOpenDialog(open ? dialog : null);
+    };
+  const getRowTrigger = () => rowTriggerRef.current;
 
   const restoreCreateFocus = useCallback((event: Event) => {
     event.preventDefault();
     createButtonRef.current?.focus();
   }, []);
-
-  const { data, error, isError, isFetching, isPending, isSuccess, refetch } =
-    useQuery({
-      queryKey: ["plans"],
-      queryFn: getMembershipPlans,
-      retry: false,
-    });
-
-  const plans = useMemo(() => data ?? [], [data]);
-  const activeCount = useMemo(
-    () => plans.filter((c) => c.status).length,
-    [plans],
-  );
-  const inactiveCount = plans.length - activeCount;
-
-  let content: ReactNode;
-
-  if (isPending) {
-    content = (
-      <LoadingState
-        title="Cargando planes"
-        description="Estamos consultando el catálogo de planes registrados."
-      />
-    );
-  } else if (isError) {
-    content = (
-      <ErrorState
-        title="No pudimos cargar los planes"
-        description={getPlanErrorMessage(
-          error,
-          "Revisa tu conexión e inténtalo de nuevo.",
-        )}
-        actions={
-          <Button onClick={() => void refetch()} disabled={isFetching}>
-            {isFetching ? <Spinner className="text-current" /> : <RotateCcw />}
-            Reintentar
-          </Button>
-        }
-      />
-    );
-  } else if (plans.length === 0) {
-    content = (
-      <EmptyState
-        icon={Layers}
-        title="Todavía no hay planes"
-        description="Crea tu primer plan para empezar a organizar las membresias."
-      />
-    );
-  } else {
-    content = (
-      <MembershipPlanTable
-        plans={plans}
-        onEditPlan={openEditDialog}
-        onChangePlanStatus={openStatusDialog}
-      />
-    );
-  }
 
   return (
     <div className="space-y-8">
@@ -788,30 +369,35 @@ function MembershipPlanList() {
         }
       />
 
-      {isSuccess && plans.length > 0 ? (
-        <section className="grid gap-4 sm:grid-cols-3">
-          <StatCard
-            label="Total de planes"
-            value={plans.length}
-            hint="Planes registrados"
+      <QueryStateView
+        query={query}
+        loadingTitle="Cargando planes"
+        loadingDescription="Estamos consultando el catálogo de planes registrados."
+        errorTitle="No pudimos cargar los planes"
+        getErrorMessage={(error) =>
+          getPlanErrorMessage(error, "Revisa tu conexión e inténtalo de nuevo.")
+        }
+        focusTarget={LIST_HEADING_ID}
+        isEmpty={(plans) => plans.length === 0}
+        empty={
+          <EmptyState
             icon={Layers}
+            title="Todavía no hay planes"
+            description="Crea tu primer plan para empezar a organizar las membresías."
           />
-          <StatCard
-            label="Planes activos"
-            value={activeCount}
-            hint="Disponibles en inventario"
-            icon={Tag}
-          />
-          <StatCard
-            label="Planes inactivos"
-            value={inactiveCount}
-            hint="Ocultos o pausados"
-            icon={Tag}
-          />
-        </section>
-      ) : null}
-
-      {content}
+        }
+      >
+        {(plans, { isRefreshing }) => (
+          <>
+            <PlanStats plans={plans} />
+            <MembershipPlanTable
+              plans={plans}
+              meta={tableMeta}
+              busy={isRefreshing}
+            />
+          </>
+        )}
+      </QueryStateView>
 
       {/* <CategoryCreateDialog
         open={isCreateOpen}
@@ -820,17 +406,25 @@ function MembershipPlanList() {
       />
 */}
       <PlanEditDialog
-        open={isEditOpen}
-        onOpenChange={setIsEditOpen}
-        plan={selectedPlan}
-        onCloseAutoFocus={restoreActionFocus}
+        open={openDialog === "edit"}
+        onOpenChange={handleOpenChange("edit")}
+        plan={selected}
+        returnFocusTo={getRowTrigger}
       />
 
-      <PlanStatusDialog
-        open={isStatusOpen}
-        onOpenChange={setIsStatusOpen}
-        plan={selectedPlan}
-        onCloseAutoFocus={restoreActionFocus}
+      <StatusToggleDialog
+        open={openDialog === "status"}
+        onOpenChange={handleOpenChange("status")}
+        item={statusItem}
+        entity={PLAN_ENTITY}
+        descriptions={STATUS_DESCRIPTIONS}
+        successDescriptions={STATUS_SUCCESS_DESCRIPTIONS}
+        queryKey={queryKeys.plans.all}
+        getCurrentStatus={getPlanCurrentStatus}
+        toggleStatus={changeStatusPlan}
+        getErrorMessage={getPlanErrorMessage}
+        returnFocusTo={getRowTrigger}
+        fallbackFocus={focusListHeading}
       />
     </div>
   );
