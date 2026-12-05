@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCurrency, formatDate, formatTime } from "@/lib/format";
+import { formatCurrency, formatDate, formatTime } from "@/shared/utils/format";
 import {
   createGlobalFilterFn,
   matchesSearch,
   toSearchDateText,
-} from "@/lib/table/search-filter";
+} from "@/shared/utils/table/search-filter";
 
 describe("matchesSearch", () => {
   it("una búsqueda vacía o de espacios coincide siempre", () => {

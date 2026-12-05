@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import * as pagination from "@/lib/table/pagination";
-import { getPageItems } from "@/lib/table/pagination";
+import * as pagination from "@/shared/utils/table/pagination";
+import { getPageItems } from "@/shared/utils/table/pagination";
 
 // Caracterización de la copia usada por las páginas (category, plans, products,
 // inventory-movements, cash-register-history): umbral 5 y ventana de 4 en los bordes.

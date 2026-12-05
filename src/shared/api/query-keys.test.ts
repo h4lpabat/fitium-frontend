@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { queryKeys } from "@/api/query-keys";
+import { queryKeys } from "@/shared/api/query-keys";
 import {
   CASH_REGISTER_HISTORY_QUERY_KEY,
   OPEN_CASH_REGISTER_QUERY_KEY,

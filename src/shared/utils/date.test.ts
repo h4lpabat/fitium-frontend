@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parseCashRegisterDate } from "@/lib/cash-register";
-import { parseApiDate } from "@/lib/date";
+import { parseApiDate } from "@/shared/utils/date";
 import { parseInventoryMovementDate } from "@/lib/inventory";
 
 describe("parseApiDate", () => {
