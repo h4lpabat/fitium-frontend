@@ -6,3 +6,9 @@ export type MembershipPlan = {
   durationDays: number;
   durationMonths: number;
 };
+
+/** Campos editables de un plan. */
+export type PlanEditInput = {
+  name: string;
+  price: number;
+};
