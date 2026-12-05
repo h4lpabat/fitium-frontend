@@ -1,36 +1,36 @@
 import { describe, expect, it } from "vitest";
 
 import { queryKeys } from "@/shared/api/query-keys";
-import {
-  CASH_REGISTER_HISTORY_QUERY_KEY,
-  OPEN_CASH_REGISTER_QUERY_KEY,
-} from "@/features/cash-register/types/cash-register.type";
-import { INVENTORY_MOVEMENTS_QUERY_KEY } from "@/features/inventory/types/inventory.type";
-import { PRODUCTS_QUERY_KEY } from "@/features/products/types/product.type";
 
-// Deben ser idénticas a las claves que usa el código actual para que migrar no
-// cambie la invalidación de caché.
+// Must match the keys the app has always used, so cache invalidation does not
+// change. Feature constants (PRODUCTS_QUERY_KEY...) are aliases of these.
 describe("queryKeys", () => {
-  it("categories y plans", () => {
+  it("categories and plans", () => {
     expect(queryKeys.categories.all).toEqual(["categories"]);
     expect(queryKeys.plans.all).toEqual(["plans"]);
   });
 
-  it("products e inventory coinciden con las constantes existentes", () => {
-    expect(queryKeys.products.all).toBe(PRODUCTS_QUERY_KEY);
-    // Misma referencia: una sola fuente de verdad.
-    expect(queryKeys.inventory.movements()).toBe(INVENTORY_MOVEMENTS_QUERY_KEY);
+  it("products and inventory keep their values and stable prefixes", () => {
+    expect(queryKeys.products.all).toEqual(["products"]);
+    expect(queryKeys.inventory.all).toEqual(["inventory-movements"]);
+    // Same reference: a single source of truth for the invalidation prefix.
+    expect(queryKeys.inventory.movements()).toBe(queryKeys.inventory.all);
     expect(queryKeys.inventory.movements({ productId: "p1" })).toEqual([
-      ...INVENTORY_MOVEMENTS_QUERY_KEY,
+      "inventory-movements",
       { productId: "p1" },
     ]);
   });
 
-  it("cash-registers coincide con las constantes existentes", () => {
+  it("cash-registers keep their values and stable references", () => {
     expect(queryKeys.cashRegisters.all).toEqual(["cash-registers"]);
-    expect(queryKeys.cashRegisters.open()).toBe(OPEN_CASH_REGISTER_QUERY_KEY);
+    expect(queryKeys.cashRegisters.open()).toEqual(["cash-registers", "open"]);
+    expect(queryKeys.cashRegisters.open()).toBe(queryKeys.cashRegisters.open());
+    expect(queryKeys.cashRegisters.history()).toEqual([
+      "cash-registers",
+      "history",
+    ]);
     expect(queryKeys.cashRegisters.history()).toBe(
-      CASH_REGISTER_HISTORY_QUERY_KEY,
+      queryKeys.cashRegisters.history(),
     );
     expect(queryKeys.cashRegisters.detail("abc")).toEqual([
       "cash-registers",

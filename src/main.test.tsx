@@ -47,3 +47,29 @@ describe("main: escritura con timeout (I-2)", () => {
     expect(invalidate).not.toHaveBeenCalled();
   });
 });
+
+describe("main: auth session bridge", () => {
+  it("registers the auth store so requests carry its access token", async () => {
+    const { useAuthStore } = await import("@/features/auth/store/auth.store");
+    useAuthStore.getState().setSession({
+      accessToken: "main-access",
+      refreshToken: "main-refresh",
+      user: { id: "u1", name: "Ana" },
+    });
+    adapter.mockImplementation((config) =>
+      Promise.resolve({
+        data: { data: "ok" },
+        status: 200,
+        statusText: "200",
+        headers: {},
+        config,
+      }),
+    );
+
+    await httpModule.http.get("/products");
+
+    const lastRequest = adapter.mock.calls.at(-1)?.[0];
+    expect(lastRequest?.headers?.Authorization).toBe("Bearer main-access");
+    useAuthStore.getState().clearSession();
+  });
+});
