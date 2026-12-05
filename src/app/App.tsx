@@ -1,0 +1,63 @@
+import { createHashRouter, RouterProvider } from "react-router-dom";
+
+import { AuthGuard } from "@/features/auth/components/auth-guard";
+import { AppLayout } from "@/shared/ui/templates/app-layout";
+import { Account } from "@/features/account/pages/account-page";
+import { Administration } from "@/features/placeholders/pages/administration";
+import { CashRegister } from "@/features/cash-register/pages/cash-register-status-page";
+import { CloseCashRegister } from "@/features/cash-register/pages/close-cash-register-page";
+import { CashRegisterHistory } from "@/features/cash-register/pages/cash-register-history-page";
+import { OpenCashRegister } from "@/features/cash-register/pages/open-cash-register-page";
+import { CategoryList } from "@/features/categories/pages/category-list-page";
+import { ChangeUserPassword } from "@/features/account/pages/change-user-password-page";
+import { Clients } from "@/features/placeholders/pages/clients";
+import { Dashboard } from "@/features/dashboard/pages/dashboard-page";
+import { InventoryMovements } from "@/features/inventory/pages/inventory-movements-page";
+import { Login } from "@/features/auth/pages/login-page";
+import { Memberships } from "@/features/placeholders/pages/memberships";
+import { NotFoundPage } from "@/app/pages/not-found";
+import { Products } from "@/features/products/pages/products-page";
+import { RouteErrorPage } from "@/app/pages/route-error";
+import RoutinesPage from "@/features/placeholders/pages/routines";
+import { Sales } from "@/features/placeholders/pages/sales";
+import { MembershipPlanList } from "@/features/membership-plans/pages/membership-plan-list-page";
+
+const router = createHashRouter([
+  {
+    path: "/login",
+    element: <Login />,
+    errorElement: <RouteErrorPage />,
+  },
+  {
+    path: "/",
+    element: (
+      <AuthGuard>
+        <AppLayout />
+      </AuthGuard>
+    ),
+    errorElement: <RouteErrorPage />,
+    children: [
+      { index: true, element: <Dashboard /> },
+      { path: "cajas", element: <CashRegister /> },
+      { path: "cajas/historial", element: <CashRegisterHistory /> },
+      { path: "abrir", element: <OpenCashRegister /> },
+      { path: "cerrar/:id", element: <CloseCashRegister /> },
+      { path: "ventas", element: <Sales /> },
+      { path: "membresias", element: <Memberships /> },
+      { path: "clientes", element: <Clients /> },
+      { path: "productos", element: <Products /> },
+      { path: "productos/movimientos", element: <InventoryMovements /> },
+      { path: "planes", element: <MembershipPlanList /> },
+      { path: "administracion", element: <Administration /> },
+      { path: "mi-cuenta", element: <Account /> },
+      { path: "mi-cuenta/contrasena", element: <ChangeUserPassword /> },
+      { path: "rutinas", element: <RoutinesPage /> },
+      { path: "categorias", element: <CategoryList /> },
+      { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+]);
+
+export default function App() {
+  return <RouterProvider router={router} />;
+}

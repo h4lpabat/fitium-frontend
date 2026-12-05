@@ -6,16 +6,16 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 vi.mock("react-dom/client", () => ({
   createRoot: () => ({ render: vi.fn() }),
 }));
-vi.mock("./App.tsx", () => ({ default: () => null }));
+vi.mock("@/app/App", () => ({ default: () => null }));
 
 const adapter = vi.fn<AxiosAdapter>();
 
-let httpModule: typeof import("@/api/http");
+let httpModule: typeof import("@/shared/api/http");
 
 beforeAll(async () => {
   // axios.create copia los defaults: el adaptador debe instalarse antes.
   axios.defaults.adapter = adapter;
-  httpModule = await import("@/api/http");
+  httpModule = await import("@/shared/api/http");
   await import("./main");
 });
 

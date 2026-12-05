@@ -1,16 +1,16 @@
 import { createRoot } from "react-dom/client";
 import "./index.css";
-import App from "./App.tsx";
+import App from "@/app/App";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-import { onUncertainWrite } from "@/api/http";
-import { SessionSync } from "@/components/session-sync";
-import { Toaster } from "@/components/ui/sonner";
+import { onUncertainWrite } from "@/shared/api/http";
+import { SessionSync } from "@/features/auth/components/session-sync";
+import { Toaster } from "@/shared/ui/atoms/sonner";
 
 const queryClient = new QueryClient();
 
-// Una escritura que expiró pudo haberse guardado: se recargan todas las
-// consultas para que la pantalla muestre el estado real antes de reintentar.
+// A timed-out write may have been saved: refetch every query so the screen
+// shows the real state before the user retries.
 onUncertainWrite(() => {
   void queryClient.invalidateQueries();
 });
