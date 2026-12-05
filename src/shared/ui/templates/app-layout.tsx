@@ -3,9 +3,14 @@ import { useEffect, useRef } from "react"
 import { Link, Outlet, useLocation } from "react-router-dom"
 
 import { MainNav } from "@/shared/ui/organisms/main-nav"
+import type { AccountSession } from "@/shared/ui/organisms/more-navigation-menu"
 import { ThemeToggle } from "@/shared/ui/molecules/theme-toggle"
 
-function AppLayout() {
+type AppLayoutProps = {
+  accountSession: AccountSession
+}
+
+function AppLayout({ accountSession }: AppLayoutProps) {
   const location = useLocation()
   const mainRef = useRef<HTMLElement>(null)
   const previousRouteKey = useRef(location.key)
@@ -18,7 +23,7 @@ function AppLayout() {
     hasMounted.current = true
     previousRouteKey.current = location.key
 
-    // Respeta el autoFocus de los formularios al cargar la vista directamente.
+    // Respect form autoFocus when the view is loaded directly.
     if (
       isInitialMount &&
       document.activeElement &&
@@ -67,7 +72,7 @@ function AppLayout() {
             Fitium
           </Link>
 
-          <MainNav />
+          <MainNav accountSession={accountSession} />
           <ThemeToggle />
         </div>
       </header>
@@ -88,4 +93,4 @@ function AppLayout() {
   )
 }
 
-export { AppLayout }
+export { AppLayout, type AppLayoutProps }

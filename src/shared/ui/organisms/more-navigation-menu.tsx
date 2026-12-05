@@ -20,19 +20,30 @@ import {
 } from "@/shared/ui/organisms/main-nav-items";
 import { getInitials } from "@/shared/utils/initials";
 import { cn } from "@/shared/utils/utils";
-import { useLogout } from "@/features/auth/hooks/use-logout";
-import { useAuthStore } from "@/features/auth/store/auth.store";
+
+/** Current account as the menu shows it; supplied by the app, never read here. */
+type AccountSession = {
+  /** Signed-in user's name, or `null` when there is no session. */
+  userName: string | null;
+  isLoggingOut: boolean;
+  /**
+   * Starts the logout. `closeMenu` closes the popover: call it right before
+   * navigating away so the menu is not left open.
+   */
+  onLogout: (closeMenu: () => void) => void;
+};
 
 type MoreNavigationMenuProps = {
   pathname: string;
+  accountSession: AccountSession;
 };
 
-function MoreNavigationMenu({ pathname }: MoreNavigationMenuProps) {
-  const user = useAuthStore((state) => state.user);
+function MoreNavigationMenu({
+  pathname,
+  accountSession,
+}: MoreNavigationMenuProps) {
+  const { userName, isLoggingOut, onLogout } = accountSession;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { logout, isLoggingOut } = useLogout({
-    onBeforeNavigate: () => setIsMenuOpen(false),
-  });
 
   const isAdminActive = adminNavigation.some((navigationItem) =>
     matchesPath(pathname, navigationItem),
@@ -44,6 +55,7 @@ function MoreNavigationMenu({ pathname }: MoreNavigationMenuProps) {
   const isMoreActive = isAdminActive || isAccountActive;
   const isLoginActive = pathname === "/login";
   const handleNavigate = () => setIsMenuOpen(false);
+  const handleLogoutButtonClick = () => onLogout(() => setIsMenuOpen(false));
 
   return (
     <Popover open={isMenuOpen} onOpenChange={setIsMenuOpen}>
@@ -89,14 +101,14 @@ function MoreNavigationMenu({ pathname }: MoreNavigationMenuProps) {
             Mi cuenta
           </p>
 
-          {user ? (
+          {userName ? (
             <>
               <div className="mb-1 flex items-center gap-2 rounded-xl bg-card/70 px-2 py-2">
                 <Avatar size="sm">
-                  <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                  <AvatarFallback>{getInitials(userName)}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{user.name}</p>
+                  <p className="truncate text-sm font-medium">{userName}</p>
                   <p className="text-xs text-muted-foreground">
                     Sesión activa
                   </p>
@@ -117,7 +129,7 @@ function MoreNavigationMenu({ pathname }: MoreNavigationMenuProps) {
               <button
                 type="button"
                 disabled={isLoggingOut}
-                onClick={() => void logout()}
+                onClick={handleLogoutButtonClick}
                 className={navLinkItemClassName(false)}
               >
                 <LogOut className="size-4" aria-hidden="true" />
@@ -146,4 +158,8 @@ function MoreNavigationMenu({ pathname }: MoreNavigationMenuProps) {
   );
 }
 
-export { MoreNavigationMenu, type MoreNavigationMenuProps };
+export {
+  type AccountSession,
+  MoreNavigationMenu,
+  type MoreNavigationMenuProps,
+};
