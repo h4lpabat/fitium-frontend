@@ -1,7 +1,6 @@
-import { changePassword } from "@/features/auth/api/auth.api";
+import { changePassword, useAuthStore } from "@/features/auth";
 import type { ChangePasswordFormValues } from "@/features/account/types/change-password-form";
 import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
-import { useAuthStore } from "@/features/auth/store/auth.store";
 
 type UseChangeUserPasswordMutationOptions = {
   onChanged: () => void;

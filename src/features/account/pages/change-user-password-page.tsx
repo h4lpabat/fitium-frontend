@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 
 import { ChangePasswordForm } from "@/features/account/components/change-password-form";
 import { PasswordChangedNotice } from "@/features/account/components/password-changed-notice";
-import { useLogout } from "@/features/auth/hooks/use-logout";
+import { useAuthStore, useLogout } from "@/features/auth";
 import { Button } from "@/shared/ui/atoms/button";
 import {
   Card,
@@ -14,7 +14,6 @@ import {
 } from "@/shared/ui/atoms/card";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { EmptyState } from "@/shared/ui/molecules/state-view";
-import { useAuthStore } from "@/features/auth/store/auth.store";
 
 function ChangeUserPassword() {
   const user = useAuthStore((state) => state.user);

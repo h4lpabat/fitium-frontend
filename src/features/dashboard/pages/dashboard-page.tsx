@@ -12,7 +12,7 @@ import { Link } from "react-router-dom";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { QuickLinkCard } from "@/shared/ui/molecules/quick-link-card";
 import { Button } from "@/shared/ui/atoms/button";
-import { useAuthStore } from "@/features/auth/store/auth.store";
+import { useAuthStore } from "@/features/auth";
 
 type QuickLink = {
   to: string;

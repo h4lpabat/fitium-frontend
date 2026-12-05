@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 import type { CategoriesStatus } from "@/features/products/types/product-form";
-import { useCategoriesQuery } from "@/features/categories/hooks/use-categories-query";
+import { useCategoriesQuery } from "@/features/categories";
 
 /**
  * Categories offered by the product forms and the category filter. If a

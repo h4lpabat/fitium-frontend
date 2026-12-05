@@ -2,7 +2,7 @@ import {
   createInventoryAdjustment,
   createInventoryEntry,
   getInventoryErrorMessage,
-} from "@/features/inventory/api/inventory.api";
+} from "@/features/inventory";
 import {
   INVENTORY_MOVEMENT_COPY,
   type InventoryMovementFormValues,
