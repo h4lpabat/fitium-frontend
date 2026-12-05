@@ -1,7 +1,7 @@
 import { createHashRouter, RouterProvider } from "react-router-dom";
 
 import { AuthGuard } from "@/features/auth/components/auth-guard";
-import { AppLayout } from "@/shared/ui/templates/app-layout";
+import { ConnectedAppLayout } from "@/app/layout/connected-app-layout";
 import { Account } from "@/features/account/pages/account-page";
 import { Administration } from "@/features/placeholders/pages/administration";
 import { CashRegister } from "@/features/cash-register/pages/cash-register-status-page";
@@ -32,7 +32,7 @@ const router = createHashRouter([
     path: "/",
     element: (
       <AuthGuard>
-        <AppLayout />
+        <ConnectedAppLayout />
       </AuthGuard>
     ),
     errorElement: <RouteErrorPage />,

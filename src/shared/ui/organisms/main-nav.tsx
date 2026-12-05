@@ -4,10 +4,17 @@ import {
   matchesPath,
   primaryNavigation,
 } from "@/shared/ui/organisms/main-nav-items";
-import { MoreNavigationMenu } from "@/shared/ui/organisms/more-navigation-menu";
+import {
+  type AccountSession,
+  MoreNavigationMenu,
+} from "@/shared/ui/organisms/more-navigation-menu";
 import { cn } from "@/shared/utils/utils";
 
-function MainNav() {
+type MainNavProps = {
+  accountSession: AccountSession;
+};
+
+function MainNav({ accountSession }: MainNavProps) {
   const { pathname } = useLocation();
 
   return (
@@ -42,9 +49,9 @@ function MainNav() {
         </ul>
       </nav>
 
-      <MoreNavigationMenu pathname={pathname} />
+      <MoreNavigationMenu pathname={pathname} accountSession={accountSession} />
     </div>
   );
 }
 
-export { MainNav };
+export { MainNav, type MainNavProps };
