@@ -3,13 +3,13 @@ import { toast } from "sonner";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { login } from "@/api/auth.api";
-import { useAuthStore } from "@/store/auth.store";
+import { login } from "@/features/auth/api/auth.api";
+import { useAuthStore } from "@/features/auth/store/auth.store";
 import { renderWithProviders } from "@/test/render";
 
-import { Login } from "./login";
+import { Login } from "./login-page";
 
-vi.mock("@/api/auth.api", () => ({
+vi.mock("@/features/auth/api/auth.api", () => ({
   login: vi.fn(),
   getLoginErrorMessage: vi.fn(() => "Correo o contraseña incorrectos."),
 }));
