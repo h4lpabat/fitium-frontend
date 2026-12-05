@@ -1,11 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 
-// TODO(migration): import from the feature api path once every test mocks it
 import {
   getByIdCashRegister,
   getCashRegisterErrorMessage,
-} from "@/api/cash-register.api";
-import { queryKeys } from "@/api/query-keys";
+} from "@/features/cash-register/api/cash-register.api";
+import { queryKeys } from "@/shared/api/query-keys";
 
 const LOAD_ERROR_FALLBACK = "Revisa tu conexión e inténtalo de nuevo.";
 

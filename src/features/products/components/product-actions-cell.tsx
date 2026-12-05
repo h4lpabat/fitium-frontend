@@ -16,7 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui";
+} from "@/shared/ui";
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 
 import type { ProductTableMeta } from "./product.columns";

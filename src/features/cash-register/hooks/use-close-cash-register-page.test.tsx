@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestQueryClient } from "@/test/render";
-import type { CashRegisterDetail } from "@/types/cash-register.type";
+import type { CashRegisterDetail } from "@/features/cash-register/types/cash-register.type";
 
 import { useCloseCashRegisterPage } from "./use-close-cash-register-page";
 
@@ -13,7 +13,7 @@ const { getByIdCashRegister } = vi.hoisted(() => ({
   getByIdCashRegister: vi.fn(),
 }));
 
-vi.mock("@/api/cash-register.api", () => ({
+vi.mock("@/features/cash-register/api/cash-register.api", () => ({
   getByIdCashRegister,
   closeCashRegister: vi.fn(),
   getCashRegisterErrorMessage: (_error: unknown, fallback: string) => fallback,

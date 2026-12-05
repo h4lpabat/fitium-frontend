@@ -1,4 +1,4 @@
-import { queryKeys } from "@/api/query-keys";
+import { queryKeys } from "@/shared/api/query-keys";
 
 import {
   changeStatusPlan,

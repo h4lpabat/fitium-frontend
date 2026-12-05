@@ -1,4 +1,4 @@
-import { ValuePreview } from "@/components/form/value-preview";
+import { ValuePreview } from "@/shared/ui/atoms/value-preview";
 import { MIN_PRODUCT_PRICE } from "@/features/products/types/product-form";
 import { formatCurrency } from "@/shared/utils/format";
 

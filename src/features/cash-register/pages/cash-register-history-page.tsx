@@ -1,10 +1,10 @@
 import { ArrowLeft, History } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { PageHeader } from "@/components/page-header";
-import { QueryStateView } from "@/components/query-state-view";
-import { EmptyState } from "@/components/state-view";
-import { Button } from "@/components/ui";
+import { PageHeader } from "@/shared/ui/atoms/page-header";
+import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
+import { EmptyState } from "@/shared/ui/molecules/state-view";
+import { Button } from "@/shared/ui";
 import { CashRegisterHistoryDetailDialog } from "@/features/cash-register/components/cash-register-history-detail-dialog";
 import { CashRegisterHistoryHeaderAction } from "@/features/cash-register/components/cash-register-history-header-action";
 import { CashRegisterHistoryTable } from "@/features/cash-register/components/cash-register-history-table";

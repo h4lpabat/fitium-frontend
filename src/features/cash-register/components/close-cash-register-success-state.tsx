@@ -2,9 +2,9 @@ import { CheckCircle2, History, Wallet } from "lucide-react";
 import type { Ref } from "react";
 import { Link } from "react-router-dom";
 
-import { StateView } from "@/components/state-view";
-import { Button } from "@/components/ui";
-import { formatCurrency, formatSignedCurrency } from "@/lib/format";
+import { StateView } from "@/shared/ui/molecules/state-view";
+import { Button } from "@/shared/ui";
+import { formatCurrency, formatSignedCurrency } from "@/shared/utils/format";
 
 import { CloseCashRegisterSecondaryLink } from "./close-cash-register-links";
 

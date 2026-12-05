@@ -1,8 +1,6 @@
 import z from "zod";
 
-// TODO(migration): import from "@/features/categories" public exports once
-// they exist (type-only: no runtime import, so mocks are unaffected).
-import type { Category } from "@/api/category.api";
+import type { Category } from "@/features/categories/api/category.api";
 
 import { formatCurrency } from "@/shared/utils/format";
 

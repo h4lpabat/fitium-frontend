@@ -1,9 +1,8 @@
-// TODO(migration): import from the inventory feature once it is migrated.
 import {
   createInventoryAdjustment,
   createInventoryEntry,
   getInventoryErrorMessage,
-} from "@/api/inventory.api";
+} from "@/features/inventory/api/inventory.api";
 import {
   INVENTORY_MOVEMENT_COPY,
   type InventoryMovementFormValues,

@@ -9,7 +9,7 @@ const { getProductById, changeProductStatus } = vi.hoisted(() => ({
   changeProductStatus: vi.fn(),
 }));
 
-vi.mock("@/api/product.api", () => ({
+vi.mock("@/features/products/api/product.api", () => ({
   getProductById,
   changeProductStatus,
   getProductErrorMessage: (_error: unknown, fallback: string) =>

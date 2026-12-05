@@ -1,9 +1,7 @@
-// TODO(migration): import from features/auth when the auth slice is merged
-import { changePassword } from "@/api/auth.api";
+import { changePassword } from "@/features/auth/api/auth.api";
 import type { ChangePasswordFormValues } from "@/features/account/types/change-password-form";
 import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
-// TODO(migration): import from features/auth when the auth slice is merged
-import { useAuthStore } from "@/store/auth.store";
+import { useAuthStore } from "@/features/auth/store/auth.store";
 
 type UseChangeUserPasswordMutationOptions = {
   onChanged: () => void;

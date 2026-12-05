@@ -5,18 +5,18 @@ import {
   CashRegisterAmount,
   CashRegisterDifference,
   CashRegisterStatusBadge,
-} from "@/components/cash-register-values";
-import { CategoryStatusBadge } from "@/components/category-values";
+} from "@/features/cash-register/components/cash-register-values";
+import { CategoryStatusBadge } from "@/features/categories/components/category-values";
 import {
   InventoryMovementQuantity,
   InventoryMovementTypeBadge,
-} from "@/components/inventory-movement-values";
-import { PlanPrice, PlanStatusBadge } from "@/components/plan-values";
+} from "@/features/inventory/components/inventory-movement-values";
+import { PlanPrice, PlanStatusBadge } from "@/features/membership-plans/components/plan-values";
 import {
   ProductPrice,
   ProductStatusBadge,
   ProductStockBadge,
-} from "@/components/product-values";
+} from "@/features/products/components/product-values";
 
 const MUTED = ["bg-muted", "text-muted-foreground"];
 

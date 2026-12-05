@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 
-import type { StatusToggleItem } from "@/components/dialogs/status-toggle-dialog";
+import type { StatusToggleItem } from "@/shared/ui/organisms/status-toggle-dialog";
 import type { ProductTableMeta } from "@/features/products/components/product.columns";
 import type { InventoryMovementMode } from "@/features/products/types/inventory-movement-form";
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";

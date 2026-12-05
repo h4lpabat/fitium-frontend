@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { DatePicker } from "@/shared/ui/organisms/date-picker";
 import { Label } from "@/shared/ui/atoms/label";
-import { formatDate } from "@/lib/format";
+import { formatDate } from "@/shared/utils/format";
 import { renderWithProviders } from "@/test/render";
 
 describe("DatePicker - nombre accesible", () => {

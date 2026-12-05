@@ -1,9 +1,7 @@
 import { useMemo } from "react";
 
 import type { CategoriesStatus } from "@/features/products/types/product-form";
-// TODO(migration): import from "@/features/categories" public exports once the
-// products tests mock the feature path instead of the "@/api/category.api" shim.
-import { useCategoriesQuery } from "@/hooks/queries/use-categories-query";
+import { useCategoriesQuery } from "@/features/categories/hooks/use-categories-query";
 
 /**
  * Categories offered by the product forms and the category filter. If a

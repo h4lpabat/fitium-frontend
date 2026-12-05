@@ -2,14 +2,14 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Lock, Receipt } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { createListFeatures } from "@/columns/list-features";
+import { createListFeatures } from "@/shared/utils/table/list-features";
 import {
   CashRegisterAmount,
   CashRegisterDifference,
   CashRegisterStatusBadge,
 } from "@/features/cash-register/components/cash-register-values";
-import { Button } from "@/components/ui";
-import { DateTimeStack } from "@/components/values/date-time-stack";
+import { Button } from "@/shared/ui";
+import { DateTimeStack } from "@/shared/ui/atoms/date-time-stack";
 import {
   getCashRegisterDifference,
   parseCashRegisterDate,

@@ -1,9 +1,9 @@
-import { ListDataTable } from "@/components/data-table/list-data-table";
+import { ListDataTable } from "@/shared/ui/organisms/list-data-table";
 import type {
   Category,
   CategoryTableMeta,
 } from "@/features/categories/types/category";
-import { useListTable } from "@/hooks/use-list-table";
+import { useListTable } from "@/shared/hooks/use-list-table";
 
 import {
   categoryColumns,

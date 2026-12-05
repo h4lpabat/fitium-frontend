@@ -10,7 +10,7 @@ import { useCreateProductMutation } from "./use-create-product-mutation";
 
 const { createProduct } = vi.hoisted(() => ({ createProduct: vi.fn() }));
 
-vi.mock("@/api/product.api", () => ({
+vi.mock("@/features/products/api/product.api", () => ({
   createProduct,
   getProductErrorMessage: (_error: unknown, fallback: string) => fallback,
 }));

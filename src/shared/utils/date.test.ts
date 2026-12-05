@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { parseCashRegisterDate } from "@/lib/cash-register";
+import { parseCashRegisterDate } from "@/features/cash-register/utils/cash-register";
 import { parseApiDate } from "@/shared/utils/date";
-import { parseInventoryMovementDate } from "@/lib/inventory";
+import { parseInventoryMovementDate } from "@/features/inventory/utils/inventory";
 
 describe("parseApiDate", () => {
   it.each([undefined, null, "", "no-es-fecha", "2026-13-45"])(

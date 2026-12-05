@@ -1,5 +1,5 @@
-import { ErrorState } from "@/components/state-view";
-import type { CashRegisterDetail } from "@/types/cash-register.type";
+import { ErrorState } from "@/shared/ui/molecules/state-view";
+import type { CashRegisterDetail } from "@/features/cash-register/types/cash-register.type";
 
 import { CloseCashRegisterClosedState } from "./close-cash-register-closed-state";
 import {

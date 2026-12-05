@@ -1,6 +1,6 @@
-import { Badge } from "@/components/ui";
-import { ActiveStatusBadge } from "@/components/values/active-status-badge";
-import { MoneyAmount } from "@/components/values/money-amount";
+import { Badge } from "@/shared/ui";
+import { ActiveStatusBadge } from "@/shared/ui/molecules/active-status-badge";
+import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
 import {
   LOW_STOCK_THRESHOLD,
   formatUnits,

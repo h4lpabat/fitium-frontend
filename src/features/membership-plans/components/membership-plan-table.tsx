@@ -1,5 +1,5 @@
-import { ListDataTable } from "@/components/data-table/list-data-table";
-import { useListTable } from "@/hooks/use-list-table";
+import { ListDataTable } from "@/shared/ui/organisms/list-data-table";
+import { useListTable } from "@/shared/hooks/use-list-table";
 
 import type { MembershipPlan } from "../types/membership-plan";
 import {

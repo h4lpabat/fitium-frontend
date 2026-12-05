@@ -1,6 +1,6 @@
 import { Layers, Tag } from "lucide-react";
 
-import { StatCard } from "@/components/stat-card";
+import { StatCard } from "@/shared/ui/atoms/stat-card";
 
 import type { MembershipPlan } from "../types/membership-plan";
 

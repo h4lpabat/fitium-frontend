@@ -1,4 +1,4 @@
-import { ActiveStatusBadge } from "@/components/values/active-status-badge";
+import { ActiveStatusBadge } from "@/shared/ui/molecules/active-status-badge";
 
 function CategoryStatusBadge({ status }: { status: boolean }) {
   return (

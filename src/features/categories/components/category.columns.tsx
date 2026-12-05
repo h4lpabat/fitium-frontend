@@ -1,9 +1,9 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Tag } from "lucide-react";
 
-import { createListFeatures } from "@/columns/list-features";
-import { EditStatusRowActions } from "@/components/data-table/edit-status-row-actions";
-import { EntityNameCell } from "@/components/data-table/entity-name-cell";
+import { createListFeatures } from "@/shared/utils/table/list-features";
+import { EditStatusRowActions } from "@/shared/ui/molecules/edit-status-row-actions";
+import { EntityNameCell } from "@/shared/ui/molecules/entity-name-cell";
 import type {
   Category,
   CategoryTableMeta,

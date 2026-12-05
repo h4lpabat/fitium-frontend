@@ -2,14 +2,14 @@ import { screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { changePassword, logout } from "@/api/auth.api";
-import { UNCERTAIN_WRITE_MESSAGE } from "@/api/http";
-import { useAuthStore } from "@/store/auth.store";
+import { changePassword, logout } from "@/features/auth/api/auth.api";
+import { UNCERTAIN_WRITE_MESSAGE } from "@/shared/api/http";
+import { useAuthStore } from "@/features/auth/store/auth.store";
 import { renderWithProviders } from "@/test/render";
 
 import { ChangeUserPassword } from "./change-user-password-page";
 
-vi.mock("@/api/auth.api", () => ({
+vi.mock("@/features/auth/api/auth.api", () => ({
   changePassword: vi.fn(),
   logout: vi.fn(),
 }));

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { getProductListErrorMessage } from "./get-product-list-error-message";
 
-vi.mock("@/api/product.api", () => ({
+vi.mock("@/features/products/api/product.api", () => ({
   getProductErrorMessage: (_error: unknown, fallback: string) =>
     `translated: ${fallback}`,
 }));

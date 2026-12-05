@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 
-import type { StatusToggleItem } from "@/components/dialogs/status-toggle-dialog";
+import type { StatusToggleItem } from "@/shared/ui/organisms/status-toggle-dialog";
 
 import type { PlanTableMeta } from "../components/membership-plan.columns";
 import type { MembershipPlan } from "../types/membership-plan";

@@ -9,7 +9,7 @@ import { useProductCategories } from "./use-product-categories";
 
 const { getCategories } = vi.hoisted(() => ({ getCategories: vi.fn() }));
 
-vi.mock("@/api/category.api", () => ({ getCategories }));
+vi.mock("@/features/categories/api/category.api", () => ({ getCategories }));
 
 const activeCategory = { id: "cat-1", name: "Suplementos", status: true };
 const inactiveCategory = { id: "cat-2", name: "Ropa", status: false };

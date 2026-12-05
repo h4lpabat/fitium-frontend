@@ -1,4 +1,4 @@
-import { DetailDialog } from "@/components/dialogs/detail-dialog";
+import { DetailDialog } from "@/shared/ui/organisms/detail-dialog";
 import {
   CashRegisterAmount,
   CashRegisterDifference,

@@ -13,7 +13,7 @@ const { getCashRegisters, getOpenCashRegister } = vi.hoisted(() => ({
   getOpenCashRegister: vi.fn(),
 }));
 
-vi.mock("@/api/cash-register.api", () => ({
+vi.mock("@/features/cash-register/api/cash-register.api", () => ({
   getCashRegisters,
   getOpenCashRegister,
 }));

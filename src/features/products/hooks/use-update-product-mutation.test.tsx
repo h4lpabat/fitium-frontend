@@ -11,7 +11,7 @@ import { useUpdateProductMutation } from "./use-update-product-mutation";
 
 const { updateProduct } = vi.hoisted(() => ({ updateProduct: vi.fn() }));
 
-vi.mock("@/api/product.api", () => ({
+vi.mock("@/features/products/api/product.api", () => ({
   updateProduct,
   getProductErrorMessage: (_error: unknown, fallback: string) => fallback,
 }));

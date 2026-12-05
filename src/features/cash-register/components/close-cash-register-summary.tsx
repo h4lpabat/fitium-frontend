@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { Receipt, TrendingUp, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { MoneyAmount } from "@/components/values/money-amount";
+import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
 
 type CloseCashRegisterSummaryProps = {
   initialAmount: number;

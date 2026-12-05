@@ -3,12 +3,12 @@ import { Tag } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
-import { FormDialog } from "@/components/dialogs/form-dialog";
-import { FormField } from "@/components/form/form-field";
-import { NumericField } from "@/components/form/numeric-field";
-import { Input } from "@/components/ui";
-import { useResetOnOpen } from "@/hooks/use-reset-on-open";
-import { hasChanges } from "@/lib/form/has-changes";
+import { FormDialog } from "@/shared/ui/organisms/form-dialog";
+import { FormField } from "@/shared/ui/molecules/form-field";
+import { NumericField } from "@/shared/ui/organisms/numeric-field";
+import { Input } from "@/shared/ui";
+import { useResetOnOpen } from "@/shared/hooks/use-reset-on-open";
+import { hasChanges } from "@/shared/utils/form/has-changes";
 
 import { useEditPlanMutation } from "../hooks/use-edit-plan-mutation";
 import type { MembershipPlan } from "../types/membership-plan";

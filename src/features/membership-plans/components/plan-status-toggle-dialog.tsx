@@ -2,7 +2,7 @@ import {
   StatusToggleDialog,
   type StatusToggleEntity,
   type StatusToggleItem,
-} from "@/components/dialogs/status-toggle-dialog";
+} from "@/shared/ui/organisms/status-toggle-dialog";
 
 import { usePlanStatusToggleActions } from "../hooks/use-plan-status-toggle-actions";
 import { focusPlanListHeading } from "./plan-list-heading";

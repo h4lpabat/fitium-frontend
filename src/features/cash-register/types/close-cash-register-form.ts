@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { formatCurrency, roundCurrency } from "@/lib/format";
+import { formatCurrency, roundCurrency } from "@/shared/utils/format";
 
 const MIN_COUNTED_AMOUNT = 0;
 const MAX_COUNTED_AMOUNT = 99_999_999;

@@ -4,14 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getCashRegisters,
   getOpenCashRegister,
-} from "@/api/cash-register.api";
+} from "@/features/cash-register/api/cash-register.api";
 import { CashRegisterHistory } from "@/features/cash-register/pages/cash-register-history-page";
 import { renderWithProviders } from "@/test/render";
 import type { CashRegisterHistoryItem } from "@/features/cash-register/types/cash-register.type";
 
-vi.mock("@/api/cash-register.api", async (importOriginal) => {
+vi.mock("@/features/cash-register/api/cash-register.api", async (importOriginal) => {
   const original =
-    await importOriginal<typeof import("@/api/cash-register.api")>();
+    await importOriginal<typeof import("@/features/cash-register/api/cash-register.api")>();
 
   return {
     ...original,

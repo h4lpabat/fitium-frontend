@@ -1,6 +1,6 @@
 import { CircleDollarSign, Package, TriangleAlert } from "lucide-react";
 
-import { StatCard } from "@/components/stat-card";
+import { StatCard } from "@/shared/ui/atoms/stat-card";
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 import { LOW_STOCK_THRESHOLD } from "@/features/products/utils/product";
 import { getProductStats } from "@/features/products/utils/product-stats";

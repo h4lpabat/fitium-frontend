@@ -1,8 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-// TODO(migration): import from "@/features/cash-register/api/cash-register.api" when
-// queries.test.tsx, cash-register-close/history tests and the status page test mock it.
-import { getOpenCashRegister } from "@/api/cash-register.api";
+import { getOpenCashRegister } from "@/features/cash-register/api/cash-register.api";
 import { queryKeys } from "@/shared/api/query-keys";
 
 /**

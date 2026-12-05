@@ -1,13 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-// TODO(migration): import from the feature api path once every test mocks it
 import {
   closeCashRegister,
   getCashRegisterErrorMessage,
-} from "@/api/cash-register.api";
-import { queryKeys } from "@/api/query-keys";
-import { useToastMutation } from "@/hooks/use-toast-mutation";
-import { formatCurrency } from "@/lib/format";
+} from "@/features/cash-register/api/cash-register.api";
+import { queryKeys } from "@/shared/api/query-keys";
+import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
+import { formatCurrency } from "@/shared/utils/format";
 
 type UseCloseCashRegisterMutationOptions = {
   cashRegisterId: string;

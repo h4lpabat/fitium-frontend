@@ -1,6 +1,6 @@
 import { Layers } from "lucide-react";
 
-import { ModulePlaceholder } from "@/pages/module-placeholder";
+import { ModulePlaceholder } from "@/features/placeholders/pages/module-placeholder";
 
 function Plans() {
   return (

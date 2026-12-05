@@ -1,9 +1,9 @@
 import { Layers, Plus } from "lucide-react";
 
-import { PageHeader } from "@/components/page-header";
-import { QueryStateView } from "@/components/query-state-view";
-import { EmptyState } from "@/components/state-view";
-import { Button } from "@/components/ui";
+import { PageHeader } from "@/shared/ui/atoms/page-header";
+import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
+import { EmptyState } from "@/shared/ui/molecules/state-view";
+import { Button } from "@/shared/ui";
 import { CategoryFormDialog } from "@/features/categories/components/category-form-dialog";
 import { CATEGORY_LIST_HEADING_ID } from "@/features/categories/components/category-list-heading";
 import { CategoryStats } from "@/features/categories/components/category-stats";

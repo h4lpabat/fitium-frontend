@@ -1,8 +1,8 @@
 import { ArrowLeftRight, Plus, Tags } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { PageHeader } from "@/components/page-header";
-import { Button } from "@/components/ui";
+import { PageHeader } from "@/shared/ui/atoms/page-header";
+import { Button } from "@/shared/ui";
 
 type ProductsPageHeaderProps = {
   onCreateProductClick: () => void;

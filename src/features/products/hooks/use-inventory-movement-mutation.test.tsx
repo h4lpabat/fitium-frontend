@@ -15,7 +15,7 @@ const { createInventoryAdjustment, createInventoryEntry } = vi.hoisted(() => ({
   createInventoryEntry: vi.fn(),
 }));
 
-vi.mock("@/api/inventory.api", () => ({
+vi.mock("@/features/inventory/api/inventory.api", () => ({
   createInventoryAdjustment,
   createInventoryEntry,
   getInventoryErrorMessage: (_error: unknown, fallback: string) => fallback,

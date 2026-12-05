@@ -2,7 +2,7 @@ import {
   StatusToggleDialog,
   type StatusToggleEntity,
   type StatusToggleItem,
-} from "@/components/dialogs/status-toggle-dialog";
+} from "@/shared/ui/organisms/status-toggle-dialog";
 import { useCategoryStatusToggle } from "@/features/categories/hooks/use-category-status-toggle";
 
 import { focusCategoryListHeading } from "./category-list-heading";

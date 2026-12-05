@@ -1,6 +1,6 @@
 import { History, Lock, Unlock } from "lucide-react";
 
-import { StatCard } from "@/components/stat-card";
+import { StatCard } from "@/shared/ui/atoms/stat-card";
 import { formatDate } from "@/shared/utils/format";
 
 type CashRegisterHistoryTotalsProps = {

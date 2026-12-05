@@ -3,9 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-// TODO(migration): import from "@/features/auth/api/auth.api" once the
-// main-nav, account and change-user-password tests stop mocking "@/api/auth.api".
-import { logout as logoutRequest } from "@/api/auth.api";
+import { logout as logoutRequest } from "@/features/auth/api/auth.api";
 import { isSessionExpiredError } from "@/shared/api/http";
 
 type UseLogoutOptions = {

@@ -3,11 +3,11 @@ import { Boxes, Package } from "lucide-react";
 import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { FormDialog } from "@/components/dialogs/form-dialog";
-import { FormField } from "@/components/form/form-field";
-import { NumericField } from "@/components/form/numeric-field";
-import { ValuePreview } from "@/components/form/value-preview";
-import { Input } from "@/components/ui";
+import { FormDialog } from "@/shared/ui/organisms/form-dialog";
+import { FormField } from "@/shared/ui/molecules/form-field";
+import { NumericField } from "@/shared/ui/organisms/numeric-field";
+import { ValuePreview } from "@/shared/ui/atoms/value-preview";
+import { Input } from "@/shared/ui";
 import { useInventoryMovementMutation } from "@/features/products/hooks/use-inventory-movement-mutation";
 import {
   INVENTORY_MOVEMENT_COPY,

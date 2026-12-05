@@ -1,10 +1,10 @@
 import { ArrowLeft, History, Lock, Unlock } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { PageHeader } from "@/components/page-header";
-import { QueryStateView } from "@/components/query-state-view";
-import { EmptyState } from "@/components/state-view";
-import { Button } from "@/components/ui";
+import { PageHeader } from "@/shared/ui/atoms/page-header";
+import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
+import { EmptyState } from "@/shared/ui/molecules/state-view";
+import { Button } from "@/shared/ui";
 import { ActiveCashRegisterPanel } from "@/features/cash-register/components/active-cash-register-panel";
 import { useOpenCashRegisterQuery } from "@/features/cash-register/hooks/use-open-cash-register-query";
 

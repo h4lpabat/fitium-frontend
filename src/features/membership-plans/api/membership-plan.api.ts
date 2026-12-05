@@ -1,4 +1,4 @@
-import { getApiErrorMessage, http, type ApiResponse } from "@/api/http";
+import { getApiErrorMessage, http, type ApiResponse } from "@/shared/api/http";
 
 import type { MembershipPlan } from "../types/membership-plan";
 

@@ -1,16 +1,16 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Package } from "lucide-react";
 
-import { EntityNameCell } from "@/components/data-table/entity-name-cell";
+import { EntityNameCell } from "@/shared/ui/molecules/entity-name-cell";
 import {
   ProductPrice,
   ProductStatusBadge,
   ProductStockBadge,
 } from "@/features/products/components/product-values";
-import { Badge } from "@/components/ui";
+import { Badge } from "@/shared/ui";
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 
-import { createListFeatures } from "@/columns/list-features";
+import { createListFeatures } from "@/shared/utils/table/list-features";
 import { ProductActionsCell } from "./product-actions-cell";
 
 /**

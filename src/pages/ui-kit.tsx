@@ -17,9 +17,9 @@ import {
   Users,
 } from "lucide-react";
 
-import { PageHeader } from "@/components/page-header";
-import { StatCard } from "@/components/stat-card";
-import { formatCurrency } from "@/lib/format";
+import { PageHeader } from "@/shared/ui/atoms/page-header";
+import { StatCard } from "@/shared/ui/atoms/stat-card";
+import { formatCurrency } from "@/shared/utils/format";
 import {
   Alert,
   AlertDescription,
@@ -81,8 +81,8 @@ import {
   Textarea,
   Toggle,
   type DataTableColumn,
-} from "@/components/ui";
-import { formatDate } from "@/lib/format";
+} from "@/shared/ui";
+import { formatDate } from "@/shared/utils/format";
 
 type MemberStatus = "Activo" | "Pausado" | "Inactivo";
 

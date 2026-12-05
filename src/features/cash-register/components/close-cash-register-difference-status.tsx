@@ -1,8 +1,8 @@
 import { AlertCircle, CheckCircle2, Info } from "lucide-react";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui";
-import { MoneyAmount } from "@/components/values/money-amount";
-import { cn } from "@/lib/utils";
+import { Alert, AlertDescription, AlertTitle } from "@/shared/ui";
+import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
+import { cn } from "@/shared/utils/utils";
 
 type CloseCashRegisterDifferenceStatusProps = {
   countedAmount: number | null;

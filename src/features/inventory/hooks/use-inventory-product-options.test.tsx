@@ -12,7 +12,7 @@ const { getProducts } = vi.hoisted(() => ({
   getProducts: vi.fn(),
 }));
 
-vi.mock("@/api/product.api", () => ({ getProducts }));
+vi.mock("@/features/products/api/product.api", () => ({ getProducts }));
 
 function buildProduct(id: string, name: string) {
   return {

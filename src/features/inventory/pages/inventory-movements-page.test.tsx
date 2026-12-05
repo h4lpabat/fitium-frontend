@@ -22,7 +22,7 @@ vi.mock("@/features/inventory/api/inventory.api", () => ({
     e instanceof Error && e.message ? e.message : fallback,
 }));
 
-vi.mock("@/api/product.api", () => ({
+vi.mock("@/features/products/api/product.api", () => ({
   getProducts,
 }));
 

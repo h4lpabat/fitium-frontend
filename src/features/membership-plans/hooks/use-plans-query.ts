@@ -1,10 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { queryKeys } from "@/api/query-keys";
-// TODO(migration): import from "../api/membership-plan.api" once
-// `src/hooks/queries/queries.test.tsx` mocks the feature path; the shim path
-// keeps that (out-of-scope) test's `vi.mock("@/api/membership-plan.api")` effective.
-import { getMembershipPlans } from "@/api/membership-plan.api";
+import { queryKeys } from "@/shared/api/query-keys";
+import { getMembershipPlans } from "@/features/membership-plans/api/membership-plan.api";
 
 /** Listado de planes de membresía (`["plans"]`), sin reintentos automáticos. */
 export function usePlansQuery() {

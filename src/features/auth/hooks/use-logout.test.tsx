@@ -3,14 +3,13 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Route, Routes } from "react-router-dom";
 
-// TODO(migration): mock the feature path together with use-logout.ts.
-import { logout } from "@/api/auth.api";
+import { logout } from "@/features/auth/api/auth.api";
 import { SessionExpiredError } from "@/shared/api/http";
 import { createTestQueryClient, renderWithProviders } from "@/test/render";
 
 import { useLogout, type UseLogoutOptions } from "./use-logout";
 
-vi.mock("@/api/auth.api", () => ({ logout: vi.fn() }));
+vi.mock("@/features/auth/api/auth.api", () => ({ logout: vi.fn() }));
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }));

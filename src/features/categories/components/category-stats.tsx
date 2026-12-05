@@ -1,6 +1,6 @@
 import { Layers, Tag } from "lucide-react";
 
-import { StatCard } from "@/components/stat-card";
+import { StatCard } from "@/shared/ui/atoms/stat-card";
 import type { Category } from "@/features/categories/types/category";
 
 function CategoryStats({ categories }: { categories: Category[] }) {

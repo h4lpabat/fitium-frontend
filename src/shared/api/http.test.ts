@@ -7,7 +7,7 @@ import axios, {
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 type HttpModule = typeof import("./http");
-type StoreModule = typeof import("@/store/auth.store");
+type StoreModule = typeof import("@/features/auth/store/auth.store");
 
 // El adaptador se instala en axios.defaults ANTES de importar http.ts, porque
 // axios.create copia los defaults al crear los clientes (http y refresh).
@@ -55,7 +55,7 @@ function seedSession() {
 beforeAll(async () => {
   axios.defaults.adapter = adapter;
   httpModule = await import("./http");
-  storeModule = await import("@/store/auth.store");
+  storeModule = await import("@/features/auth/store/auth.store");
 });
 
 beforeEach(() => {

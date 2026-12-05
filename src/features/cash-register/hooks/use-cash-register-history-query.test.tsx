@@ -13,7 +13,7 @@ const { getCashRegisters } = vi.hoisted(() => ({
   getCashRegisters: vi.fn(),
 }));
 
-vi.mock("@/api/cash-register.api", () => ({ getCashRegisters }));
+vi.mock("@/features/cash-register/api/cash-register.api", () => ({ getCashRegisters }));
 
 const closedRegister: CashRegisterHistoryItem = {
   id: "c01",

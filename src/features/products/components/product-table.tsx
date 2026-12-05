@@ -1,11 +1,11 @@
-import { ListDataTable } from "@/components/data-table/list-data-table";
+import { ListDataTable } from "@/shared/ui/organisms/list-data-table";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui";
+} from "@/shared/ui";
 import type { ProductCategoryOption } from "@/features/products/types/product-form";
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 import { getProductSearchText } from "@/features/products/utils/product";

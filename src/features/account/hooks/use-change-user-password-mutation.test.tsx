@@ -4,14 +4,14 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useAuthStore } from "@/store/auth.store";
+import { useAuthStore } from "@/features/auth/store/auth.store";
 import { createTestQueryClient } from "@/test/render";
 
 import { useChangeUserPasswordMutation } from "./use-change-user-password-mutation";
 
 const { changePassword } = vi.hoisted(() => ({ changePassword: vi.fn() }));
 
-vi.mock("@/api/auth.api", () => ({ changePassword, logout: vi.fn() }));
+vi.mock("@/features/auth/api/auth.api", () => ({ changePassword, logout: vi.fn() }));
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestQueryClient } from "@/test/render";
-import type { CashRegisterDetail } from "@/types/cash-register.type";
+import type { CashRegisterDetail } from "@/features/cash-register/types/cash-register.type";
 
 import {
   getCloseCashRegisterLoadErrorMessage,
@@ -18,7 +18,7 @@ const { getByIdCashRegister, getCashRegisterErrorMessage } = vi.hoisted(
   }),
 );
 
-vi.mock("@/api/cash-register.api", () => ({
+vi.mock("@/features/cash-register/api/cash-register.api", () => ({
   getByIdCashRegister,
   getCashRegisterErrorMessage,
 }));

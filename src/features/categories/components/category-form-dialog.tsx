@@ -4,9 +4,9 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
-import { FormDialog } from "@/components/dialogs/form-dialog";
-import { FormField } from "@/components/form/form-field";
-import { Input } from "@/components/ui";
+import { FormDialog } from "@/shared/ui/organisms/form-dialog";
+import { FormField } from "@/shared/ui/molecules/form-field";
+import { Input } from "@/shared/ui";
 import { useSaveCategoryMutation } from "@/features/categories/hooks/use-save-category-mutation";
 import type { Category } from "@/features/categories/types/category";
 import {

@@ -3,13 +3,13 @@ import { Route, Routes } from "react-router-dom";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { logout } from "@/api/auth.api";
-import { useAuthStore } from "@/store/auth.store";
+import { logout } from "@/features/auth/api/auth.api";
+import { useAuthStore } from "@/features/auth/store/auth.store";
 import { createTestQueryClient, renderWithProviders } from "@/test/render";
 
 import { MainNav } from "./main-nav";
 
-vi.mock("@/api/auth.api", () => ({ logout: vi.fn() }));
+vi.mock("@/features/auth/api/auth.api", () => ({ logout: vi.fn() }));
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }));

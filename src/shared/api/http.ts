@@ -8,7 +8,7 @@ import {
   useAuthStore,
   type AuthSession,
   type AuthSnapshot,
-} from "@/store/auth.store";
+} from "@/features/auth/store/auth.store";
 
 export type ApiResponse<T> = {
   success: boolean;

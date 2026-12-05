@@ -12,7 +12,7 @@ const { closeCashRegister } = vi.hoisted(() => ({
   closeCashRegister: vi.fn(),
 }));
 
-vi.mock("@/api/cash-register.api", () => ({
+vi.mock("@/features/cash-register/api/cash-register.api", () => ({
   closeCashRegister,
   getCashRegisterErrorMessage: (_error: unknown, fallback: string) => fallback,
 }));

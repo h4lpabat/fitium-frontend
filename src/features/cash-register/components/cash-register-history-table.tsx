@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { ListDataTable } from "@/components/data-table/list-data-table";
+import { ListDataTable } from "@/shared/ui/organisms/list-data-table";
 import {
   cashRegisterColumns,
   cashRegisterFeatures,

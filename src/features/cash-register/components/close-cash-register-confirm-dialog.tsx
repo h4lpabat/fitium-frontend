@@ -10,8 +10,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   Spinner,
-} from "@/components/ui";
-import { formatCurrency } from "@/lib/format";
+} from "@/shared/ui";
+import { formatCurrency } from "@/shared/utils/format";
 
 type CloseCashRegisterConfirmDialogProps = {
   isOpen: boolean;

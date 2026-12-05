@@ -15,7 +15,7 @@ const { getProducts, getProductById, changeProductStatus, getCategories, toast }
     toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
   }));
 
-vi.mock("@/api/product.api", () => ({
+vi.mock("@/features/products/api/product.api", () => ({
   getProducts,
   getProductById,
   changeProductStatus,
@@ -24,11 +24,11 @@ vi.mock("@/api/product.api", () => ({
   getProductErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 
-vi.mock("@/api/category.api", () => ({
+vi.mock("@/features/categories/api/category.api", () => ({
   getCategories,
 }));
 
-vi.mock("@/api/inventory.api", () => ({
+vi.mock("@/features/inventory/api/inventory.api", () => ({
   createInventoryAdjustment: vi.fn(),
   createInventoryEntry: vi.fn(),
   getInventoryErrorMessage: (_e: unknown, fallback: string) => fallback,

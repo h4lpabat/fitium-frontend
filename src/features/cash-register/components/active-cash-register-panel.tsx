@@ -1,8 +1,8 @@
 import { History, Lock, Receipt, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { StatCard } from "@/components/stat-card";
-import { EmptyState } from "@/components/state-view";
+import { StatCard } from "@/shared/ui/atoms/stat-card";
+import { EmptyState } from "@/shared/ui/molecules/state-view";
 import {
   Badge,
   Button,
@@ -12,8 +12,8 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui";
-import { MoneyAmount } from "@/components/values/money-amount";
+} from "@/shared/ui";
+import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
 import type { CashRegister as CashRegisterRecord } from "@/features/cash-register/types/cash-register.type";
 import { parseApiDate } from "@/shared/utils/date";
 import { formatDateTime } from "@/shared/utils/format";

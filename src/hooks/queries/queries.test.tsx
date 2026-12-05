@@ -3,20 +3,20 @@ import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getOpenCashRegister } from "@/api/cash-register.api";
-import { getCategories } from "@/api/category.api";
-import { getMembershipPlans } from "@/api/membership-plan.api";
-import { getProducts } from "@/api/product.api";
+import { getOpenCashRegister } from "@/features/cash-register/api/cash-register.api";
+import { getCategories } from "@/features/categories/api/category.api";
+import { getMembershipPlans } from "@/features/membership-plans/api/membership-plan.api";
+import { getProducts } from "@/features/products/api/product.api";
 
-import { useCategoriesQuery } from "./use-categories-query";
-import { useOpenCashRegisterQuery } from "./use-open-cash-register-query";
-import { usePlansQuery } from "./use-plans-query";
-import { useProductsQuery } from "./use-products-query";
+import { useCategoriesQuery } from "@/features/categories/hooks/use-categories-query";
+import { useOpenCashRegisterQuery } from "@/features/cash-register/hooks/use-open-cash-register-query";
+import { usePlansQuery } from "@/features/membership-plans/hooks/use-plans-query";
+import { useProductsQuery } from "@/features/products/hooks/use-products-query";
 
-vi.mock("@/api/category.api", () => ({ getCategories: vi.fn() }));
-vi.mock("@/api/product.api", () => ({ getProducts: vi.fn() }));
-vi.mock("@/api/cash-register.api", () => ({ getOpenCashRegister: vi.fn() }));
-vi.mock("@/api/membership-plan.api", () => ({ getMembershipPlans: vi.fn() }));
+vi.mock("@/features/categories/api/category.api", () => ({ getCategories: vi.fn() }));
+vi.mock("@/features/products/api/product.api", () => ({ getProducts: vi.fn() }));
+vi.mock("@/features/cash-register/api/cash-register.api", () => ({ getOpenCashRegister: vi.fn() }));
+vi.mock("@/features/membership-plans/api/membership-plan.api", () => ({ getMembershipPlans: vi.fn() }));
 
 function renderQueryHook<T>(hook: () => T) {
   // Cliente con los reintentos por defecto (3, con espera): el hook debe

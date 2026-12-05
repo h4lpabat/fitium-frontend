@@ -1,13 +1,13 @@
 import { screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getOpenCashRegister } from "@/api/cash-register.api";
+import { getOpenCashRegister } from "@/features/cash-register/api/cash-register.api";
 import { CashRegister } from "@/features/cash-register/pages/cash-register-status-page";
 import { renderWithProviders } from "@/test/render";
 
-vi.mock("@/api/cash-register.api", async (importOriginal) => {
+vi.mock("@/features/cash-register/api/cash-register.api", async (importOriginal) => {
   const original =
-    await importOriginal<typeof import("@/api/cash-register.api")>();
+    await importOriginal<typeof import("@/features/cash-register/api/cash-register.api")>();
 
   return { ...original, getOpenCashRegister: vi.fn() };
 });

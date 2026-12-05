@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-import { RetryButton } from "@/components/retry-button";
+import { RetryButton } from "@/shared/ui/molecules/retry-button";
 import type { CategoriesStatus } from "@/features/products/types/product-form";
 
 type CategoriesStatusNoticeProps = {

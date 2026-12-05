@@ -1,7 +1,7 @@
 import { ArrowLeft, Unlock, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { Button } from "@/components/ui";
+import { Button } from "@/shared/ui";
 
 type CashRegisterHistoryHeaderActionProps = {
   isHistoryLoaded: boolean;

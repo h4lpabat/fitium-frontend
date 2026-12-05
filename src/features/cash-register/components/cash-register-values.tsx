@@ -1,5 +1,5 @@
-import { Badge } from "@/components/ui";
-import { MoneyAmount } from "@/components/values/money-amount";
+import { Badge } from "@/shared/ui";
+import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
 import type { CashRegisterStatus } from "@/features/cash-register/types/cash-register.type";
 
 function CashRegisterStatusBadge({

@@ -1,8 +1,8 @@
 import { ArrowLeft } from "lucide-react";
 
-import { PageHeader } from "@/components/page-header";
-import { QueryStateView } from "@/components/query-state-view";
-import { ErrorState } from "@/components/state-view";
+import { PageHeader } from "@/shared/ui/atoms/page-header";
+import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
+import { ErrorState } from "@/shared/ui/molecules/state-view";
 import { CloseCashRegisterConfirmDialog } from "@/features/cash-register/components/close-cash-register-confirm-dialog";
 import {
   CloseCashRegisterBackLink,

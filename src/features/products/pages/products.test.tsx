@@ -21,7 +21,7 @@ const {
   createInventoryEntry: vi.fn(),
 }));
 
-vi.mock("@/api/product.api", () => ({
+vi.mock("@/features/products/api/product.api", () => ({
   getProducts,
   createProduct,
   updateProduct,
@@ -29,11 +29,11 @@ vi.mock("@/api/product.api", () => ({
   getProductErrorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 
-vi.mock("@/api/category.api", () => ({
+vi.mock("@/features/categories/api/category.api", () => ({
   getCategories,
 }));
 
-vi.mock("@/api/inventory.api", () => ({
+vi.mock("@/features/inventory/api/inventory.api", () => ({
   createInventoryAdjustment,
   createInventoryEntry,
   getInventoryErrorMessage: (_e: unknown, fallback: string) => fallback,

@@ -1,9 +1,9 @@
 import {
   CASH_REGISTER_HISTORY_QUERY_KEY,
   OPEN_CASH_REGISTER_QUERY_KEY,
-} from "@/types/cash-register.type";
-import { INVENTORY_MOVEMENTS_QUERY_KEY } from "@/types/inventory.type";
-import { PRODUCTS_QUERY_KEY } from "@/types/product.type";
+} from "@/features/cash-register/types/cash-register.type";
+import { INVENTORY_MOVEMENTS_QUERY_KEY } from "@/features/inventory/types/inventory.type";
+import { PRODUCTS_QUERY_KEY } from "@/features/products/types/product.type";
 
 /**
  * Claves de React Query centralizadas. Reutiliza las constantes de

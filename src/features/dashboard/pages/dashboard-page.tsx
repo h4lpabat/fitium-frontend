@@ -12,8 +12,7 @@ import { Link } from "react-router-dom";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { QuickLinkCard } from "@/shared/ui/molecules/quick-link-card";
 import { Button } from "@/shared/ui/atoms/button";
-// TODO(migration): import from features/auth
-import { useAuthStore } from "@/store/auth.store";
+import { useAuthStore } from "@/features/auth/store/auth.store";
 
 type QuickLink = {
   to: string;

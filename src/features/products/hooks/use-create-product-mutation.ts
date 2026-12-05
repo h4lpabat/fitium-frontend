@@ -1,6 +1,4 @@
-// TODO(migration): import from "@/features/products/api/product.api" once the
-// products tests mock that path instead of the "@/api/product.api" shim.
-import { createProduct, getProductErrorMessage } from "@/api/product.api";
+import { createProduct, getProductErrorMessage } from "@/features/products/api/product.api";
 import type { ProductFormValues } from "@/features/products/types/product-form";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useToastMutation } from "@/shared/hooks/use-toast-mutation";

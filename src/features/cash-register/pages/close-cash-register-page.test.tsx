@@ -3,18 +3,18 @@ import { AxiosError, AxiosHeaders } from "axios";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { closeCashRegister, getByIdCashRegister } from "@/api/cash-register.api";
-import { SessionExpiredError, UNCERTAIN_WRITE_MESSAGE } from "@/api/http";
+import { closeCashRegister, getByIdCashRegister } from "@/features/cash-register/api/cash-register.api";
+import { SessionExpiredError, UNCERTAIN_WRITE_MESSAGE } from "@/shared/api/http";
 import { CloseCashRegister } from "@/features/cash-register/pages/close-cash-register-page";
 import { renderWithProviders } from "@/test/render";
 import type {
   CashRegister,
   CashRegisterDetail,
-} from "@/types/cash-register.type";
+} from "@/features/cash-register/types/cash-register.type";
 
-vi.mock("@/api/cash-register.api", async (importOriginal) => {
+vi.mock("@/features/cash-register/api/cash-register.api", async (importOriginal) => {
   const original =
-    await importOriginal<typeof import("@/api/cash-register.api")>();
+    await importOriginal<typeof import("@/features/cash-register/api/cash-register.api")>();
 
   return {
     ...original,

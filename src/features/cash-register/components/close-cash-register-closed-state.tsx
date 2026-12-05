@@ -1,10 +1,10 @@
 import { ArrowLeft, History, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { StateView } from "@/components/state-view";
-import { Button } from "@/components/ui";
-import { parseCashRegisterDate } from "@/lib/cash-register";
-import { formatDateTime } from "@/lib/format";
+import { StateView } from "@/shared/ui/molecules/state-view";
+import { Button } from "@/shared/ui";
+import { parseCashRegisterDate } from "@/features/cash-register/utils/cash-register";
+import { formatDateTime } from "@/shared/utils/format";
 
 import { CloseCashRegisterSecondaryLink } from "./close-cash-register-links";
 

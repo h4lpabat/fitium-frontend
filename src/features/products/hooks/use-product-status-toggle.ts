@@ -1,10 +1,8 @@
-// TODO(migration): import from "@/features/products/api/product.api" once the
-// products tests mock that path instead of the "@/api/product.api" shim.
 import {
   changeProductStatus,
   getProductById,
   getProductErrorMessage,
-} from "@/api/product.api";
+} from "@/features/products/api/product.api";
 import { queryKeys } from "@/shared/api/query-keys";
 import { isNotFoundError } from "@/shared/hooks/use-safe-status-toggle";
 

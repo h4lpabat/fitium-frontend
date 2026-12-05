@@ -1,10 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-// TODO(migration): import from the products feature public API
-// (`@/features/products/index.ts`) once it exists and the inventory tests mock
-// that path instead of the "@/api/product.api" shim.
-import { getProducts } from "@/api/product.api";
+import { getProducts } from "@/features/products/api/product.api";
 import { queryKeys } from "@/shared/api/query-keys";
 
 /**

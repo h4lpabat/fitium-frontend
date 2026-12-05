@@ -2,7 +2,7 @@ import {
   StatusToggleDialog,
   type StatusToggleEntity,
   type StatusToggleItem,
-} from "@/components/dialogs/status-toggle-dialog";
+} from "@/shared/ui/organisms/status-toggle-dialog";
 import { useProductStatusToggle } from "@/features/products/hooks/use-product-status-toggle";
 
 import { focusProductListHeading } from "./product-list-heading";

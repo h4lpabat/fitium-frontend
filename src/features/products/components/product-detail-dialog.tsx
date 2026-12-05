@@ -1,5 +1,5 @@
-import { DetailDialog } from "@/components/dialogs/detail-dialog";
-import { Badge } from "@/components/ui";
+import { DetailDialog } from "@/shared/ui/organisms/detail-dialog";
+import { Badge } from "@/shared/ui";
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 import {
   formatUnits,

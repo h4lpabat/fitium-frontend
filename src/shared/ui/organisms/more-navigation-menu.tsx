@@ -20,10 +20,8 @@ import {
 } from "@/shared/ui/organisms/main-nav-items";
 import { getInitials } from "@/shared/utils/initials";
 import { cn } from "@/shared/utils/utils";
-// TODO(migration): import from features/auth
-import { useLogout } from "@/hooks/use-logout";
-// TODO(migration): import from features/auth
-import { useAuthStore } from "@/store/auth.store";
+import { useLogout } from "@/features/auth/hooks/use-logout";
+import { useAuthStore } from "@/features/auth/store/auth.store";
 
 type MoreNavigationMenuProps = {
   pathname: string;

@@ -3,10 +3,10 @@ import type { FormEventHandler, Ref } from "react";
 import type { Control } from "react-hook-form";
 import { Link } from "react-router-dom";
 
-import { FormErrorAlert } from "@/components/form/form-error-alert";
-import { NumericField } from "@/components/form/numeric-field";
-import { SubmitButton } from "@/components/form/submit-button";
-import { ValuePreview } from "@/components/form/value-preview";
+import { FormErrorAlert } from "@/shared/ui/organisms/form-error-alert";
+import { NumericField } from "@/shared/ui/organisms/numeric-field";
+import { SubmitButton } from "@/shared/ui/molecules/submit-button";
+import { ValuePreview } from "@/shared/ui/atoms/value-preview";
 import {
   Button,
   Card,
@@ -15,13 +15,13 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui";
+} from "@/shared/ui";
 import {
   toValidCountedAmount,
   type CloseCashRegisterFormValues,
 } from "@/features/cash-register/types/close-cash-register-form";
-import { formatCurrency } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/shared/utils/format";
+import { cn } from "@/shared/utils/utils";
 
 import { CloseCashRegisterDifferenceStatus } from "./close-cash-register-difference-status";
 import { CloseCashRegisterSummary } from "./close-cash-register-summary";

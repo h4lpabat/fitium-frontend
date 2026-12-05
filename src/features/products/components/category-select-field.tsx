@@ -1,13 +1,13 @@
 import type { Ref } from "react";
 
-import { FormField } from "@/components/form/form-field";
+import { FormField } from "@/shared/ui/molecules/form-field";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui";
+} from "@/shared/ui";
 import type {
   CategoriesStatus,
   ProductCategoryOption,

@@ -1,8 +1,7 @@
 import { KeyRound, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
 
-// TODO(migration): import from features/auth when the auth slice is merged
-import { useLogout } from "@/hooks/use-logout";
+import { useLogout } from "@/features/auth/hooks/use-logout";
 import { Button } from "@/shared/ui/atoms/button";
 import {
   Card,
@@ -14,8 +13,7 @@ import {
 } from "@/shared/ui/atoms/card";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { EmptyState } from "@/shared/ui/molecules/state-view";
-// TODO(migration): import from features/auth when the auth slice is merged
-import { useAuthStore } from "@/store/auth.store";
+import { useAuthStore } from "@/features/auth/store/auth.store";
 
 function Account() {
   const user = useAuthStore((state) => state.user);

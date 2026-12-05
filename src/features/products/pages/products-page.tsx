@@ -1,8 +1,8 @@
 import { Package } from "lucide-react";
 import { useState } from "react";
 
-import { QueryStateView } from "@/components/query-state-view";
-import { EmptyState } from "@/components/state-view";
+import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
+import { EmptyState } from "@/shared/ui/molecules/state-view";
 import { ProductCreateDialog } from "@/features/products/components/product-create-dialog";
 import { ProductDetailDialog } from "@/features/products/components/product-detail-dialog";
 import { ProductEditDialog } from "@/features/products/components/product-edit-dialog";

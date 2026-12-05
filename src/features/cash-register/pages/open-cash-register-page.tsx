@@ -3,12 +3,12 @@ import { Clock, Unlock } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
-import { FormErrorAlert } from "@/components/form/form-error-alert";
-import { FormField } from "@/components/form/form-field";
-import { NumericField } from "@/components/form/numeric-field";
-import { SubmitButton } from "@/components/form/submit-button";
-import { ValuePreview } from "@/components/form/value-preview";
-import { PageHeader } from "@/components/page-header";
+import { FormErrorAlert } from "@/shared/ui/organisms/form-error-alert";
+import { FormField } from "@/shared/ui/molecules/form-field";
+import { NumericField } from "@/shared/ui/organisms/numeric-field";
+import { SubmitButton } from "@/shared/ui/molecules/submit-button";
+import { ValuePreview } from "@/shared/ui/atoms/value-preview";
+import { PageHeader } from "@/shared/ui/atoms/page-header";
 import {
   Button,
   Card,
@@ -18,7 +18,7 @@ import {
   CardHeader,
   CardTitle,
   Input,
-} from "@/components/ui";
+} from "@/shared/ui";
 import { useCurrentDateTime } from "@/features/cash-register/hooks/use-current-date-time";
 import { useOpenCashRegisterMutation } from "@/features/cash-register/hooks/use-open-cash-register-mutation";
 import {

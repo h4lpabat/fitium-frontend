@@ -1,5 +1,5 @@
-import { ActiveStatusBadge } from "@/components/values/active-status-badge";
-import { MoneyAmount } from "@/components/values/money-amount";
+import { ActiveStatusBadge } from "@/shared/ui/molecules/active-status-badge";
+import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
 
 function PlanPrice({
   price,

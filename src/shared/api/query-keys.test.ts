@@ -4,9 +4,9 @@ import { queryKeys } from "@/shared/api/query-keys";
 import {
   CASH_REGISTER_HISTORY_QUERY_KEY,
   OPEN_CASH_REGISTER_QUERY_KEY,
-} from "@/types/cash-register.type";
-import { INVENTORY_MOVEMENTS_QUERY_KEY } from "@/types/inventory.type";
-import { PRODUCTS_QUERY_KEY } from "@/types/product.type";
+} from "@/features/cash-register/types/cash-register.type";
+import { INVENTORY_MOVEMENTS_QUERY_KEY } from "@/features/inventory/types/inventory.type";
+import { PRODUCTS_QUERY_KEY } from "@/features/products/types/product.type";
 
 // Deben ser idénticas a las claves que usa el código actual para que migrar no
 // cambie la invalidación de caché.
