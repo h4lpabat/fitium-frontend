@@ -1,17 +1,17 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { editPlan, getMembershipPlans } from "@/api/membership-plan.api";
+import { editPlan, getMembershipPlans } from "@/features/membership-plans/api/membership-plan.api";
 import { renderWithProviders } from "@/test/render";
 import { getVisibleRange } from "@/test/table";
 
-import { MembershipPlanList } from "./membership-plan";
+import { MembershipPlanList } from "./membership-plan-list-page";
 
 const { toast } = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 
-vi.mock("@/api/membership-plan.api", () => ({
+vi.mock("@/features/membership-plans/api/membership-plan.api", () => ({
   getMembershipPlans: vi.fn(),
   editPlan: vi.fn(),
   changeStatusPlan: vi.fn(),

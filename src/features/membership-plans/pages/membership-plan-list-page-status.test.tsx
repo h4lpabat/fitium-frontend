@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/test/render";
 
-import { MembershipPlanList } from "./membership-plan";
+import { MembershipPlanList } from "./membership-plan-list-page";
 
 const { getMembershipPlans, changeStatusPlan, toast } = vi.hoisted(() => ({
   getMembershipPlans: vi.fn(),
@@ -11,7 +11,7 @@ const { getMembershipPlans, changeStatusPlan, toast } = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 
-vi.mock("@/api/membership-plan.api", () => ({
+vi.mock("@/features/membership-plans/api/membership-plan.api", () => ({
   getMembershipPlans,
   changeStatusPlan,
   editPlan: vi.fn(),

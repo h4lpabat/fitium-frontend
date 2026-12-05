@@ -1,15 +1,2 @@
-import { Layers } from "lucide-react";
-
-import { ModulePlaceholder } from "@/pages/module-placeholder";
-
-function Plans() {
-  return (
-    <ModulePlaceholder
-      title="Planes"
-      description="Define los planes y beneficios disponibles para los clientes."
-      icon={Layers}
-    />
-  );
-}
-
-export { Plans };
+// TODO(migration): remove shim after wave cleanup
+export * from "@/features/membership-plans/pages/plans-placeholder-page";
