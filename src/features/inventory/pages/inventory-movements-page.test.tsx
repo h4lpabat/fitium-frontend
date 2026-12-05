@@ -7,16 +7,16 @@ import {
   INVENTORY_MOVEMENTS_QUERY_KEY,
   type InventoryMovementFilters,
   type InventoryMovementSummary,
-} from "@/types/inventory.type";
+} from "@/features/inventory/types/inventory.type";
 
-import { InventoryMovements } from "./inventory-movements";
+import { InventoryMovements } from "./inventory-movements-page";
 
 const { getInventoryMovements, getProducts } = vi.hoisted(() => ({
   getInventoryMovements: vi.fn(),
   getProducts: vi.fn(),
 }));
 
-vi.mock("@/api/inventory.api", () => ({
+vi.mock("@/features/inventory/api/inventory.api", () => ({
   getInventoryMovements,
   getInventoryErrorMessage: (e: unknown, fallback: string) =>
     e instanceof Error && e.message ? e.message : fallback,
