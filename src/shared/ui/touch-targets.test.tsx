@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/shared/ui/atoms/button";
+import { Input } from "@/shared/ui/atoms/input";
+import { Select, SelectTrigger, SelectValue } from "@/shared/ui/molecules/select";
 
 describe("Áreas táctiles de 44 px en pantallas táctiles", () => {
   it.each(["default", "xs", "sm"] as const)(

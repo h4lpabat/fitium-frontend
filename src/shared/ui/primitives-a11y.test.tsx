@@ -1,10 +1,10 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Calendar } from "@/components/ui/calendar"
-import { Card, CardTitle } from "@/components/ui/card"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Alert, AlertDescription } from "@/shared/ui/organisms/alert"
+import { Calendar } from "@/shared/ui/molecules/calendar"
+import { Card, CardTitle } from "@/shared/ui/atoms/card"
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/atoms/popover"
 
 describe("Alert: rol según la variante", () => {
   it("destructive usa role=alert", () => {

@@ -7,14 +7,14 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/shared/ui/organisms/dropdown-menu"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/shared/ui/molecules/select"
 
 describe("indicador de foco en menús (WCAG 1.4.11)", () => {
   it("DropdownMenuItem resaltado por teclado tiene anillo visible", async () => {

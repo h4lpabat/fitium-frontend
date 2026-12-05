@@ -1,8 +1,8 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { DatePicker } from "@/components/ui/date-picker";
-import { Label } from "@/components/ui/label";
+import { DatePicker } from "@/shared/ui/organisms/date-picker";
+import { Label } from "@/shared/ui/atoms/label";
 import { formatDate } from "@/lib/format";
 import { renderWithProviders } from "@/test/render";
 

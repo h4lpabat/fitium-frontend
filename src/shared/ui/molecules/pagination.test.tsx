@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { PaginationLink } from "@/components/ui/pagination";
+import { PaginationLink } from "@/shared/ui/molecules/pagination";
 
 describe("PaginationLink", () => {
   it("la página activa usa el verde suave, no el verde sólido de la acción principal", () => {
