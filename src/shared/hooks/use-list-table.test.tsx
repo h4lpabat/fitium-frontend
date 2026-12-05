@@ -3,7 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { createListFeatures } from "@/columns/list-features";
-import { useListTable } from "@/hooks/use-list-table";
+import { useListTable } from "@/shared/hooks/use-list-table";
 
 type Person = { id: string; name: string; active: boolean };
 type PersonMeta = { onEdit: (person: Person) => void };
