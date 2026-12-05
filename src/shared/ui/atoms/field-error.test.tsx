@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { FieldError } from "@/components/form/field-error";
+import { FieldError } from "@/shared/ui/atoms/field-error";
 
 describe("FieldError", () => {
   it("no renderiza nada sin mensaje", () => {

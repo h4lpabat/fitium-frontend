@@ -5,7 +5,7 @@ import * as React from "react";
 import { useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 
-import { PasswordField } from "@/components/form/password-field";
+import { PasswordField } from "@/shared/ui/organisms/password-field";
 
 type Values = { password: string };
 

@@ -4,9 +4,9 @@ import { CircleDollarSign } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 
-import { NumericField } from "@/components/form/numeric-field";
-import { ValuePreview } from "@/components/form/value-preview";
-import { formatCurrency } from "@/lib/format";
+import { NumericField } from "@/shared/ui/organisms/numeric-field";
+import { ValuePreview } from "@/shared/ui/atoms/value-preview";
+import { formatCurrency } from "@/shared/utils/format";
 
 type Values = { amount: number | undefined; note: string };
 
