@@ -7,7 +7,7 @@ import { logout } from "@/api/auth.api";
 import { useAuthStore } from "@/store/auth.store";
 import { createTestQueryClient, renderWithProviders } from "@/test/render";
 
-import { Account } from "./account";
+import { Account } from "./account-page";
 
 vi.mock("@/api/auth.api", () => ({ logout: vi.fn() }));
 vi.mock("sonner", () => ({

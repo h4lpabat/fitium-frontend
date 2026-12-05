@@ -7,7 +7,7 @@ import { UNCERTAIN_WRITE_MESSAGE } from "@/api/http";
 import { useAuthStore } from "@/store/auth.store";
 import { renderWithProviders } from "@/test/render";
 
-import { ChangeUserPassword } from "./change-user-password";
+import { ChangeUserPassword } from "./change-user-password-page";
 
 vi.mock("@/api/auth.api", () => ({
   changePassword: vi.fn(),
