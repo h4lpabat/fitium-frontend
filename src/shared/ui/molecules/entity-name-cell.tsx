@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { IconTile } from "@/components/icon-tile";
+import { IconTile } from "@/shared/ui/atoms/icon-tile";
 import { cn } from "@/shared/utils/utils";
 
 type EntityNameCellProps = {

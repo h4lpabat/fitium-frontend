@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { DetailItem, type DetailItemProps } from "@/components/detail-item";
+import { DetailItem, type DetailItemProps } from "@/shared/ui/atoms/detail-item";
 import { Button } from "@/shared/ui/atoms/button";
 import {
   Dialog,

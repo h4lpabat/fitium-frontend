@@ -9,7 +9,7 @@ import {
   isUncertainWriteError,
   UNCERTAIN_WRITE_MESSAGE,
 } from "@/shared/api/http";
-import { FormErrorAlert } from "@/components/form/form-error-alert";
+import { FormErrorAlert } from "@/shared/ui/organisms/form-error-alert";
 import {
   AlertDialog,
   AlertDialogAction,

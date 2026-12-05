@@ -9,8 +9,8 @@ import {
   type ReactNode,
 } from "react";
 
-import { FormErrorAlert } from "@/components/form/form-error-alert";
-import { SubmitButton } from "@/components/form/submit-button";
+import { FormErrorAlert } from "@/shared/ui/organisms/form-error-alert";
+import { SubmitButton } from "@/shared/ui/molecules/submit-button";
 import {
   AlertDialog,
   AlertDialogAction,
