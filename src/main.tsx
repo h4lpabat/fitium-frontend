@@ -5,7 +5,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { onUncertainWrite } from "@/shared/api/http";
 import { SessionSync } from "@/features/auth/components/session-sync";
+import { registerAuthSessionBridge } from "@/features/auth/session-bridge";
 import { Toaster } from "@/shared/ui/atoms/sonner";
+
+registerAuthSessionBridge();
 
 const queryClient = new QueryClient();
 

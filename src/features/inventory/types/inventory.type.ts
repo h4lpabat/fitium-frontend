@@ -1,4 +1,6 @@
-export const INVENTORY_MOVEMENTS_QUERY_KEY = ["inventory-movements"] as const;
+import { queryKeys } from "@/shared/api/query-keys";
+
+export const INVENTORY_MOVEMENTS_QUERY_KEY = queryKeys.inventory.all;
 
 export type InventoryMovementType =
   | "IN"

@@ -1,4 +1,6 @@
-export const PRODUCTS_QUERY_KEY = ["products"] as const;
+import { queryKeys } from "@/shared/api/query-keys";
+
+export const PRODUCTS_QUERY_KEY = queryKeys.products.all;
 
 export type Product = {
   id: string;

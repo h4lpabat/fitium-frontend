@@ -1,8 +1,7 @@
-export const OPEN_CASH_REGISTER_QUERY_KEY = ["cash-registers", "open"] as const;
-export const CASH_REGISTER_HISTORY_QUERY_KEY = [
-  "cash-registers",
-  "history",
-] as const;
+import { queryKeys } from "@/shared/api/query-keys";
+
+export const OPEN_CASH_REGISTER_QUERY_KEY = queryKeys.cashRegisters.open();
+export const CASH_REGISTER_HISTORY_QUERY_KEY = queryKeys.cashRegisters.history();
 
 export type CashRegisterStatus = "OPEN" | "CLOSED";
 

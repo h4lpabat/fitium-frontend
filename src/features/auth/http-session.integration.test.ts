@@ -6,11 +6,14 @@ import axios, {
 } from "axios";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-type HttpModule = typeof import("./http");
+type HttpModule = typeof import("@/shared/api/http");
 type StoreModule = typeof import("@/features/auth/store/auth.store");
+type BridgeModule = typeof import("@/features/auth/session-bridge");
 
-// El adaptador se instala en axios.defaults ANTES de importar http.ts, porque
-// axios.create copia los defaults al crear los clientes (http y refresh).
+// Integration of the shared http client with the auth store through the
+// session bridge. The adapter is installed in axios.defaults BEFORE importing
+// http.ts, because axios.create copies the defaults when creating the clients
+// (http and refresh).
 const adapter = vi.fn<AxiosAdapter>();
 
 let httpModule: HttpModule;
@@ -54,8 +57,10 @@ function seedSession() {
 
 beforeAll(async () => {
   axios.defaults.adapter = adapter;
-  httpModule = await import("./http");
+  httpModule = await import("@/shared/api/http");
   storeModule = await import("@/features/auth/store/auth.store");
+  const bridgeModule: BridgeModule = await import("@/features/auth/session-bridge");
+  bridgeModule.registerAuthSessionBridge();
 });
 
 beforeEach(() => {
@@ -316,7 +321,7 @@ describe("cliente http: sesión aplicada desde otra pestaña (M-3)", () => {
       if (auth === "Bearer tab-b-access") {
         return respond(config, 200, { data: "ok" });
       }
-      // La otra pestaña rota la sesión mientras esta petición está en vuelo.
+      // The other tab rotates the session while this request is in flight.
       localStorage.setItem("fitium-auth", JSON.stringify(newer));
       return respond(config, 401, { message: "expirado" });
     });

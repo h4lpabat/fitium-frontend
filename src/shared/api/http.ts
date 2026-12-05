@@ -3,13 +3,6 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 
-import {
-  getLatestAuthSnapshot,
-  useAuthStore,
-  type AuthSession,
-  type AuthSnapshot,
-} from "@/features/auth/store/auth.store";
-
 export type ApiResponse<T> = {
   success: boolean;
   statusCode: number;
@@ -22,16 +15,16 @@ export type ApiResponse<T> = {
 
 const baseURL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
-/** Tiempo máximo de espera por petición. Evita que la UI quede colgada. */
+/** Maximum wait per request, so the UI never hangs. */
 export const HTTP_TIMEOUT_MS = 15_000;
 
 export const SESSION_EXPIRED_MESSAGE =
   "Tu sesión expiró. Inicia sesión de nuevo para continuar.";
 
 /**
- * Se rechaza con este error cuando el refresh es rechazado por el servidor y la
- * sesión local se cierra. Permite a la UI distinguir "sesión expirada" de un
- * error de la operación (p. ej. para no mostrar un toast de error).
+ * Rejected with this error when the server rejects the refresh and the local
+ * session is closed. Lets the UI tell "session expired" apart from an
+ * operation error (e.g. to skip an error toast).
  */
 export class SessionExpiredError extends Error {
   readonly cause: unknown;
@@ -61,9 +54,10 @@ function isPublicAuthEndpoint(url?: string) {
   );
 }
 
-// Login, refresh y logout solo gestionan la sesión: un fallo ahí nunca es
-// "no sabemos si se guardó". El resto de /auth/* (register, change-password,
-// change-status…) sí guarda datos y se trata como cualquier otra escritura.
+// Login, refresh and logout only manage the session: a failure there is never
+// "we do not know whether it was saved". The rest of /auth/* (register,
+// change-password, change-status...) does save data and is treated like any
+// other write.
 const SESSION_AUTH_ENDPOINTS = [
   "/auth/login",
   "/auth/refresh",
@@ -91,9 +85,9 @@ function isTimeoutError(error: AxiosError): boolean {
 }
 
 /**
- * Una escritura que falló sin respuesta (timeout o conexión caída tras
- * enviar) pudo haberse guardado en el servidor: reintentarla a ciegas puede
- * duplicar datos (p. ej. una entrada de inventario).
+ * A write that failed without a response (timeout or connection lost after
+ * sending) may have been saved on the server: retrying it blindly can
+ * duplicate data (e.g. an inventory entry).
  */
 function isUncertainAxiosWrite(error: AxiosError): boolean {
   const method = error.config?.method?.toLowerCase();
@@ -107,12 +101,12 @@ function isUncertainAxiosWrite(error: AxiosError): boolean {
   );
 }
 
-/** `true` si el error es una escritura que pudo guardarse sin que lo supiéramos. */
+/** `true` if the error is a write that may have been saved without us knowing. */
 export function isUncertainWriteError(error: unknown): boolean {
   return axios.isAxiosError(error) && isUncertainAxiosWrite(error);
 }
 
-/** Texto cuando no hay respuesta del servidor (sin red o servidor caído). */
+/** Text shown when the server does not answer (no network or server down). */
 export const OFFLINE_MESSAGE =
   "No hay conexión con el servidor. Revisa la red e inténtalo de nuevo.";
 
@@ -121,8 +115,8 @@ type UncertainWriteListener = () => void;
 const uncertainWriteListeners = new Set<UncertainWriteListener>();
 
 /**
- * Suscribe a las escrituras que expiraron sin saber si se guardaron (p. ej.
- * para refrescar la caché de consultas). Devuelve la función para cancelar.
+ * Subscribes to writes that timed out without knowing whether they were saved
+ * (e.g. to refresh the query cache). Returns the unsubscribe function.
  */
 export function onUncertainWrite(listener: UncertainWriteListener): () => void {
   uncertainWriteListeners.add(listener);
@@ -137,7 +131,7 @@ function notifyUncertainWrite() {
     try {
       listener();
     } catch (listenerError) {
-      // Un suscriptor que falla no debe ocultar el error original al llamador.
+      // A failing subscriber must not hide the original error from the caller.
       console.error(listenerError);
     }
   }
@@ -158,8 +152,8 @@ export function getApiErrorMessage(
       return UNCERTAIN_WRITE_MESSAGE;
     }
 
-    // Los errores de red y de timeout no traen una respuesta del backend.
-    // No se debe filtrar el mensaje técnico de axios ("Network Error").
+    // Network and timeout errors carry no backend response. Axios's technical
+    // message ("Network Error") must not leak to the user.
     if (isTimeoutError(error)) {
       return "El servidor tardó demasiado en responder. Revisa tu conexión e inténtalo de nuevo.";
     }
@@ -199,42 +193,105 @@ const REFRESH_LOCK_NAME = "fitium-auth-refresh";
 
 let refreshPromise: Promise<string> | null = null;
 
-function applyAuthSnapshot(snapshot: AuthSnapshot) {
-  const current = useAuthStore.getState();
+/** The tokens the http client needs from the current session. */
+export type SessionTokens = {
+  readonly accessToken: string | null;
+  readonly refreshToken: string | null;
+};
 
-  if (snapshot.sessionUpdatedAt < current.sessionUpdatedAt) {
-    return;
-  }
+/** The minimum shape of the session returned by `/auth/refresh`. */
+export type RefreshedSession = {
+  readonly accessToken: string;
+};
 
-  if (
-    current.accessToken === snapshot.accessToken &&
-    current.refreshToken === snapshot.refreshToken &&
-    current.user?.id === snapshot.user?.id &&
-    current.user?.name === snapshot.user?.name
-  ) {
-    if (snapshot.sessionUpdatedAt > current.sessionUpdatedAt) {
-      useAuthStore.setState({
-        sessionUpdatedAt: snapshot.sessionUpdatedAt,
-      });
+/**
+ * Connects the http client to whoever owns the session (the auth feature).
+ * `shared/api` never imports a feature: the owner registers itself instead.
+ */
+export type SessionBridge<
+  TSnapshot extends SessionTokens,
+  TSession extends RefreshedSession,
+> = {
+  /** Latest session, also across tabs. Read before every request and refresh. */
+  readLatestSession: () => TSnapshot;
+  /** Another tab already refreshed: adopt that exact snapshot locally. */
+  adoptLatestSession: (snapshot: TSnapshot) => void;
+  /** Persists the session returned by `/auth/refresh`. */
+  storeRefreshedSession: (session: TSession) => void;
+  /** Clears the local session without inventing a reason (keeps the current one). */
+  clearSessionKeepingReason: () => void;
+  /** Clears the local session marking it as expired. */
+  expireSession: () => void;
+};
+
+type ReadSession = {
+  tokens: SessionTokens;
+  adopt: () => void;
+};
+
+/** Type-erased bridge: closures keep each snapshot paired with its owner's types. */
+type RegisteredSessionBridge = {
+  readSession: () => ReadSession;
+  requestRefreshedAccessToken: (refreshToken: string) => Promise<string>;
+  clearSessionKeepingReason: () => void;
+  expireSession: () => void;
+};
+
+let registeredSessionBridge: RegisteredSessionBridge | null = null;
+
+const EMPTY_SESSION: ReadSession = {
+  tokens: { accessToken: null, refreshToken: null },
+  adopt: () => {},
+};
+
+/**
+ * Registers the session owner. Without a bridge the client behaves as signed
+ * out: no Authorization header and no refresh. Returns the unregister function.
+ */
+export function configureSessionBridge<
+  TSnapshot extends SessionTokens,
+  TSession extends RefreshedSession,
+>(bridge: SessionBridge<TSnapshot, TSession>): () => void {
+  const registration: RegisteredSessionBridge = {
+    readSession: () => {
+      const snapshot = bridge.readLatestSession();
+
+      return {
+        tokens: snapshot,
+        adopt: () => bridge.adoptLatestSession(snapshot),
+      };
+    },
+    requestRefreshedAccessToken: async (refreshToken) => {
+      const response = await refreshClient.post<ApiResponse<TSession>>(
+        "/auth/refresh",
+        { refreshToken },
+      );
+
+      const session = response.data.data;
+      bridge.storeRefreshedSession(session);
+
+      return session.accessToken;
+    },
+    clearSessionKeepingReason: () => bridge.clearSessionKeepingReason(),
+    expireSession: () => bridge.expireSession(),
+  };
+
+  registeredSessionBridge = registration;
+
+  return () => {
+    if (registeredSessionBridge === registration) {
+      registeredSessionBridge = null;
     }
+  };
+}
 
-    return;
-  }
-
-  useAuthStore.setState({
-    accessToken: snapshot.accessToken,
-    refreshToken: snapshot.refreshToken,
-    user: snapshot.user,
-    sessionUpdatedAt: snapshot.sessionUpdatedAt,
-    // La sesión viene de otra pestaña: el motivo de un cierre anterior ya no
-    // aplica (M-3).
-    endReason: null,
-  });
+function readLatestSession(): ReadSession {
+  return registeredSessionBridge?.readSession() ?? EMPTY_SESSION;
 }
 
 http.interceptors.request.use((config) => {
   const requestConfig = config as RetryableRequestConfig;
-  const { accessToken, refreshToken } = getLatestAuthSnapshot();
+  const { accessToken, refreshToken } = readLatestSession().tokens;
 
   if (accessToken && !isPublicAuthEndpoint(config.url)) {
     config.headers.set("Authorization", `Bearer ${accessToken}`);
@@ -257,18 +314,17 @@ function isTerminalRefreshError(error: unknown): boolean {
 }
 
 /**
- * Limpia la sesión local sin inventar un motivo: si ya estaba marcada como
- * expirada (p. ej. un 401 tardío después de un refresh rechazado), lo conserva.
+ * Clears the local session without inventing a reason: if it was already
+ * marked as expired (e.g. a late 401 after a rejected refresh), that is kept.
  */
 function clearSessionKeepingReason() {
-  const { clearSession, endReason } = useAuthStore.getState();
-  clearSession(endReason);
+  registeredSessionBridge?.clearSessionKeepingReason();
 }
 
 async function withRefreshLock<T>(callback: () => Promise<T>): Promise<T> {
-  // Web Locks serializa el refresh entre pestañas del mismo origen. Sin esto,
-  // dos pestañas pueden rotar el mismo refresh token y activar la detección
-  // de reutilización del backend, que revoca todas las sesiones.
+  // Web Locks serializes the refresh across same-origin tabs. Without it, two
+  // tabs can rotate the same refresh token and trigger the backend's reuse
+  // detection, which revokes every session.
   if (typeof navigator !== "undefined" && navigator.locks) {
     return navigator.locks.request(REFRESH_LOCK_NAME, () => callback());
   }
@@ -279,40 +335,37 @@ async function withRefreshLock<T>(callback: () => Promise<T>): Promise<T> {
 async function refreshSession(
   failedRefreshToken: string | null,
 ): Promise<string> {
-  const snapshot = getLatestAuthSnapshot();
+  const latestSession = readLatestSession();
+  const snapshot = latestSession.tokens;
 
-  // Si el refresh token ya cambió, otra pestaña refrescó mientras esta
-  // petición estaba en vuelo. Usa su access token en lugar de rotar de nuevo.
+  // If the refresh token already changed, another tab refreshed while this
+  // request was in flight. Use its access token instead of rotating again.
   if (
     failedRefreshToken &&
     snapshot.refreshToken &&
     snapshot.refreshToken !== failedRefreshToken &&
     snapshot.accessToken
   ) {
-    applyAuthSnapshot(snapshot);
+    latestSession.adopt();
     return snapshot.accessToken;
   }
 
-  if (!snapshot.refreshToken) {
+  const sessionBridge = registeredSessionBridge;
+
+  if (!snapshot.refreshToken || !sessionBridge) {
     clearSessionKeepingReason();
     throw new Error("No hay un refresh token disponible.");
   }
 
   try {
-    const response = await refreshClient.post<ApiResponse<AuthSession>>(
-      "/auth/refresh",
-      { refreshToken: snapshot.refreshToken },
+    return await sessionBridge.requestRefreshedAccessToken(
+      snapshot.refreshToken,
     );
-
-    const session = response.data.data;
-    useAuthStore.getState().setSession(session);
-
-    return session.accessToken;
   } catch (error) {
-    // 400/401/403 son errores terminales (token inválido, expirado, revocado
-    // o reutilizado). Un fallo de red o un 5xx no debe cerrar la sesión.
+    // 400/401/403 are terminal (token invalid, expired, revoked or reused).
+    // A network failure or a 5xx must not close the session.
     if (isTerminalRefreshError(error)) {
-      useAuthStore.getState().clearSession("expired");
+      sessionBridge.expireSession();
       throw new SessionExpiredError(error);
     }
 
@@ -352,7 +405,7 @@ http.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    const snapshot = getLatestAuthSnapshot();
+    const snapshot = readLatestSession().tokens;
 
     if (!snapshot.refreshToken) {
       clearSessionKeepingReason();
