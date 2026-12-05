@@ -2,13 +2,13 @@ import { render, screen, within } from "@testing-library/react";
 import { Package } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
-import { DetailItem } from "@/components/detail-item";
-import { IconTile } from "@/components/icon-tile";
-import { Badge } from "@/components/ui";
-import { formatCurrency } from "@/lib/format";
-import { ActiveStatusBadge } from "@/components/values/active-status-badge";
-import { DateTimeStack } from "@/components/values/date-time-stack";
-import { MoneyAmount } from "@/components/values/money-amount";
+import { DetailItem } from "@/shared/ui/atoms/detail-item";
+import { IconTile } from "@/shared/ui/atoms/icon-tile";
+import { Badge } from "@/shared/ui/atoms/badge";
+import { formatCurrency } from "@/shared/utils/format";
+import { ActiveStatusBadge } from "@/shared/ui/molecules/active-status-badge";
+import { DateTimeStack } from "@/shared/ui/atoms/date-time-stack";
+import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
 
 describe("MoneyAmount", () => {
   it("formatea con tabular-nums y tono neutro sin color", () => {

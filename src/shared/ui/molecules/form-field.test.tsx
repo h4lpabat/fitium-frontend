@@ -4,9 +4,9 @@ import { Tag } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 
-import { FormField } from "@/components/form/form-field";
-import { ValuePreview } from "@/components/form/value-preview";
-import { Input } from "@/components/ui/input";
+import { FormField } from "@/shared/ui/molecules/form-field";
+import { ValuePreview } from "@/shared/ui/atoms/value-preview";
+import { Input } from "@/shared/ui/atoms/input";
 
 type Values = { name: string };
 

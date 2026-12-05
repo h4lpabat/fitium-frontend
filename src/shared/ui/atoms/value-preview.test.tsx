@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { ValuePreview } from "@/components/form/value-preview";
-import { formatCurrency } from "@/lib/format";
+import { ValuePreview } from "@/shared/ui/atoms/value-preview";
+import { formatCurrency } from "@/shared/utils/format";
 
 describe("ValuePreview", () => {
   it('muestra "Se guardará: $ 45.000" con el importe destacado', () => {

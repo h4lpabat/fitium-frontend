@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { FormErrorAlert } from "@/components/form/form-error-alert";
+import { FormErrorAlert } from "@/shared/ui/organisms/form-error-alert";
 
 describe("FormErrorAlert", () => {
   it("no renderiza nada sin error ni mensaje", () => {

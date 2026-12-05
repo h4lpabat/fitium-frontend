@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Save } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
 
-import { SubmitButton } from "@/components/form/submit-button";
+import { SubmitButton } from "@/shared/ui/molecules/submit-button";
 
 function renderInForm(ui: React.ReactElement) {
   const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
