@@ -52,7 +52,7 @@ function CashRegister() {
             title="No hay caja abierta"
             description="Para comenzar a vender necesitas abrir una caja."
             actions={
-              <Button asChild variant="ember" size="lg">
+              <Button asChild size="lg">
                 <Link to="/abrir">
                   <Unlock />
                   Abrir caja

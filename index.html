@@ -10,7 +10,8 @@
         const storageKey = "fitium-theme";
         const theme = localStorage.getItem(storageKey);
         const root = document.documentElement;
-        const isDark = theme === "dark";
+        // Dark by default: only a stored "light" choice turns it off.
+        const isDark = theme !== "light";
         root.classList.toggle("dark", isDark);
       })();
     </script>

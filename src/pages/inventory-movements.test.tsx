@@ -98,6 +98,17 @@ describe("InventoryMovements - accesibilidad", () => {
     ).toBeInTheDocument();
   });
 
+  it("el filtro de tipo activo usa el verde suave, no el verde sólido de la acción principal", async () => {
+    const { user } = renderWithProviders(<InventoryMovements />);
+
+    await user.click(await screen.findByRole("button", { name: "Entradas" }));
+
+    const activeFilter = screen.getByRole("button", { name: "Entradas" });
+    expect(activeFilter).toHaveAttribute("aria-pressed", "true");
+    expect(activeFilter).toHaveClass("bg-secondary", "text-secondary-foreground");
+    expect(activeFilter).not.toHaveClass("bg-primary");
+  });
+
   it("anuncia «sin resultados» y tras «Limpiar filtros» el foco no cae en body", async () => {
     const { user } = renderWithProviders(<InventoryMovements />);
 

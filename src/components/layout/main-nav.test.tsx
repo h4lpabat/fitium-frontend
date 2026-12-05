@@ -71,13 +71,13 @@ describe("MainNav", () => {
   it.each(["/administracion", "/mi-cuenta"])("resalta Más en %s", (route) => {
     setup(route);
 
-    expect(moreButton().className).toContain("bg-primary/10");
+    expect(moreButton().className).toContain("bg-secondary");
   });
 
   it("Más no se resalta en una ruta principal", () => {
     setup("/ventas");
 
-    expect(moreButton().className).not.toContain("bg-primary/10");
+    expect(moreButton().className).not.toContain("bg-secondary");
   });
 
   it("al elegir una opción del popover se cierra", async () => {

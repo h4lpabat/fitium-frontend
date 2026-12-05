@@ -1152,7 +1152,7 @@ function Products() {
                 Movimientos
               </Link>
             </Button>
-            <Button variant="ember" onClick={() => setOpenDialog("create")}>
+            <Button onClick={() => setOpenDialog("create")}>
               <Plus />
               Nuevo producto
             </Button>

@@ -359,7 +359,7 @@ function NewMemberDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button className="bg-ember text-primary-foreground shadow-sm hover:brightness-[1.03]">
+        <Button>
           <UserPlus />
           Nuevo socio
         </Button>
@@ -381,7 +381,7 @@ function NewMemberDialog() {
             <Button variant="outline">Cancelar</Button>
           </DialogClose>
           <DialogClose asChild>
-            <Button className="bg-ember text-primary-foreground">
+            <Button>
               Guardar cambios
             </Button>
           </DialogClose>

@@ -133,7 +133,6 @@ function ChangeUserPassword() {
           actions={
             <Button
               asChild
-              className="bg-ember text-primary-foreground shadow-sm hover:brightness-[1.03]"
             >
               <Link to="/login">Iniciar sesión</Link>
             </Button>
@@ -187,7 +186,6 @@ function ChangeUserPassword() {
               <Button
                 type="button"
                 size="lg"
-                variant="ember"
                 aria-disabled={isLoggingOut ? true : undefined}
                 onClick={() => void logout()}
               >

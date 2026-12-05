@@ -29,13 +29,13 @@ describe("SubmitButton (M7)", () => {
 });
 
 describe("SubmitButton", () => {
-  it("es type=submit con la variante ember por defecto", () => {
+  it("es type=submit con la variante principal (default) por defecto", () => {
     renderInForm(<SubmitButton pending={false} label="Guardar cambios" />);
 
     const button = screen.getByRole("button", { name: "Guardar cambios" });
     expect(button).toHaveAttribute("type", "submit");
-    expect(button).toHaveAttribute("data-variant", "ember");
-    expect(button).toHaveClass("bg-ember");
+    expect(button).toHaveAttribute("data-variant", "default");
+    expect(button).toHaveClass("bg-primary");
     expect(button).not.toHaveAttribute("aria-disabled");
   });
 

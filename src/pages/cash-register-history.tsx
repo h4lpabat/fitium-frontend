@@ -67,9 +67,9 @@ function StatusFilterTabs({
             aria-pressed={isActive}
             onClick={() => onChange(option.value)}
             className={cn(
-              "inline-flex h-[calc(100%-1px)] items-center justify-center rounded-full border border-transparent px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-200 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
+              "inline-flex h-[calc(100%-1px)] items-center justify-center rounded-full pointer-coarse:min-h-11 border border-transparent px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-200 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
               isActive
-                ? "bg-primary text-primary-foreground shadow-sm"
+                ? "bg-secondary font-semibold text-secondary-foreground"
                 : "hover:text-foreground",
             )}
           >
@@ -316,7 +316,6 @@ function CashRegisterHistory() {
       ) : (
         <Button
           asChild
-          className="bg-ember text-primary-foreground shadow-sm hover:brightness-[1.03]"
         >
           <Link to="/abrir">
             <Unlock />

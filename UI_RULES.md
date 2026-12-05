@@ -7,11 +7,11 @@
 
 ## 1. Principios
 
-1. **Soft-minimalismo estilo Firefox Acorn / Project Nova.** Superficies flotantes, limpias y cálidas; sin ruido visual.
+1. **"Terminal verde" (inspirado en HTTPie).** Verde eléctrico sobre gris carbón, superficies flotantes y limpias, sin ruido visual. El rosa (`highlight`) es un detalle puntual, nunca un bloque.
 2. **Separar por tono, no por bordes.** Evita divisores, líneas y cajas innecesarias. Usa fondos sutiles (`bg-muted/30`, `bg-muted/40`) y cambios de opacidad.
 3. **Tipografía nativa del sistema.** Sin fuentes web externas. La interfaz debe sentirse parte del escritorio.
-4. **Una acción principal por pantalla.** El degradado `bg-ember` se reserva para el CTA más importante de la vista.
-5. **Modo claro y oscuro son ciudadanos de primera.** Todo componente debe verse bien en ambos.
+4. **Una acción principal por pantalla.** El verde sólido (`Button` variante `default`) se reserva para la acción más importante de la vista. No hay degradados de marca.
+5. **Oscuro por defecto, claro igual de cuidado.** La app abre en oscuro salvo que la persona haya elegido claro. Todo componente debe verse bien en ambos.
 6. **Contenido visual, no lógica de negocio.** Las vistas de ejemplo pueden abrir diálogos, seleccionar opciones y mostrar estados, pero no persisten datos ni implementan reglas de negocio.
 7. **HTML semántico.** No sacrifiques `header`, `nav`, `main`, `table`, `label` o `button` por motivos visuales.
 
@@ -28,7 +28,7 @@
 | `src/lib/utils.ts` | Utilidad `cn()` para combinar clases. |
 | `src/data/mock.ts` | Datos de ejemplo centralizados. |
 
-**Regla:** no uses colores, sombras o radios hardcodeados si existe un token. Las únicas excepciones son el degradado `--ember-gradient` y los anillos sutiles `ring-black/[0.03]` / `ring-white/[0.04]`.
+**Regla:** no uses colores, sombras o radios hardcodeados si existe un token. La única excepción son los anillos sutiles `ring-black/[0.03]` / `ring-white/[0.04]`.
 
 ---
 
@@ -66,8 +66,8 @@ Los valores exactos viven en `src/index.css`. Esta tabla define **cuándo** usar
 | `foreground` | Texto principal. |
 | `card` / `card-foreground` | Superficies de tarjetas, tablas y paneles. |
 | `popover` / `popover-foreground` | Diálogos, menús y popovers. |
-| `primary` / `primary-foreground` | Navegación activa, acciones principales estándar. |
-| `secondary` / `secondary-foreground` | Badges de plan, botones secundarios. |
+| `primary` / `primary-foreground` | Acción principal única de la vista (verde sólido) y foco. |
+| `secondary` / `secondary-foreground` | Navegación activa, filtros/páginas activas, badges de plan, acción alternativa (verde suave). |
 | `accent` / `accent-foreground` | Iconos, avatares, chips suaves. |
 | `muted` / `muted-foreground` | Fondos de separación, textos secundarios, metadatos. |
 | `border` | Bordes de controles y botones outline. |
@@ -79,17 +79,21 @@ Los valores exactos viven en `src/index.css`. Esta tabla define **cuándo** usar
 | `info` | Información neutral. |
 | `chart-1…5` | Gráficos y acentos decorativos. |
 
-### 4.1 Degradado de marca
+### 4.1 Verde de marca
 
-```css
-/* Ya definido en src/index.css */
---ember-gradient: linear-gradient(135deg, #ff9500 0%, #ff6611 52%, #ff4aa2 100%);
-```
+El color de marca es un verde eléctrico sólido (`primary`): `#4ade80` en claro, `#6ee28f` en oscuro. Ya no existe degradado de marca (`bg-ember` se eliminó).
 
-- Úsalo con la utilidad `bg-ember`.
-- Solo para el CTA principal de la vista (ej. “Nuevo socio”, “Cobrar”).
-- El color de texto del CTA es `primary-foreground` (tinta oscura), nunca blanco puro.
-- No lo uses en tarjetas, badges, iconos o fondos grandes.
+| Uso | Clases |
+| --- | --- |
+| Acción principal única de la vista | `Button` (variante `default`): `bg-primary text-primary-foreground` + borde `primary-edge` en claro |
+| Navegación activa, acción alternativa, badge de plan | `bg-secondary text-secondary-foreground` (verde suave) |
+| Chips de icono, avatar, logo | `bg-accent text-accent-foreground` |
+| Detalle puntual (máx. uno por vista: cifra que sube, marca) | `text-highlight` (rosa) |
+| Foco | `ring-ring` (verde) |
+
+- El texto sobre verde sólido es siempre `primary-foreground` (tinta verde muy oscura), nunca blanco.
+- **Nunca uses `text-primary` para texto:** en modo claro el verde no alcanza contraste sobre blanco. Para texto o enlaces verdes usa `text-accent-foreground`.
+- No uses el verde sólido en tarjetas, badges, iconos ni fondos grandes, y no pongas dos elementos verde sólido en la misma vista.
 
 ### 4.2 Estados semánticos
 
@@ -108,7 +112,8 @@ Los valores exactos viven en `src/index.css`. Esta tabla define **cuándo** usar
 ### 4.3 Modo oscuro
 
 - Se activa con la clase `dark` en `<html>` y se persiste en `localStorage` con la clave `fitium-theme`.
-- Superficies oscuras de referencia: `background` ≈ `#1c1b22`, `card` ≈ `#2b2a33`, `popover` ligeramente más claro.
+- Es el modo por defecto: `index.html` y `ThemeToggle` aplican `dark` salvo que `fitium-theme` sea `"light"`.
+- Superficies oscuras de referencia: `background` ≈ `#16181d`, `card` ≈ `#1f2229`, `popover` ≈ `#262a32`.
 - No hardcodees `#fff`, `#000` ni grises. Usa `foreground`, `muted-foreground`, `card`, etc.
 - Los anillos sutiles sí pueden usar `ring-white/[0.04]` / `ring-white/[0.06]`.
 
@@ -168,7 +173,7 @@ Para contenedores de tabla o casos donde el padding interno debe ser 0, usa un `
 - Navegación principal: Dashboard, Caja, Ventas, Membresías, Clientes, Productos e inventario y Planes.
 - Accesos de segundo nivel en el menú `Más`: Administración (Administración, Categorías, Rutinas) y Mi cuenta (Mi cuenta, Cambiar contraseña, Iniciar/Cerrar sesión).
 - Contenedor: `rounded-full bg-muted/50 p-1`.
-- Enlace activo: `bg-primary text-primary-foreground shadow-sm`.
+- Enlace activo: `bg-secondary font-semibold text-secondary-foreground` (verde suave; el verde sólido queda para la acción principal).
 - Enlace inactivo: `text-muted-foreground hover:bg-card/70 hover:text-foreground`.
 - Transición: `transition-colors duration-200`.
 - En pantallas menores a `xl`, la navegación ocupa una fila completa (`order-last w-full xl:order-none xl:w-auto`) y se desplaza horizontalmente sin romper el header.
@@ -214,25 +219,24 @@ Usa siempre `PageHeader`:
 
 | Variante | Uso |
 | --- | --- |
-| `bg-ember` (clase extra sobre `Button`) | CTA principal único de la página. |
-| `default` (`bg-primary`) | Acción principal secundaria o repetida. |
+| `default` (`bg-primary`, verde sólido) | Acción principal única de la página. Es también la variante por defecto de `SubmitButton`. |
 | `outline` | Acción secundaria: cancelar, exportar, filtros. |
-| `secondary` | Acción alternativa suave. |
+| `secondary` | Acción alternativa (verde suave). |
 | `ghost` | Acciones de icono en tablas, navegación, paginación. |
 | `destructive` | Confirmar eliminación. |
 | `link` | Enlaces dentro de texto. |
 
-- Tamaño estándar: `default` (`h-8`). Para formularios y móvil, considera `lg` (`h-9`).
+- Tamaño estándar: `default` (`h-10`, 40 px). `sm` = `h-9`, `lg` = `h-11`. En pantallas táctiles todos los tamaños suben a 44 px (`pointer-coarse:h-11` / `pointer-coarse:size-11`), ya incluido en el componente.
 - Botones de icono: `size="icon"` o `size="icon-sm"`, siempre con `aria-label`.
 - Botones de acción en tabla: `variant="ghost" size="icon-sm" className="rounded-full"`.
 - El botón de eliminar: `text-muted-foreground hover:bg-destructive/10 hover:text-destructive`.
 - Cuando una fila tenga 3 o más acciones, agrupa en `DropdownMenu` con trigger `Ellipsis` y `aria-label` descriptivo. La acción destructiva va al final, separada y con `variant="destructive"`.
-- No apiles varios `bg-ember` en la misma vista.
+- No pongas dos botones `default` (verde sólido) visibles en la misma vista.
 
 ### 7.3 Badges
 
 - Base: `h-5 rounded-4xl px-2 text-xs font-medium`.
-- Planes: `variant="secondary"` → fondo lavanda suave.
+- Planes: `variant="secondary"` → fondo verde suave.
 - Estados: usa el mapeo de la sección 4.2 con `variant="outline"` y `border-transparent`.
 - No uses badges para frases largas; máximo una o dos palabras.
 
@@ -240,7 +244,7 @@ Usa siempre `PageHeader`:
 
 - Contenedor: `rounded-full bg-muted/60 p-1`.
 - Activo: el componente usa `data-[state=active]` (Radix). **No uses `data-active`**, no funciona con la versión instalada.
-- El estado activo es `bg-primary text-primary-foreground shadow-sm`.
+- El estado activo es `bg-secondary font-semibold text-secondary-foreground` (igual para filtros tipo pastilla y para la página activa de la paginación).
 - Para tabs de línea, usa `variant="line"` y deja que el pseudo-elemento `after` marque el activo.
 
 ### 7.5 Tablas
@@ -264,7 +268,7 @@ Usa siempre `PageHeader`:
 - Animación: `duration-200`, fade + `zoom-in-95`; usa `data-[state=open]` / `data-[state=closed]`.
 - Cabecera: `DialogTitle` + `DialogDescription` siempre.
 - Footer: `bg-muted/30`, sin borde superior, `rounded-b-2xl`.
-- Botones del footer: `outline` para cancelar y `bg-ember` para guardar.
+- Botones del footer: `outline` para cancelar y `default` (verde sólido) para guardar.
 - Los triggers de icono deben tener `aria-label`.
 
 ### 7.7 AlertDialog
@@ -278,7 +282,7 @@ Usa siempre `PageHeader`:
 
 ### 7.8 Formularios
 
-- Controles: `Input`, `Textarea`, `Select` con `rounded-xl`, altura `h-9` (inputs/selects), `px-3`.
+- Controles: `Input`, `Textarea`, `Select` con `rounded-xl`, altura `h-10` (40 px, igual que los botones) y 44 px en pantallas táctiles (`pointer-coarse:h-11`), `px-3`.
 - `Textarea`: `min-h-20`, `rounded-xl`, `px-3 py-2.5`.
 - `Label`: `text-sm font-medium`, siempre con `htmlFor` y el control con `id`.
 - Agrupación: `space-y-2` por campo; `space-y-4` entre bloques.
@@ -332,7 +336,7 @@ La página de referencia es `src/pages/members.tsx`.
 ## 9. Movimiento
 
 - Transiciones de color: `transition-colors duration-200`.
-- Botones: `transition-all duration-200`; `active:translate-y-px`.
+- Botones: transición de color, borde, sombra y posición (`duration-200`); `active:translate-y-px`.
 - Diálogos/popovers: `duration-200`, fade + zoom suave.
 - No uses rebotes, giros, parallax ni animaciones largas.
 - Respeta `prefers-reduced-motion` (ya está configurado globalmente en `index.css`).
@@ -400,7 +404,7 @@ import { Button } from '@/components/ui/button'
 
 Al añadir un componente shadcn nuevo, ajústalo al sistema:
 
-- Controles: `rounded-xl`, altura `h-9`, foco con `ring-3 ring-ring/50`.
+- Controles: `rounded-xl`, altura `h-10` (44 px en táctil), foco con `ring-3 ring-ring`.
 - Superficies flotantes: `rounded-2xl`, `bg-popover`, `shadow-lg`, ring sutil.
 - Footers de diálogo: `bg-muted/30`, sin `border-t`, `rounded-b-2xl`.
 - Tablas: sin bordes de fila; header `bg-muted/40`.
@@ -429,7 +433,7 @@ Al añadir un componente shadcn nuevo, ajústalo al sistema:
 - [ ] Usa tokens de `src/index.css`; no hay colores hardcodeados.
 - [ ] La página usa `PageHeader`.
 - [ ] Las tarjetas son `rounded-2xl` con `shadow-sm` y ring sutil.
-- [ ] Solo hay un CTA `bg-ember` por vista.
+- [ ] Solo hay un botón verde sólido (`default`) por vista.
 - [ ] No hay divisores ni bordes innecesarios; la separación es por tono.
 - [ ] Los inputs tienen `Label`, `id` y `rounded-xl`.
 - [ ] Los diálogos tienen título, descripción y footer.
@@ -449,7 +453,8 @@ Al añadir un componente shadcn nuevo, ajústalo al sistema:
 - ❌ Usar `#fff`, `#000`, `gray-500` o cualquier color fuera de tokens.
 - ❌ Llenar la interfaz de `border`, `divide-y` o separadores.
 - ❌ Usar `rounded-md` o esquinas rectas en superficies nuevas.
-- ❌ Poner varios botones con `bg-ember` en la misma pantalla.
+- ❌ Poner varios botones verde sólido en la misma pantalla.
+- ❌ Usar `text-primary` para texto (no tiene contraste en modo claro).
 - ❌ Usar `text-white` sobre `primary`; usa `primary-foreground`.
 - ❌ Usar `data-active` en tabs de Radix; usa `data-[state=active]`.
 - ❌ Reemplazar `button`, `table` o `label` por `div` por comodidad visual.

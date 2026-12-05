@@ -363,7 +363,6 @@ function MembershipPlanList() {
         action={
           <Button
             ref={createButtonRef}
-            className="bg-ember text-primary-foreground shadow-sm hover:brightness-[1.03]"
             onClick={() => setIsCreateOpen(true)}
           >
             <Plus />

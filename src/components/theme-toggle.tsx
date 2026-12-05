@@ -4,12 +4,10 @@ import { Moon, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 function getInitialTheme() {
-  if (typeof window === "undefined") return false
+  if (typeof window === "undefined") return true
 
-  const stored = localStorage.getItem("fitium-theme")
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
-
-  return stored ? stored === "dark" : prefersDark
+  // Dark by default: only a stored "light" choice turns it off.
+  return localStorage.getItem("fitium-theme") !== "light"
 }
 
 function ThemeToggle() {

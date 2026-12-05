@@ -495,7 +495,7 @@ function CloseCashRegister() {
             : "El turno se cerró correctamente."
         }
         actions={
-          <Button asChild size="lg" variant="ember">
+          <Button asChild size="lg">
             <Link to="/cajas">
               <Wallet />
               Volver a caja

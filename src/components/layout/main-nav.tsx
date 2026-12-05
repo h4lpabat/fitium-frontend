@@ -164,9 +164,9 @@ function MainNav() {
                   to={item.to}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-medium whitespace-nowrap transition-colors duration-200 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
+                    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm font-medium pointer-coarse:h-11 whitespace-nowrap transition-colors duration-200 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
                     active
-                      ? "bg-primary text-primary-foreground shadow-sm"
+                      ? "bg-secondary font-semibold text-secondary-foreground"
                       : "text-muted-foreground hover:bg-card/70 hover:text-foreground",
                   )}
                 >
@@ -185,7 +185,8 @@ function MainNav() {
             variant="outline"
             className={cn(
               "shrink-0 rounded-full",
-              moreActive && "border-primary/40 bg-primary/10 text-foreground",
+              moreActive &&
+                "border-secondary-foreground/40 bg-secondary text-secondary-foreground",
             )}
             aria-label="Más: administración y cuenta"
           >

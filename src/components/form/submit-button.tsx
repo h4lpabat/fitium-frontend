@@ -34,7 +34,7 @@ function SubmitButton({
   label,
   pendingLabel = "Guardando…",
   icon: Icon,
-  variant = "ember",
+  variant = "default",
   onClick,
   className,
   ...props

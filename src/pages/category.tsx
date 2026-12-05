@@ -359,7 +359,7 @@ function CategoryList() {
         title="Categorías"
         description="Organiza y clasifica los productos de tu inventario de forma eficiente."
         action={
-          <Button variant="ember" onClick={() => setOpenDialog("create")}>
+          <Button onClick={() => setOpenDialog("create")}>
             <Plus />
             Nueva categoría
           </Button>

@@ -4,42 +4,51 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ------------------------------------------------------------------
-   Fitium · tokens
-   Soft-minimalismo cálido (Firefox Acorn / Project Nova).
-   Nada de colores sueltos en los componentes: usa estos tokens.
+   Fitium · tokens — "Terminal verde"
+   Electric green on charcoal; pink only as a rare detail.
+   Dark is the default mode. No loose colors in components:
+   use these tokens.
    ------------------------------------------------------------------ */
 
 :root {
-  --background: #f7f5f0;
-  --foreground: #211f1c;
+  --background: #f5f6f3;
+  --foreground: #17191c;
 
-  --card: #fdfcf9;
-  --card-foreground: #211f1c;
+  --card: #ffffff;
+  --card-foreground: #17191c;
 
-  --popover: #fffefb;
-  --popover-foreground: #211f1c;
+  --popover: #ffffff;
+  --popover-foreground: #17191c;
 
-  --primary: #f4a259;
-  --primary-foreground: #241a10;
+  /* Brand green: the single main action and focus. */
+  --primary: #4ade80;
+  --primary-foreground: #052e16;
+  /* Green button outline on light grounds (3:1 boundary contrast). */
+  --primary-edge: #1f9d4f;
 
-  --secondary: #eae6f4;
-  --secondary-foreground: #3d3552;
+  /* Soft green: active navigation, alternative action, plan badges. */
+  --secondary: #dcfce7;
+  --secondary-foreground: #166534;
 
-  --accent: #f0e5d4;
-  --accent-foreground: #6b4a26;
+  /* Icon chips, avatars, logo. */
+  --accent: #e7f6ec;
+  --accent-foreground: #166534;
 
-  --muted: #efece4;
-  --muted-foreground: #6e685e;
+  --muted: #eceee9;
+  --muted-foreground: #5c6166;
 
-  --border: #e5e0d6;
-  --input: #8f877a;
-  --ring: #b85f00;
+  --border: #e3e5df;
+  --input: #868b84;
+  --ring: #16a34a;
+
+  /* Rare detail (max. one per view): rising figures, markers. */
+  --highlight: #a21caf;
 
   --destructive: #c42316;
   --destructive-foreground: #fff6f5;
 
-  --success: #147a4f;
-  --success-foreground: #f2fff9;
+  --success: #126e36;
+  --success-foreground: #f0fdf4;
 
   --warning: #b26a00;
   --warning-subtle-foreground: #8a5200;
@@ -47,42 +56,43 @@
   --info: #1d4ed8;
   --info-foreground: #f4f8ff;
 
-  --chart-1: #ff8a3d;
-  --chart-2: #d9b166;
-  --chart-3: #7c9a92;
-  --chart-4: #b48ead;
-  --chart-5: #5b7cfa;
+  --chart-1: #22c55e;
+  --chart-2: #c026d3;
+  --chart-3: #3b82f6;
+  --chart-4: #ca8a04;
+  --chart-5: #0d9488;
 
-  --ember-gradient: linear-gradient(135deg, #ff9500 0%, #ff6611 52%, #ff4aa2 100%);
-
-  --radius: 0.75rem;
+  --radius: 0.5rem;
 }
 
 .dark {
-  --background: #1c1b22;
-  --foreground: #f2efe9;
+  --background: #16181d;
+  --foreground: #e8eaed;
 
-  --card: #2b2a33;
-  --card-foreground: #f2efe9;
+  --card: #1f2229;
+  --card-foreground: #e8eaed;
 
-  --popover: #32313b;
-  --popover-foreground: #f5f2ec;
+  --popover: #262a32;
+  --popover-foreground: #eceef1;
 
-  --primary: #ffb066;
-  --primary-foreground: #241a10;
+  --primary: #6ee28f;
+  --primary-foreground: #0b1a10;
+  --primary-edge: transparent;
 
-  --secondary: #3b3752;
-  --secondary-foreground: #e9e3f7;
+  --secondary: #1d3a28;
+  --secondary-foreground: #8ff0aa;
 
-  --accent: #3d3730;
-  --accent-foreground: #f1dfc6;
+  --accent: #213328;
+  --accent-foreground: #8ff0aa;
 
-  --muted: #33313a;
-  --muted-foreground: #a8a49d;
+  --muted: #2a2e36;
+  --muted-foreground: #9ea3ad;
 
-  --border: #45424d;
-  --input: #807b8a;
-  --ring: #ffb066;
+  --border: #2c3038;
+  --input: #767c88;
+  --ring: #6ee28f;
+
+  --highlight: #f472f6;
 
   --destructive: #ff8a80;
   --destructive-foreground: #2a0d0b;
@@ -96,13 +106,11 @@
   --info: #7bb0ff;
   --info-foreground: #0a1a33;
 
-  --chart-1: #ffa35e;
-  --chart-2: #eccb86;
-  --chart-3: #9dbcb4;
-  --chart-4: #cfa8c8;
-  --chart-5: #8aa6ff;
-
-  --ember-gradient: linear-gradient(135deg, #ff9500 0%, #ff6611 52%, #ff4aa2 100%);
+  --chart-1: #6ee28f;
+  --chart-2: #f472f6;
+  --chart-3: #7bb0ff;
+  --chart-4: #f5b84d;
+  --chart-5: #5eead4;
 }
 
 @theme inline {
@@ -121,12 +129,15 @@
 
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-edge: var(--primary-edge);
 
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
 
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+
+  --color-highlight: var(--highlight);
 
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
@@ -169,6 +180,7 @@
 
   html {
     color-scheme: light;
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 45%, transparent) transparent;
     scroll-padding-top: 9rem;
     @apply font-sans antialiased;
   }
@@ -181,6 +193,7 @@
     @apply min-h-svh bg-background text-foreground;
     font-synthesis-weight: none;
     text-rendering: optimizeLegibility;
+    caret-color: var(--ring);
   }
 
   table,
@@ -205,11 +218,6 @@
       scroll-behavior: auto !important;
     }
   }
-}
-
-/* CTA principal único de la vista. Texto siempre `primary-foreground`. */
-@utility bg-ember {
-  background-image: var(--ember-gradient);
 }
 
 /* Objetivo táctil mínimo de 44 px. */

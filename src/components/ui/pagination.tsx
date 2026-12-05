@@ -50,12 +50,12 @@ function PaginationLink({
   return (
     <Button
       type="button"
-      variant={isActive ? "default" : "ghost"}
+      variant={isActive ? "secondary" : "ghost"}
       size={size}
       aria-current={isActive ? "page" : undefined}
       data-slot="pagination-link"
       data-active={isActive}
-      className={cn("rounded-full", isActive && "shadow-sm", className)}
+      className={cn("rounded-full", className)}
       {...props}
     />
   )

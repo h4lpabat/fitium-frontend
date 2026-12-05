@@ -34,7 +34,6 @@ function Account() {
           actions={
             <Button
               asChild
-              className="bg-ember text-primary-foreground shadow-sm hover:brightness-[1.03]"
             >
               <Link to="/login">Iniciar sesión</Link>
             </Button>

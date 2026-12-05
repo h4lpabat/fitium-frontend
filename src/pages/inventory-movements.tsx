@@ -177,9 +177,9 @@ function InventoryMovementFilters({
                   aria-pressed={isActive}
                   onClick={() => onTypeFilterChange(option.value)}
                   className={cn(
-                    "inline-flex h-8 items-center justify-center rounded-full px-3 text-sm font-medium whitespace-nowrap transition-colors duration-200 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
+                    "inline-flex h-8 items-center justify-center rounded-full px-3 text-sm pointer-coarse:h-11 font-medium whitespace-nowrap transition-colors duration-200 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
                     isActive
-                      ? "bg-primary text-primary-foreground shadow-sm"
+                      ? "bg-secondary font-semibold text-secondary-foreground"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >

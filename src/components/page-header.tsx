@@ -1,14 +1,14 @@
-import * as React from "react"
+import * as React from "react";
 
-import { useDocumentTitle } from "@/lib/use-document-title"
-import { cn } from "@/lib/utils"
+import { useDocumentTitle } from "@/lib/use-document-title";
+import { cn } from "@/lib/utils";
 
 type PageHeaderProps = {
-  title: string
-  description?: string
-  action?: React.ReactNode
-  className?: string
-}
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+  className?: string;
+};
 
 function PageHeader({
   title,
@@ -16,13 +16,13 @@ function PageHeader({
   action,
   className,
 }: PageHeaderProps) {
-  useDocumentTitle(title)
+  useDocumentTitle(title);
 
   return (
     <header
       className={cn(
         "flex flex-wrap items-start justify-between gap-5",
-        className
+        className,
       )}
     >
       <div className="min-w-0 space-y-2">
@@ -40,7 +40,7 @@ function PageHeader({
         <div className="flex flex-wrap items-center gap-2">{action}</div>
       ) : null}
     </header>
-  )
+  );
 }
 
-export { PageHeader, type PageHeaderProps }
+export { PageHeader, type PageHeaderProps };

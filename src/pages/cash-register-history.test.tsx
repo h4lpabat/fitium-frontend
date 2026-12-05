@@ -183,6 +183,17 @@ describe("CashRegisterHistory", () => {
     expect(dataRows()).toHaveLength(10);
   });
 
+  it("la pestaña activa usa el verde suave, no el verde sólido de la acción principal", async () => {
+    mockData();
+    const { user } = await renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Abiertas" }));
+
+    const activeTab = screen.getByRole("button", { name: "Abiertas" });
+    expect(activeTab).toHaveClass("bg-secondary", "text-secondary-foreground");
+    expect(activeTab).not.toHaveClass("bg-primary");
+  });
+
   it("sin cajas abiertas, la pestaña Abiertas muestra su vacío", async () => {
     mockData(
       buildRegisters().filter((r) => r.id !== "c25"),
