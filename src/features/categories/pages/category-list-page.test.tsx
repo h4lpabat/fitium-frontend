@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/test/render";
 
-import { CategoryList } from "./category";
+import { CategoryList } from "./category-list-page";
 
 const {
   getCategories,
@@ -21,7 +21,7 @@ const {
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 
-vi.mock("@/api/category.api", () => ({
+vi.mock("@/features/categories/api/category.api", () => ({
   getCategories,
   getCategoryById,
   changeStatusCategory,

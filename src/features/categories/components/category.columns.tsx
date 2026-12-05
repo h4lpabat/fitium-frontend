@@ -1,0 +1,64 @@
+import type { ColumnDef } from "@tanstack/react-table";
+import { Tag } from "lucide-react";
+
+import { createListFeatures } from "@/columns/list-features";
+import { EditStatusRowActions } from "@/components/data-table/edit-status-row-actions";
+import { EntityNameCell } from "@/components/data-table/entity-name-cell";
+import type {
+  Category,
+  CategoryTableMeta,
+} from "@/features/categories/types/category";
+
+import { CategoryStatusBadge } from "./category-values";
+
+export type { CategoryTableMeta };
+
+export const categoryFeatures = createListFeatures<CategoryTableMeta>();
+
+const categoryCollator = new Intl.Collator("es", { sensitivity: "base" });
+
+/**
+ * Texto en el que busca la tabla (por inicio de palabra): el nombre y el
+ * estado, así «inac» encuentra las inactivas y «activa» no las incluye.
+ */
+export function getCategorySearchText(category: Category) {
+  return `${category.name} ${category.status ? "activa" : "inactiva"}`;
+}
+
+export const categoryColumns: Array<
+  ColumnDef<typeof categoryFeatures, Category>
+> = [
+  {
+    id: "name",
+    accessorKey: "name",
+    header: "Nombre",
+    sortFn: (first, second) =>
+      categoryCollator.compare(first.original.name, second.original.name),
+    cell: ({ row }) => <EntityNameCell icon={Tag} name={row.original.name} />,
+  },
+  {
+    id: "status",
+    header: "Estado",
+    enableSorting: false,
+    cell: ({ row }) => <CategoryStatusBadge status={row.original.status} />,
+  },
+  {
+    id: "actions",
+    header: "Acciones",
+    enableSorting: false,
+    cell: ({ row, table }) => (
+      <EditStatusRowActions
+        name={row.original.name}
+        active={row.original.status}
+        onEdit={(trigger) => table.options.meta?.onEdit(row.original, trigger)}
+        onToggleStatus={(trigger) =>
+          table.options.meta?.onToggleStatus(row.original, trigger)
+        }
+      />
+    ),
+    meta: {
+      className: "text-right",
+      headerClassName: "text-right",
+    },
+  },
+];
