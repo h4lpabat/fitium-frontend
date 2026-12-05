@@ -3,17 +3,17 @@ import { AxiosError, AxiosHeaders } from "axios";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { openCashRegister } from "@/api/cash-register.api";
+import { openCashRegister } from "@/features/cash-register/api/cash-register.api";
 import { SessionExpiredError, UNCERTAIN_WRITE_MESSAGE } from "@/api/http";
 import { formatCurrency } from "@/lib/format";
-import type { CashRegister } from "@/types/cash-register.type";
+import type { CashRegister } from "@/features/cash-register/types/cash-register.type";
 
-import { OpenCashRegister } from "@/pages/cash-register-open";
+import { OpenCashRegister } from "@/features/cash-register/pages/open-cash-register-page";
 import { renderWithProviders } from "@/test/render";
 
-vi.mock("@/api/cash-register.api", async (importOriginal) => {
+vi.mock("@/features/cash-register/api/cash-register.api", async (importOriginal) => {
   const original =
-    await importOriginal<typeof import("@/api/cash-register.api")>();
+    await importOriginal<typeof import("@/features/cash-register/api/cash-register.api")>();
 
   return { ...original, openCashRegister: vi.fn() };
 });
