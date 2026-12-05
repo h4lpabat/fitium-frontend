@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { changePassword, logout } from "@/features/auth/api/auth.api";
 import { UNCERTAIN_WRITE_MESSAGE } from "@/shared/api/http";
-import { useAuthStore } from "@/features/auth/store/auth.store";
+import { useAuthStore } from "@/features/auth";
 import { renderWithProviders } from "@/test/render";
 
 import { ChangeUserPassword } from "./change-user-password-page";

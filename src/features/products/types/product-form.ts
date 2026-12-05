@@ -1,6 +1,6 @@
 import z from "zod";
 
-import type { Category } from "@/features/categories/api/category.api";
+import type { Category } from "@/features/categories";
 
 import { formatCurrency } from "@/shared/utils/format";
 
