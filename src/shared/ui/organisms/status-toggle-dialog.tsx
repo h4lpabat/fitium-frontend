@@ -1,14 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
 import { Ban, CheckCircle2, Loader2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 
-import {
-  getApiErrorMessage,
-  isSessionExpiredError,
-  isUncertainWriteError,
-  UNCERTAIN_WRITE_MESSAGE,
-} from "@/shared/api/http";
 import { FormErrorAlert } from "@/shared/ui/organisms/form-error-alert";
 import {
   AlertDialog,
@@ -21,100 +13,54 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/shared/ui/organisms/alert-dialog";
-import { useSafeStatusToggle } from "@/shared/hooks/use-safe-status-toggle";
+import {
+  useStatusToggleConfirmation,
+  type StatusToggleItem,
+  type StatusToggleTextByAction,
+} from "@/shared/hooks/use-status-toggle-confirmation";
+import type { StatusToggleEntity } from "@/shared/utils/status-toggle-copy";
 
 import {
   useDialogRestoreFocus,
   type DialogFocusProps,
 } from "@/shared/hooks/use-dialog-restore-focus";
 
-/** Datos mínimos del elemento; la página mapea su campo (`status`/`isActive`). */
-export type StatusToggleItem = {
-  id: string;
-  name: string;
-  active: boolean;
-};
-
-export type StatusToggleEntity = {
-  /** Sustantivo en minúscula y singular: "categoría", "plan", "producto". */
-  noun: string;
-  gender: "feminine" | "masculine";
-};
-
-type ByAction = { deactivate: string; activate: string };
+export type { StatusToggleEntity, StatusToggleItem };
 
 export type StatusToggleDialogProps = DialogFocusProps & {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /**
-   * Elemento a cambiar. Si la página lo deja en `null` al cerrar, el diálogo
-   * conserva el último para que el texto no quede vacío durante la salida.
+   * Item to change. If the page sets it to `null` on close, the dialog keeps
+   * the last one so the text does not go blank during the exit animation.
    */
   item: StatusToggleItem | null;
   entity: StatusToggleEntity;
-  /** Descripción bajo el título del diálogo. */
-  descriptions: ByAction;
-  /** Descripción del toast de éxito. */
-  successDescriptions: ByAction;
-  /** Lista que se refresca tras cualquier desenlace. */
+  /** Description under the dialog title. */
+  descriptions: StatusToggleTextByAction;
+  /** Description of the success toast. */
+  successDescriptions: StatusToggleTextByAction;
+  /** List refreshed after any outcome. */
   queryKey: QueryKey;
-  /** Estado real en el servidor; `null` si ya no existe. */
+  /** Real status on the server; `null` if it no longer exists. */
   getCurrentStatus: (id: string) => Promise<boolean | null>;
-  /** Endpoint que invierte el estado. */
+  /** Endpoint that flips the status. */
   toggleStatus: (id: string) => Promise<unknown>;
-  /** Traduce el error (p. ej. `getCategoryErrorMessage`). */
+  /** Translates the error (e.g. `getCategoryErrorMessage`). */
   getErrorMessage?: (error: unknown, fallback: string) => string;
   errorFallback?: string;
 };
 
 const DEFAULT_ERROR_FALLBACK =
   "No se pudo cambiar el estado. Inténtalo de nuevo.";
-const NO_CHANGE_DESCRIPTION =
-  "No se hizo ningún cambio y la lista se actualizó.";
-
-function capitalize(text: string) {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-function getStatusToggleCopy(
-  { noun, gender }: StatusToggleEntity,
-  isDeactivating: boolean,
-) {
-  const f = gender === "feminine";
-  const article = f ? "la" : "el";
-  const demonstrative = f ? "Esta" : "Este";
-  const verb = isDeactivating ? "desactivar" : "activar";
-  const participle = isDeactivating
-    ? f
-      ? "desactivada"
-      : "desactivado"
-    : f
-      ? "activada"
-      : "activado";
-  const targetState = isDeactivating
-    ? f
-      ? "desactivada"
-      : "desactivado"
-    : f
-      ? "activa"
-      : "activo";
-
-  return {
-    title: `${capitalize(verb)} ${noun}`,
-    actionLabel: capitalize(verb),
-    questionStart: `¿Seguro que deseas ${verb} ${article} ${noun}`,
-    toggled: `${capitalize(noun)} ${participle}`,
-    alreadyInTarget: `${demonstrative} ${noun} ya estaba ${targetState}`,
-    notFound: `${demonstrative} ${noun} ya no existe`,
-  };
-}
 
 /**
- * Confirmación de activar/desactivar. Antes de enviar vuelve a leer el estado
- * real (`useSafeStatusToggle`), así "Desactivar" nunca termina activando.
+ * Activate/deactivate confirmation. Before sending it re-reads the real
+ * status (`useStatusToggleConfirmation`), so "Desactivar" never ends up
+ * activating.
  *
- * Política de mensajes: éxito y "sin cambios" con toast (el diálogo se
- * cierra); el error se muestra solo dentro del diálogo, que sigue abierto.
+ * Message policy: success and "no change" use a toast (the dialog closes);
+ * the error is shown only inside the dialog, which stays open.
  */
 function StatusToggleDialog({
   open,
@@ -132,83 +78,25 @@ function StatusToggleDialog({
   fallbackFocus,
   onCloseAutoFocus,
 }: StatusToggleDialogProps) {
-  const [shown, setShown] = useState(item);
-  if (item && item !== shown) {
-    setShown(item);
-  }
-
   const handleCloseAutoFocus = useDialogRestoreFocus(open, {
     returnFocusTo,
     fallbackFocus,
     onCloseAutoFocus,
   });
 
-  const isDeactivating = shown?.active === true;
-  const copy = getStatusToggleCopy(entity, isDeactivating);
-
-  // Copy y acción fijados al confirmar: si la lista se refresca a mitad, el
-  // toast sigue describiendo lo que el usuario pidió.
-  const requestRef = useRef<{ deactivating: boolean } | null>(null);
-
-  function finish() {
-    requestRef.current = null;
-    onOpenChange(false);
-  }
-
-  const mutation = useSafeStatusToggle({
-    queryKey,
-    getCurrentStatus,
-    toggleStatus,
-    onToggled: () => {
-      const deactivating = requestRef.current?.deactivating ?? isDeactivating;
-      toast.success(getStatusToggleCopy(entity, deactivating).toggled, {
-        description: deactivating
-          ? successDescriptions.deactivate
-          : successDescriptions.activate,
-      });
-      finish();
-    },
-    onAlreadyInTarget: () => {
-      const deactivating = requestRef.current?.deactivating ?? isDeactivating;
-      toast.info(getStatusToggleCopy(entity, deactivating).alreadyInTarget, {
-        description: NO_CHANGE_DESCRIPTION,
-      });
-      finish();
-    },
-    onNotFound: () => {
-      toast.warning(copy.notFound, { description: NO_CHANGE_DESCRIPTION });
-      finish();
-    },
-    onError: () => {
-      requestRef.current = null;
-    },
-  });
-
-  const pending = mutation.isPending;
-  const { reset } = mutation;
-
-  const wasOpenRef = useRef(open);
-  useEffect(() => {
-    if (wasOpenRef.current && !open) {
-      reset();
-    }
-    wasOpenRef.current = open;
-  }, [open, reset]);
-
-  function confirm() {
-    if (!shown || pending || requestRef.current) {
-      return;
-    }
-    requestRef.current = { deactivating: shown.active };
-    mutation.mutate({ id: shown.id, seenStatus: shown.active });
-  }
-
-  // Sesión expirada: la app ya lleva al login, no se muestra error aquí.
-  const errorMessage = !mutation.isError || isSessionExpiredError(mutation.error)
-    ? undefined
-    : isUncertainWriteError(mutation.error)
-      ? UNCERTAIN_WRITE_MESSAGE
-      : (getErrorMessage ?? getApiErrorMessage)(mutation.error, errorFallback);
+  const { shownItem, isDeactivating, copy, pending, errorMessage, confirm } =
+    useStatusToggleConfirmation({
+      open,
+      onOpenChange,
+      item,
+      entity,
+      successDescriptions,
+      queryKey,
+      getCurrentStatus,
+      toggleStatus,
+      getErrorMessage,
+      errorFallback,
+    });
 
   return (
     <AlertDialog
@@ -247,7 +135,7 @@ function StatusToggleDialog({
 
         <p className="text-sm text-balance">
           {copy.questionStart}{" "}
-          <span className="font-semibold">{shown?.name}</span>?
+          <span className="font-semibold">{shownItem?.name}</span>?
         </p>
 
         <FormErrorAlert
@@ -269,7 +157,7 @@ function StatusToggleDialog({
           </AlertDialogCancel>
           <AlertDialogAction
             variant={isDeactivating ? "destructive" : "default"}
-            disabled={!shown}
+            disabled={!shownItem}
             aria-disabled={pending ? true : undefined}
             aria-busy={pending ? true : undefined}
             className={pending ? "opacity-50" : undefined}
