@@ -1,0 +1,151 @@
+import { Ellipsis, LogIn, LogOut } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+
+import { Avatar, AvatarFallback } from "@/shared/ui/atoms/avatar";
+import { Button } from "@/shared/ui/atoms/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/shared/ui/atoms/popover";
+import {
+  NavLinkItem,
+  navLinkItemClassName,
+} from "@/shared/ui/molecules/nav-link-item";
+import {
+  accountNavigation,
+  adminNavigation,
+  matchesPath,
+} from "@/shared/ui/organisms/main-nav-items";
+import { getInitials } from "@/shared/utils/initials";
+import { cn } from "@/shared/utils/utils";
+// TODO(migration): import from features/auth
+import { useLogout } from "@/hooks/use-logout";
+// TODO(migration): import from features/auth
+import { useAuthStore } from "@/store/auth.store";
+
+type MoreNavigationMenuProps = {
+  pathname: string;
+};
+
+function MoreNavigationMenu({ pathname }: MoreNavigationMenuProps) {
+  const user = useAuthStore((state) => state.user);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { logout, isLoggingOut } = useLogout({
+    onBeforeNavigate: () => setIsMenuOpen(false),
+  });
+
+  const isAdminActive = adminNavigation.some((navigationItem) =>
+    matchesPath(pathname, navigationItem),
+  );
+  const isAccountActive =
+    accountNavigation.some((navigationItem) =>
+      matchesPath(pathname, navigationItem),
+    ) || pathname === "/login";
+  const isMoreActive = isAdminActive || isAccountActive;
+  const isLoginActive = pathname === "/login";
+  const handleNavigate = () => setIsMenuOpen(false);
+
+  return (
+    <Popover open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          className={cn(
+            "shrink-0 rounded-full",
+            isMoreActive &&
+              "border-secondary-foreground/40 bg-secondary text-secondary-foreground",
+          )}
+          aria-label="Más: administración y cuenta"
+        >
+          <Ellipsis />
+          <span className="hidden sm:inline">Más</span>
+        </Button>
+      </PopoverTrigger>
+
+      <PopoverContent
+        align="end"
+        aria-label="Más opciones"
+        sideOffset={8}
+        className="max-h-[calc(100vh-6rem)] w-72 overflow-y-auto p-2"
+      >
+        <div className="rounded-xl bg-muted/30 p-1.5">
+          <p className="px-2 py-1 text-xs font-medium text-muted-foreground">
+            Administración
+          </p>
+          {adminNavigation.map((navigationItem) => (
+            <NavLinkItem
+              key={navigationItem.to}
+              to={navigationItem.to}
+              label={navigationItem.label}
+              icon={navigationItem.icon}
+              isActive={matchesPath(pathname, navigationItem)}
+              onNavigate={handleNavigate}
+            />
+          ))}
+        </div>
+
+        <div className="mt-2 rounded-xl bg-muted/30 p-1.5">
+          <p className="px-2 py-1 text-xs font-medium text-muted-foreground">
+            Mi cuenta
+          </p>
+
+          {user ? (
+            <>
+              <div className="mb-1 flex items-center gap-2 rounded-xl bg-card/70 px-2 py-2">
+                <Avatar size="sm">
+                  <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{user.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Sesión activa
+                  </p>
+                </div>
+              </div>
+
+              {accountNavigation.map((navigationItem) => (
+                <NavLinkItem
+                  key={navigationItem.to}
+                  to={navigationItem.to}
+                  label={navigationItem.label}
+                  icon={navigationItem.icon}
+                  isActive={matchesPath(pathname, navigationItem)}
+                  onNavigate={handleNavigate}
+                />
+              ))}
+
+              <button
+                type="button"
+                disabled={isLoggingOut}
+                onClick={() => void logout()}
+                className={navLinkItemClassName(false)}
+              >
+                <LogOut className="size-4" aria-hidden="true" />
+                Cerrar sesión
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="px-2 py-1.5 text-xs leading-relaxed text-muted-foreground">
+                Inicia sesión para acceder a tu cuenta.
+              </p>
+              <Link
+                to="/login"
+                aria-current={isLoginActive ? "page" : undefined}
+                onClick={handleNavigate}
+                className={navLinkItemClassName(isLoginActive)}
+              >
+                <LogIn className="size-4" aria-hidden="true" />
+                Iniciar sesión
+              </Link>
+            </>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export { MoreNavigationMenu, type MoreNavigationMenuProps };
