@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatUnits } from "@/lib/product";
+import { formatUnits } from "@/features/products/utils/product";
 
 describe("formatUnits", () => {
   it.each([

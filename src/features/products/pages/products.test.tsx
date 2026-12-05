@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/test/render";
 
-import { Products } from "./products";
+import { Products } from "./products-page";
 
 const {
   getProducts,
