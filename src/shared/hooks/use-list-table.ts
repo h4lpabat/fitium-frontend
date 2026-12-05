@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-table";
 import { useCallback, useMemo, useState } from "react";
 
-import type { EmptyTableMeta, ListFeatures } from "@/columns/list-features";
+import type { EmptyTableMeta, ListFeatures } from "@/shared/utils/table/list-features";
 import { createGlobalFilterFn } from "@/shared/utils/table/search-filter";
 
 export const DEFAULT_LIST_PAGE_SIZE = 10;

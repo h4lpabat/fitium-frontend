@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { TableSearchInput } from "@/components/data-table/table-search-input";
+import { TableSearchInput } from "@/shared/ui/molecules/table-search-input";
 
 describe("TableSearchInput", () => {
   it("tiene nombre accesible y placeholder propios (UI_RULES 11)", () => {

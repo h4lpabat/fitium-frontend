@@ -2,7 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { createListFeatures } from "@/columns/list-features";
+import { createListFeatures } from "@/shared/utils/table/list-features";
 import { useListTable } from "@/shared/hooks/use-list-table";
 
 type Person = { id: string; name: string; active: boolean };

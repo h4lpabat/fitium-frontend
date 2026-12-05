@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
-import { ListDataTable } from "@/components/data-table/list-data-table";
-import { useListTable } from "@/hooks/use-list-table";
+import { ListDataTable } from "@/shared/ui/organisms/list-data-table";
+import { useListTable } from "@/shared/hooks/use-list-table";
 
 import {
   getPersonSearchText,
@@ -12,7 +12,7 @@ import {
   personColumns,
   personFeatures,
   type Person,
-} from "./test-fixtures";
+} from "@/shared/ui/molecules/test-fixtures";
 
 type HarnessProps = {
   data?: Person[];

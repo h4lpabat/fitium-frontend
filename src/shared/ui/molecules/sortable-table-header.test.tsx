@@ -2,9 +2,9 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { SortableTableHeader } from "@/components/data-table/sortable-table-header";
-import { Table } from "@/components/ui";
-import { useListTable } from "@/hooks/use-list-table";
+import { SortableTableHeader } from "@/shared/ui/molecules/sortable-table-header";
+import { Table } from "@/shared/ui/atoms/table";
+import { useListTable } from "@/shared/hooks/use-list-table";
 
 import { people, personColumns, personFeatures } from "./test-fixtures";
 
