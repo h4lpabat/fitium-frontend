@@ -3,9 +3,9 @@ import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/test/render";
-import { PRODUCTS_QUERY_KEY } from "@/types/product.type";
+import { PRODUCTS_QUERY_KEY } from "@/features/products/types/product.type";
 
-import { Products } from "./products";
+import { Products } from "./products-page";
 
 const {
   getProducts,

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { ProductStockBadge } from "@/components/product-values";
+import { ProductStockBadge } from "@/features/products/components/product-values";
 
 describe("ProductStockBadge", () => {
   it("indica en texto que el stock es bajo", () => {
