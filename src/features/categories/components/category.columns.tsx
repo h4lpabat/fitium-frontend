@@ -1,18 +1,17 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Tag } from "lucide-react";
 
-import type { Category } from "@/features/categories/api/category.api";
-import { CategoryStatusBadge } from "./category-values";
+import { createListFeatures } from "@/columns/list-features";
 import { EditStatusRowActions } from "@/components/data-table/edit-status-row-actions";
 import { EntityNameCell } from "@/components/data-table/entity-name-cell";
+import type {
+  Category,
+  CategoryTableMeta,
+} from "@/features/categories/types/category";
 
-import { createListFeatures } from "@/columns/list-features";
+import { CategoryStatusBadge } from "./category-values";
 
-/** Acciones de fila; reciben el botón pulsado para devolverle el foco. */
-export type CategoryTableMeta = {
-  onEdit: (category: Category, trigger: HTMLElement) => void;
-  onToggleStatus: (category: Category, trigger: HTMLElement) => void;
-};
+export type { CategoryTableMeta };
 
 export const categoryFeatures = createListFeatures<CategoryTableMeta>();
 

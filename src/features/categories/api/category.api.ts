@@ -1,10 +1,7 @@
 import { getApiErrorMessage, http, type ApiResponse } from "@/api/http";
+import type { Category } from "@/features/categories/types/category";
 
-export type Category = {
-  id: string;
-  name: string;
-  status: boolean;
-};
+export type { Category };
 
 export async function getCategories(): Promise<Category[]> {
   const response = await http.get<ApiResponse<Category[]>>("/categories");
