@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/ui/atoms/button";
 
 describe("Button", () => {
   it("la variante por defecto es la acción principal sólida de marca, sin degradado", () => {

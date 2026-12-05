@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/molecules/tabs";
 
 describe("Tabs", () => {
   it("la pestaña activa usa el verde suave, no el verde sólido de la acción principal", () => {
