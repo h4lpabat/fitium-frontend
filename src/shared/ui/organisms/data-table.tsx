@@ -19,7 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui/atoms/table"
-import { TablePagination } from "@/components/table-pagination"
+import { TablePagination } from "@/shared/ui/organisms/table-pagination"
 import { cn } from "@/shared/utils/utils"
 
 type SortDirection = "asc" | "desc"

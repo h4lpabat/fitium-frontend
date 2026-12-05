@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { TableStatus } from "@/components/table-status";
-import { formatResultCount } from "@/lib/table/format-result-count";
+import { TableStatus } from "@/shared/ui/atoms/table-status";
+import { formatResultCount } from "@/shared/utils/table/format-result-count";
 
 describe("TableStatus", () => {
   it("anuncia «N resultados» en una región de estado siempre montada", () => {

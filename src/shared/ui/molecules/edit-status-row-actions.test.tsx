@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { EditStatusRowActions } from "@/components/data-table/edit-status-row-actions";
+import { EditStatusRowActions } from "@/shared/ui/molecules/edit-status-row-actions";
 
 describe("EditStatusRowActions", () => {
   it("botones de solo icono con nombre descriptivo (UI_RULES 11)", () => {

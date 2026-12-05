@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { TablePagination } from "@/components/table-pagination";
+import { TablePagination } from "@/shared/ui/organisms/table-pagination";
 
 const baseProps = {
   currentPage: 1,

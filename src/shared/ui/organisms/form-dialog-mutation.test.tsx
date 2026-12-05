@@ -3,8 +3,8 @@ import { AxiosError, AxiosHeaders } from "axios";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SessionExpiredError } from "@/api/http";
-import { useToastMutation } from "@/hooks/use-toast-mutation";
+import { SessionExpiredError } from "@/shared/api/http";
+import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
 import { renderWithProviders } from "@/test/render";
 
 import { FormDialog } from "./form-dialog";

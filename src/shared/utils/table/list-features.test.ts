@@ -5,7 +5,7 @@ import {
   createListFeatures,
   type ListColumnMeta,
   type ListFeatures,
-} from "@/columns/list-features";
+} from "@/shared/utils/table/list-features";
 
 type Item = { id: string; name: string };
 type ItemTableMeta = {

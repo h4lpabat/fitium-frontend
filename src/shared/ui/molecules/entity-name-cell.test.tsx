@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { Tag } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
-import { EntityNameCell } from "@/components/data-table/entity-name-cell";
+import { EntityNameCell } from "@/shared/ui/molecules/entity-name-cell";
 
 describe("EntityNameCell", () => {
   it("muestra el nombre destacado con una baldosa de icono decorativa", () => {
