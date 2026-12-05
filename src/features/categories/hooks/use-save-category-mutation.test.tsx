@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Category } from "@/features/categories/types/category";
-import { createTestQueryClient } from "@/test/render";
+import { createTestQueryClient } from "@/shared/test/render";
 
 import { useSaveCategoryMutation } from "./use-save-category-mutation";
 

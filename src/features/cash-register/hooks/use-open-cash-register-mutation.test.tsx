@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CashRegister } from "@/features/cash-register/types/cash-register.type";
-import { createTestQueryClient } from "@/test/render";
+import { createTestQueryClient } from "@/shared/test/render";
 
 import { useOpenCashRegisterMutation } from "./use-open-cash-register-mutation";
 

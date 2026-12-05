@@ -2,7 +2,7 @@ import { onlineManager } from "@tanstack/react-query";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/shared/test/render";
 import {
   INVENTORY_MOVEMENTS_QUERY_KEY,
   type InventoryMovementFilters,

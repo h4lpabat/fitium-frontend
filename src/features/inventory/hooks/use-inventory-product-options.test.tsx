@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { queryKeys } from "@/shared/api/query-keys";
-import { createTestQueryClient } from "@/test/render";
+import { createTestQueryClient } from "@/shared/test/render";
 
 import { useInventoryProductOptions } from "./use-inventory-product-options";
 

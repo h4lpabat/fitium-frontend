@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuthStore } from "@/features/auth";
-import { createTestQueryClient } from "@/test/render";
+import { createTestQueryClient } from "@/shared/test/render";
 
 import { useChangeUserPasswordMutation } from "./use-change-user-password-mutation";
 

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { logout } from "@/features/auth/api/auth.api";
 import { useAuthStore } from "@/features/auth";
-import { createTestQueryClient, renderWithProviders } from "@/test/render";
+import { createTestQueryClient, renderWithProviders } from "@/shared/test/render";
 
 import { Account } from "./account-page";
 

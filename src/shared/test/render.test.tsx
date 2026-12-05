@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import { useParams } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/shared/test/render";
 
 function ShowId() {
   const { id } = useParams();

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getOpenCashRegister } from "@/features/cash-register/api/cash-register.api";
 import { CashRegister } from "@/features/cash-register/pages/cash-register-status-page";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/shared/test/render";
 
 vi.mock("@/features/cash-register/api/cash-register.api", async (importOriginal) => {
   const original =

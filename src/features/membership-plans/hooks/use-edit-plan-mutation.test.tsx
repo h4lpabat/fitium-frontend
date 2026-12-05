@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { editPlan } from "@/features/membership-plans/api/membership-plan.api";
-import { createTestQueryClient } from "@/test/render";
+import { createTestQueryClient } from "@/shared/test/render";
 
 import type { MembershipPlan } from "../types/membership-plan";
 import { useEditPlanMutation } from "./use-edit-plan-mutation";

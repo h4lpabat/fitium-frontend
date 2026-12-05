@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseCashRegisterDate } from "@/features/cash-register/utils/cash-register";
 import { parseApiDate } from "@/shared/utils/date";
-import { parseInventoryMovementDate } from "@/features/inventory/utils/inventory";
 
 describe("parseApiDate", () => {
   it.each([undefined, null, "", "no-es-fecha", "2026-13-45"])(
@@ -47,19 +45,4 @@ describe("parseApiDate: fechas sin hora o sin zona (M11)", () => {
       expect(parseApiDate(value)).toBeNull();
     },
   );
-});
-
-describe("las funciones existentes se comportan igual que parseApiDate", () => {
-  const samples = [
-    undefined,
-    null,
-    "",
-    "x",
-    "2026-11-21T15:30:00.000Z",
-    "2026-11-21",
-  ];
-  it.each(samples)("%j", (value) => {
-    expect(parseCashRegisterDate(value)).toEqual(parseApiDate(value));
-    expect(parseInventoryMovementDate(value)).toEqual(parseApiDate(value));
-  });
 });

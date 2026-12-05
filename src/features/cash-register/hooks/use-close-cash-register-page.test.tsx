@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createTestQueryClient } from "@/test/render";
+import { createTestQueryClient } from "@/shared/test/render";
 import type { CashRegisterDetail } from "@/features/cash-register/types/cash-register.type";
 
 import { useCloseCashRegisterPage } from "./use-close-cash-register-page";

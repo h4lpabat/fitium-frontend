@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
-import { createTestQueryClient } from "@/test/render";
+import { createTestQueryClient } from "@/shared/test/render";
 
 import { useUpdateProductMutation } from "./use-update-product-mutation";
 

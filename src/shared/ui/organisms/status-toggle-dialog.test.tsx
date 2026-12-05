@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionExpiredError, UNCERTAIN_WRITE_MESSAGE } from "@/shared/api/http";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/shared/test/render";
 
 import {
   StatusToggleDialog,

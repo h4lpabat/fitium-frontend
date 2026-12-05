@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { closeCashRegister, getByIdCashRegister } from "@/features/cash-register/api/cash-register.api";
 import { SessionExpiredError, UNCERTAIN_WRITE_MESSAGE } from "@/shared/api/http";
 import { CloseCashRegister } from "@/features/cash-register/pages/close-cash-register-page";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/shared/test/render";
 import type {
   CashRegister,
   CashRegisterDetail,

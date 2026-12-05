@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionExpiredError } from "@/shared/api/http";
 import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/shared/test/render";
 
 import { FormDialog } from "./form-dialog";
 

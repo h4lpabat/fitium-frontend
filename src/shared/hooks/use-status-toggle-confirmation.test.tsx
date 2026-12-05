@@ -11,7 +11,7 @@ import {
   type StatusToggleItem,
   type UseStatusToggleConfirmationOptions,
 } from "@/shared/hooks/use-status-toggle-confirmation";
-import { createTestQueryClient } from "@/test/render";
+import { createTestQueryClient } from "@/shared/test/render";
 
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), {
