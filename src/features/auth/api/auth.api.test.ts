@@ -1,8 +1,8 @@
 import { AxiosError } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { http } from "@/api/http";
-import { useAuthStore } from "@/store/auth.store";
+import { http } from "@/shared/api/http";
+import { useAuthStore } from "@/features/auth/store/auth.store";
 
 import { logout } from "./auth.api";
 

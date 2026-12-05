@@ -3,8 +3,9 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Route, Routes } from "react-router-dom";
 
+// TODO(migration): mock the feature path together with use-logout.ts.
 import { logout } from "@/api/auth.api";
-import { SessionExpiredError } from "@/api/http";
+import { SessionExpiredError } from "@/shared/api/http";
 import { createTestQueryClient, renderWithProviders } from "@/test/render";
 
 import { useLogout, type UseLogoutOptions } from "./use-logout";
