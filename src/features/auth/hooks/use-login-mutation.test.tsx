@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createTestQueryClient } from "@/test/render";
+import { createTestQueryClient } from "@/shared/test/render";
 
 import { useLoginMutation } from "./use-login-mutation";
 

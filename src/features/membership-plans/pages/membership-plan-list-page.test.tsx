@@ -2,8 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { editPlan, getMembershipPlans } from "@/features/membership-plans/api/membership-plan.api";
-import { renderWithProviders } from "@/test/render";
-import { getVisibleRange } from "@/test/table";
+import { renderWithProviders } from "@/shared/test/render";
+import { getVisibleRange } from "@/shared/test/table";
 
 import { MembershipPlanList } from "./membership-plan-list-page";
 

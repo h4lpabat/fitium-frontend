@@ -9,7 +9,7 @@ import { formatCurrency } from "@/shared/utils/format";
 import type { CashRegister } from "@/features/cash-register/types/cash-register.type";
 
 import { OpenCashRegister } from "@/features/cash-register/pages/open-cash-register-page";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/shared/test/render";
 
 vi.mock("@/features/cash-register/api/cash-register.api", async (importOriginal) => {
   const original =

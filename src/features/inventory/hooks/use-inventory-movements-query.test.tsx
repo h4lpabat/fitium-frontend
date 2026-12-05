@@ -8,7 +8,7 @@ import type {
   InventoryMovementSummary,
 } from "@/features/inventory/types/inventory.type";
 import { queryKeys } from "@/shared/api/query-keys";
-import { createTestQueryClient } from "@/test/render";
+import { createTestQueryClient } from "@/shared/test/render";
 
 import { useInventoryMovementsQuery } from "./use-inventory-movements-query";
 

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { InventoryMovementMode } from "@/features/products/types/inventory-movement-form";
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
-import { createTestQueryClient } from "@/test/render";
+import { createTestQueryClient } from "@/shared/test/render";
 
 import { useInventoryMovementMutation } from "./use-inventory-movement-mutation";
 

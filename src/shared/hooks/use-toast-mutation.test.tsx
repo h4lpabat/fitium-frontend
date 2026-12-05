@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionExpiredError, UNCERTAIN_WRITE_MESSAGE } from "@/shared/api/http";
-import { createTestQueryClient } from "@/test/render";
+import { createTestQueryClient } from "@/shared/test/render";
 
 import { useToastMutation, type UseToastMutationOptions } from "./use-toast-mutation";
 

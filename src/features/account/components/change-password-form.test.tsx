@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuthStore } from "@/features/auth/store/auth.store";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/shared/test/render";
 
 import { ChangePasswordForm } from "./change-password-form";
 

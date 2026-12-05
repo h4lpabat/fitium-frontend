@@ -7,7 +7,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/shared/test/render";
 
 import { OFFLINE_MESSAGE } from "@/shared/api/http";
 

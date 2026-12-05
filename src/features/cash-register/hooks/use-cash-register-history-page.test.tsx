@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CashRegisterHistoryItem } from "@/features/cash-register/types/cash-register.type";
-import { createTestQueryClient } from "@/test/render";
+import { createTestQueryClient } from "@/shared/test/render";
 
 import { useCashRegisterHistoryPage } from "./use-cash-register-history-page";
 

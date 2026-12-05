@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CashRegisterHistoryItem } from "@/features/cash-register/types/cash-register.type";
 import { queryKeys } from "@/shared/api/query-keys";
-import { createTestQueryClient } from "@/test/render";
+import { createTestQueryClient } from "@/shared/test/render";
 
 import { useCashRegisterHistoryQuery } from "./use-cash-register-history-query";
 

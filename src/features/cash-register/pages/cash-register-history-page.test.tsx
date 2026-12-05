@@ -6,7 +6,7 @@ import {
   getOpenCashRegister,
 } from "@/features/cash-register/api/cash-register.api";
 import { CashRegisterHistory } from "@/features/cash-register/pages/cash-register-history-page";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/shared/test/render";
 import type { CashRegisterHistoryItem } from "@/features/cash-register/types/cash-register.type";
 
 vi.mock("@/features/cash-register/api/cash-register.api", async (importOriginal) => {

@@ -5,7 +5,7 @@ import { Route, Routes } from "react-router-dom";
 
 import { logout } from "@/features/auth/api/auth.api";
 import { SessionExpiredError } from "@/shared/api/http";
-import { createTestQueryClient, renderWithProviders } from "@/test/render";
+import { createTestQueryClient, renderWithProviders } from "@/shared/test/render";
 
 import { useLogout, type UseLogoutOptions } from "./use-logout";
 

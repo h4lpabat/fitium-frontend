@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { useState, type FormEvent, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/shared/test/render";
 
 import { FormDialog, type FormDialogProps } from "./form-dialog";
 

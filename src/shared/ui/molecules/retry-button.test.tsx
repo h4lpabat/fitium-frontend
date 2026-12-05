@@ -3,7 +3,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { RetryButton } from "@/shared/ui/molecules/retry-button";
-import { renderWithProviders } from "@/test/render";
+import { renderWithProviders } from "@/shared/test/render";
 
 type Status = "error" | "loading" | "ok";
 
