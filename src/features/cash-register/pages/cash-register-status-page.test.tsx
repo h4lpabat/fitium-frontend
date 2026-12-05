@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getOpenCashRegister } from "@/api/cash-register.api";
-import { CashRegister } from "@/pages/cash-register";
+import { CashRegister } from "@/features/cash-register/pages/cash-register-status-page";
 import { renderWithProviders } from "@/test/render";
 
 vi.mock("@/api/cash-register.api", async (importOriginal) => {

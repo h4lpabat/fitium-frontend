@@ -6,9 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openCashRegister } from "@/api/cash-register.api";
 import { SessionExpiredError, UNCERTAIN_WRITE_MESSAGE } from "@/api/http";
 import { formatCurrency } from "@/lib/format";
-import type { CashRegister } from "@/types/cash-register.type";
+import type { CashRegister } from "@/features/cash-register/types/cash-register.type";
 
-import { OpenCashRegister } from "@/pages/cash-register-open";
+import { OpenCashRegister } from "@/features/cash-register/pages/open-cash-register-page";
 import { renderWithProviders } from "@/test/render";
 
 vi.mock("@/api/cash-register.api", async (importOriginal) => {
