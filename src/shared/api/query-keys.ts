@@ -12,6 +12,10 @@ export const queryKeys = {
   categories: {
     all: ["categories"] as const,
   },
+  customers: {
+    all: ["customers"] as const,
+    detail: (id: string) => ["customers", "detail", id] as const,
+  },
   plans: {
     all: ["plans"] as const,
   },
