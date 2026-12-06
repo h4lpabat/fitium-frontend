@@ -10,7 +10,8 @@ import { CashRegisterHistory } from "@/features/cash-register/pages/cash-registe
 import { OpenCashRegister } from "@/features/cash-register/pages/open-cash-register-page";
 import { CategoryList } from "@/features/categories/pages/category-list-page";
 import { ChangeUserPassword } from "@/features/account/pages/change-user-password-page";
-import { Clients } from "@/features/placeholders/pages/clients";
+import { CustomerList } from "@/features/customers/pages/customer-list-page";
+import { CustomerDetail } from "@/features/customers/pages/customer-detail-page";
 import { Dashboard } from "@/features/dashboard/pages/dashboard-page";
 import { InventoryMovements } from "@/features/inventory/pages/inventory-movements-page";
 import { Login } from "@/features/auth/pages/login-page";
@@ -44,7 +45,8 @@ const router = createHashRouter([
       { path: "cerrar/:id", element: <CloseCashRegister /> },
       { path: "ventas", element: <Sales /> },
       { path: "membresias", element: <Memberships /> },
-      { path: "clientes", element: <Clients /> },
+      { path: "clientes", element: <CustomerList /> },
+      { path: "clientes/:id", element: <CustomerDetail /> },
       { path: "productos", element: <Products /> },
       { path: "productos/movimientos", element: <InventoryMovements /> },
       { path: "planes", element: <MembershipPlanList /> },
