@@ -38,14 +38,17 @@ export function useCustomerListPage() {
     [],
   );
 
+  const isStatusChangeDisabled = customerQuery.isFetching;
+
   const tableMeta = useMemo<CustomerTableMeta>(
     () => ({
       onEdit: (customer, trigger) =>
         openDialogForRow("edit", customer, trigger),
       onToggleStatus: (customer, trigger) =>
         openDialogForRow("status", customer, trigger),
+      isStatusChangeDisabled,
     }),
-    [openDialogForRow],
+    [openDialogForRow, isStatusChangeDisabled],
   );
 
   const statusItem = useMemo<StatusToggleItem | null>(

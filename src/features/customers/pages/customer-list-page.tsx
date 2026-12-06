@@ -50,6 +50,12 @@ function CustomerList() {
             icon={Users}
             title="Todavía no hay clientes"
             description="Registra tu primer cliente para empezar a organizar tus ventas y membresías."
+            actions={
+              <Button variant="outline" onClick={openCreateDialog}>
+                <Plus aria-hidden="true" />
+                Nuevo cliente
+              </Button>
+            }
           />
         }
       >

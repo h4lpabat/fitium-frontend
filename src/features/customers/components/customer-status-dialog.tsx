@@ -13,13 +13,12 @@ const CUSTOMER_ENTITY: StatusToggleEntity = {
 };
 
 const STATUS_DESCRIPTIONS = {
-  deactivate:
-    "Dejará de estar disponible en la lista de clientes. Su historial se conserva.",
+  deactivate: "Quedará marcado como inactivo. Su historial se conserva.",
   activate: "Volverá a estar disponible en la lista de clientes.",
 };
 
 const STATUS_SUCCESS_DESCRIPTIONS = {
-  deactivate: "El cliente dejó de estar disponible en la lista de clientes.",
+  deactivate: "El cliente quedó marcado como inactivo.",
   activate: "El cliente volvió a estar disponible en la lista de clientes.",
 };
 

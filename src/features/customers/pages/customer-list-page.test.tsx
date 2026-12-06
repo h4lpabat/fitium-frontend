@@ -1,4 +1,5 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/shared/test/render";
@@ -163,13 +164,42 @@ describe("CustomerList - lista", () => {
     expect(await screen.findByText("Cargando clientes")).toBeInTheDocument();
   });
 
-  it("muestra el vacío cuando no hay clientes", async () => {
+  it("muestra el vacío cuando no hay clientes, con una acción para crear el primero", async () => {
     getCustomers.mockResolvedValue([]);
-    renderWithProviders(<CustomerList />);
+    const { user } = renderWithProviders(<CustomerList />);
 
     expect(
       await screen.findByText("Todavía no hay clientes"),
     ).toBeInTheDocument();
+    const createButtons = screen.getAllByRole("button", {
+      name: "Nuevo cliente",
+    });
+    expect(createButtons).toHaveLength(2);
+
+    await user.click(createButtons[1]);
+
+    expect(
+      await screen.findByRole("dialog", { name: "Nuevo cliente" }),
+    ).toBeInTheDocument();
+  });
+
+  it("bloquea el cambio de estado mientras la lista se recarga", async () => {
+    const { queryClient } = renderWithProviders(<CustomerList />);
+    const button = await screen.findByRole("button", {
+      name: "Desactivar Lucía Fernández",
+    });
+    expect(button).not.toHaveAttribute("aria-disabled");
+
+    getCustomers.mockReturnValue(new Promise(() => {}));
+    await act(async () => {
+      void queryClient.invalidateQueries();
+    });
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Desactivar Lucía Fernández" }),
+      ).toHaveAttribute("aria-disabled", "true"),
+    );
   });
 });
 
@@ -400,11 +430,86 @@ describe("CustomerList - activar", () => {
     await user.click(within(dialog).getByRole("button", { name: /^activar$/i }));
 
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    expect(changeStatusCustomer).toHaveBeenCalledWith("cus-2");
+    expect(changeStatusCustomer).toHaveBeenCalledWith("cus-2", true);
     expect(toast.success).toHaveBeenCalledWith("Cliente activado", {
       description: "El cliente volvió a estar disponible en la lista de clientes.",
     });
     await waitFor(() => expect(button).toHaveFocus());
+  });
+});
+
+describe("CustomerList - desactivar", () => {
+  async function confirmDeactivation(user: User) {
+    await user.click(
+      await screen.findByRole("button", { name: "Desactivar Lucía Fernández" }),
+    );
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Desactivar cliente",
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: /^desactivar$/i }),
+    );
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  }
+
+  beforeEach(() => {
+    getCustomers.mockResolvedValue(catalog);
+  });
+
+  it("explica que el cliente sigue en la lista como inactivo", async () => {
+    const { user } = renderWithProviders(<CustomerList />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Desactivar Lucía Fernández" }),
+    );
+
+    expect(
+      await screen.findByRole("alertdialog", { name: "Desactivar cliente" }),
+    ).toHaveTextContent(
+      "Quedará marcado como inactivo. Su historial se conserva.",
+    );
+  });
+
+  it("envía el estado deseado (inactivo) tras confirmar", async () => {
+    getCustomerById.mockResolvedValue(lucia);
+    changeStatusCustomer.mockResolvedValue({ ...lucia, status: false });
+    const { user } = renderWithProviders(<CustomerList />);
+
+    await confirmDeactivation(user);
+
+    expect(changeStatusCustomer).toHaveBeenCalledWith("cus-1", false);
+    expect(toast.success).toHaveBeenCalledWith("Cliente desactivado", {
+      description: "El cliente quedó marcado como inactivo.",
+    });
+  });
+
+  it("no envía nada si en el servidor ya estaba inactivo", async () => {
+    getCustomerById.mockResolvedValue({ ...lucia, status: false });
+    const { user } = renderWithProviders(<CustomerList />);
+
+    await confirmDeactivation(user);
+
+    expect(changeStatusCustomer).not.toHaveBeenCalled();
+    expect(toast.info).toHaveBeenCalled();
+  });
+
+  it("si el cliente ya no existe, avisa y no envía nada", async () => {
+    const config = { headers: new AxiosHeaders() };
+    getCustomerById.mockRejectedValue(
+      new AxiosError("Not found", "ERR_BAD_REQUEST", config, null, {
+        status: 404,
+        statusText: "",
+        headers: {},
+        config,
+        data: {},
+      }),
+    );
+    const { user } = renderWithProviders(<CustomerList />);
+
+    await confirmDeactivation(user);
+
+    expect(changeStatusCustomer).not.toHaveBeenCalled();
+    expect(toast.warning).toHaveBeenCalled();
   });
 });
 

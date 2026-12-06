@@ -1,5 +1,4 @@
-import { Mail, Pencil, Phone, Plus } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Mail, Pencil, Phone } from "lucide-react";
 
 import { Avatar, AvatarFallback, Button } from "@/shared/ui";
 import type { Customer } from "@/features/customers/types/customer";
@@ -58,15 +57,6 @@ function CustomerProfileCard({ customer, onEdit }: CustomerProfileCardProps) {
             >
               <Pencil aria-hidden="true" />
               Editar datos
-            </Button>
-            <Button asChild>
-              <Link
-                to={`/ventas/nueva?cliente=${customer.id}`}
-                aria-label={`Nueva venta para ${name}`}
-              >
-                <Plus aria-hidden="true" />
-                Nueva venta
-              </Link>
             </Button>
           </div>
         </div>

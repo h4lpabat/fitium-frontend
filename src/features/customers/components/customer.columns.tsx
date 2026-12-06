@@ -119,6 +119,7 @@ export const customerColumns: Array<
         onToggleStatus={(trigger) =>
           table.options.meta?.onToggleStatus(row.original, trigger)
         }
+        statusChangeDisabled={table.options.meta?.isStatusChangeDisabled}
       />
     ),
     meta: {

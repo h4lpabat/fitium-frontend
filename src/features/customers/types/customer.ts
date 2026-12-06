@@ -7,8 +7,10 @@ export type Customer = {
   status: boolean;
 };
 
-/** Acciones de fila; reciben el botón pulsado para devolverle el foco. */
+/** Row actions; they receive the pressed button to return focus to it. */
 export type CustomerTableMeta = {
   onEdit: (customer: Customer, trigger: HTMLElement) => void;
   onToggleStatus: (customer: Customer, trigger: HTMLElement) => void;
+  /** Blocks status changes while the list refreshes (row status may be stale). */
+  isStatusChangeDisabled: boolean;
 };

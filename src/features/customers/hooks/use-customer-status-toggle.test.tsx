@@ -74,20 +74,61 @@ describe("useCustomerStatusToggle", () => {
     );
   });
 
-  it("toggles through the change-status endpoint", async () => {
-    changeStatusCustomer.mockResolvedValue({
+  it("sends the opposite of the status just read as the target state", async () => {
+    getCustomerById.mockResolvedValue({
       id: "cus-1",
       firstName: "Lucía",
       lastName: "Fernández",
       email: null,
       phone: null,
-      status: false,
+      status: true,
     });
+    changeStatusCustomer.mockResolvedValue({});
     const { result } = renderHook(() => useCustomerStatusToggle());
 
+    await result.current.getCurrentStatus("cus-1");
     await result.current.toggleStatus("cus-1");
 
-    expect(changeStatusCustomer).toHaveBeenCalledWith("cus-1");
+    expect(changeStatusCustomer).toHaveBeenCalledWith("cus-1", false);
+  });
+
+  it("asks to activate an inactive customer", async () => {
+    getCustomerById.mockResolvedValue({
+      id: "cus-2",
+      firstName: "Carlos",
+      lastName: "Ramírez",
+      email: null,
+      phone: null,
+      status: false,
+    });
+    changeStatusCustomer.mockResolvedValue({});
+    const { result } = renderHook(() => useCustomerStatusToggle());
+
+    await result.current.getCurrentStatus("cus-2");
+    await result.current.toggleStatus("cus-2");
+
+    expect(changeStatusCustomer).toHaveBeenCalledWith("cus-2", true);
+  });
+
+  it("never sends a change without a fresh read of the current status", async () => {
+    getCustomerById.mockResolvedValue({
+      id: "cus-1",
+      firstName: "Lucía",
+      lastName: "Fernández",
+      email: null,
+      phone: null,
+      status: true,
+    });
+    changeStatusCustomer.mockResolvedValue({});
+    const { result } = renderHook(() => useCustomerStatusToggle());
+
+    await expect(result.current.toggleStatus("cus-3")).rejects.toThrow();
+
+    await result.current.getCurrentStatus("cus-1");
+    await result.current.toggleStatus("cus-1");
+    // The read is used once: a second send needs a new read.
+    await expect(result.current.toggleStatus("cus-1")).rejects.toThrow();
+    expect(changeStatusCustomer).toHaveBeenCalledTimes(1);
   });
 
   it("translates errors with the customers translator", () => {

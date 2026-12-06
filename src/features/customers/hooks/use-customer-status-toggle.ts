@@ -6,10 +6,19 @@ import {
 } from "@/features/customers/api/customer.api";
 import { isNotFoundError } from "@/shared/hooks/use-safe-status-toggle";
 
-/** Estado real en el servidor antes de cambiarlo; `null` si ya no existe. */
+/**
+ * Status read right before sending, per customer. The shared safe toggle only
+ * sends when that read matches what the user saw, so the target state is its
+ * opposite. Each read is used once.
+ */
+const statusReadBeforeChange = new Map<string, boolean>();
+
+/** Real status on the server before changing it; `null` if it no longer exists. */
 async function getCustomerCurrentStatus(id: string): Promise<boolean | null> {
+  statusReadBeforeChange.delete(id);
   try {
     const customer = await getCustomerById(id);
+    statusReadBeforeChange.set(id, customer.status);
     return customer.status;
   } catch (error) {
     if (isNotFoundError(error)) {
@@ -19,14 +28,28 @@ async function getCustomerCurrentStatus(id: string): Promise<boolean | null> {
   }
 }
 
+/** Sends the explicit target state (idempotent), never a blind flip. */
+async function setCustomerOppositeStatus(id: string) {
+  const currentStatus = statusReadBeforeChange.get(id);
+  statusReadBeforeChange.delete(id);
+
+  if (currentStatus === undefined) {
+    throw new Error(
+      "No se pudo confirmar el estado actual del cliente. Inténtalo de nuevo.",
+    );
+  }
+
+  return changeStatusCustomer(id, !currentStatus);
+}
+
 const CUSTOMER_STATUS_TOGGLE_OPTIONS = {
   queryKey: queryKeys.customers.all,
   getCurrentStatus: getCustomerCurrentStatus,
-  toggleStatus: changeStatusCustomer,
+  toggleStatus: setCustomerOppositeStatus,
   getErrorMessage: getCustomerErrorMessage,
 };
 
-/** Conexión con el servidor que necesita `StatusToggleDialog` para clientes. */
+/** Server connection that `StatusToggleDialog` needs for customers. */
 export function useCustomerStatusToggle() {
   return CUSTOMER_STATUS_TOGGLE_OPTIONS;
 }

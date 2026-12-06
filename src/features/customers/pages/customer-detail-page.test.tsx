@@ -114,13 +114,41 @@ describe("CustomerDetail - historial", () => {
       }),
     ).toHaveLength(2);
 
-    expect(screen.getByRole("link", { name: /Nueva venta/ })).toHaveAttribute(
-      "href",
-      "/ventas/nueva?cliente=cus-1",
-    );
+    // The sales screen does not exist yet: no link to a dead route.
+    expect(
+      screen.queryByRole("link", { name: /Nueva venta/ }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /Volver a clientes/ }),
     ).toHaveAttribute("href", "/clientes");
+  });
+
+  it("titula la página con el nombre del cliente, antes de las secciones", async () => {
+    renderDetail();
+
+    const pageHeading = await screen.findByRole("heading", {
+      level: 1,
+      name: "Historial de Lucía Fernández",
+    });
+    expect(document.title).toContain("Historial de Lucía Fernández");
+
+    const headings = screen.getAllByRole("heading");
+    expect(headings[0]).toBe(pageHeading);
+    expect(
+      headings.slice(1).every((heading) => heading.tagName === "H2"),
+    ).toBe(true);
+  });
+
+  it("usa un título genérico mientras carga", async () => {
+    getCustomerHistory.mockReturnValue(new Promise(() => {}));
+    renderDetail();
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Historial del cliente",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("abre el detalle de una venta y devuelve el foco al cerrar", async () => {
