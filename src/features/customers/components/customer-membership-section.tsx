@@ -13,7 +13,7 @@ import { EmptyState } from "@/shared/ui/molecules/state-view";
 import type { CustomerMembership } from "@/features/customers/types/customer-history";
 
 import {
-  CustomerHistoryDate,
+  CustomerMembershipDate,
   CustomerMembershipStatusBadge,
 } from "./customer-history-values";
 
@@ -51,7 +51,7 @@ function CustomerMembershipSection({
             <TableRow>
               <TableHead>Plan</TableHead>
               <TableHead>Inicio</TableHead>
-              <TableHead>Vence</TableHead>
+              <TableHead>Válida hasta</TableHead>
               <TableHead>Estado</TableHead>
             </TableRow>
           </TableHeader>
@@ -61,10 +61,10 @@ function CustomerMembershipSection({
                 {membership.planName}
               </TableCell>
               <TableCell>
-                <CustomerHistoryDate value={membership.startDate} />
+                <CustomerMembershipDate value={membership.startDate} />
               </TableCell>
               <TableCell>
-                <CustomerHistoryDate value={membership.endDate} />
+                <CustomerMembershipDate value={membership.endDate} isExclusiveEnd />
               </TableCell>
               <TableCell>
                 <CustomerMembershipStatusBadge status={membership.status} />

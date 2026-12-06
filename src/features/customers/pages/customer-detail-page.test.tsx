@@ -123,6 +123,35 @@ describe("CustomerDetail - historial", () => {
     ).toHaveAttribute("href", "/clientes");
   });
 
+  it("shows membership calendar days as sent by the server, with the last day of access", async () => {
+    // The backend sends calendar days at 00:00Z and endDate is exclusive
+    // (the first day without access).
+    getCustomerHistory.mockResolvedValue({
+      ...history,
+      currentMembership: {
+        ...history.currentMembership,
+        startDate: "2026-11-06T00:00:00.000Z",
+        endDate: "2026-12-07T00:00:00.000Z",
+      },
+    });
+    renderDetail();
+
+    const membershipTable = await screen.findByRole("table", {
+      name: "Membresía vigente del cliente",
+    });
+    expect(
+      within(membershipTable).getByRole("columnheader", {
+        name: "Válida hasta",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(membershipTable).getByText("06 de noviembre de 2026"),
+    ).toBeInTheDocument();
+    expect(
+      within(membershipTable).getByText("06 de diciembre de 2026"),
+    ).toBeInTheDocument();
+  });
+
   it("titula la página con el nombre del cliente, antes de las secciones", async () => {
     renderDetail();
 
