@@ -11,7 +11,10 @@ const MEMBERSHIPS_PAGE_SIZE = 100;
 
 export type MembershipListFilters = {
   customerId?: string;
+  /** Not combinable with `activeOn` when CANCELLED (the backend answers 400). */
   status?: MembershipStatus;
+  /** Calendar day `YYYY-MM-DD`: memberships covering it, never cancelled ones. */
+  activeOn?: string;
   page?: number;
   pageSize?: number;
 };
@@ -29,8 +32,8 @@ export async function getMemberships(
 
 /**
  * Todas las membresías que cumplen los filtros. Se recorren las páginas porque
- * las pantallas filtran por fecha y plan en el cliente: el backend solo acepta
- * `customerId` y estado efectivo.
+ * las pantallas filtran por plan (y por rango en «Por vencer») en el cliente;
+ * el backend acepta `customerId`, estado efectivo y `activeOn`.
  *
  * The pages are offset-based: a sale made while paging shifts rows, so the
  * same membership can come back twice. They are deduplicated by `id`.

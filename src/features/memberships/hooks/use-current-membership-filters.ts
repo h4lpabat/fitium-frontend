@@ -21,7 +21,7 @@ function isSameRequest(
   first: MembershipDirectoryFilters,
   second: MembershipDirectoryFilters,
 ): boolean {
-  return first.status === second.status;
+  return first.status === second.status && first.activeOn === second.activeOn;
 }
 
 function toBusinessDayDate(businessDay: string): Date {
@@ -34,21 +34,15 @@ function toBusinessDayDate(businessDay: string): Date {
  * mientras el usuario no elija otra, sigue a «hoy» aunque pase la medianoche.
  */
 export function useCurrentMembershipFilters() {
-  const [businessToday, setBusinessToday] = useState(() =>
-    getBusinessCalendarDay(),
-  );
   const [hasPickedDate, setHasPickedDate] = useState(false);
   const [draft, setDraft] = useState<CurrentMembershipDraft>(() => ({
-    date: toBusinessDayDate(businessToday),
+    date: toBusinessDayDate(getBusinessCalendarDay()),
     planId: ALL_PLANS,
   }));
   const [applied, setApplied] = useState<CurrentMembershipDraft>(draft);
 
   const appliedDay = localDateToCalendarDay(applied.date);
-  const requestFilters = getCurrentMembershipsRequestFilters(
-    appliedDay,
-    businessToday,
-  );
+  const requestFilters = getCurrentMembershipsRequestFilters(appliedDay);
 
   function setDate(date: Date | undefined) {
     if (date) {
@@ -72,10 +66,8 @@ export function useCurrentMembershipFilters() {
       : { ...draft, date: toBusinessDayDate(currentBusinessToday) };
     const nextRequestFilters = getCurrentMembershipsRequestFilters(
       localDateToCalendarDay(nextApplied.date),
-      currentBusinessToday,
     );
 
-    setBusinessToday(currentBusinessToday);
     setDraft(nextApplied);
     setApplied(nextApplied);
 

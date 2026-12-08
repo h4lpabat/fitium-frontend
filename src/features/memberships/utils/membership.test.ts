@@ -184,20 +184,15 @@ describe("expiring memberships with renewals", () => {
   });
 });
 
-describe("filtro de servidor de «Membresías vigentes»", () => {
-  it("pide solo ACTIVE para hoy o una fecha futura", () => {
-    expect(getCurrentMembershipsRequestFilters("2026-12-07", "2026-12-07")).toEqual(
-      { status: "ACTIVE" },
-    );
-    expect(getCurrentMembershipsRequestFilters("2027-01-15", "2026-12-07")).toEqual(
-      { status: "ACTIVE" },
-    );
-  });
-
-  it("para una fecha pasada pide todas: las de entonces ya pueden estar vencidas", () => {
-    expect(getCurrentMembershipsRequestFilters("2026-12-06", "2026-12-07")).toEqual(
-      {},
-    );
+describe("current memberships server filter", () => {
+  it.each([
+    ["a past day", "2026-12-01"],
+    ["today", "2026-12-07"],
+    ["a future day", "2027-01-15"],
+  ])("asks the server only for the memberships covering %s", (_label, day) => {
+    expect(getCurrentMembershipsRequestFilters(day)).toEqual({
+      activeOn: day,
+    });
   });
 });
 

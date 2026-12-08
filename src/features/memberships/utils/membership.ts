@@ -49,15 +49,18 @@ export function filterCurrentMemberships(
 }
 
 /**
- * Filtro de servidor de «Membresías vigentes». Una membresía que cubre hoy o
- * un día futuro tiene `endDate` posterior a hoy, así que su estado efectivo es
- * ACTIVE. Para un día pasado hacen falta también las ya vencidas.
+ * Server filter of "Membresías vigentes": `activeOn` returns exactly the
+ * memberships covering the queried day (`startDate <= day < endDate`, not
+ * cancelled, sale not cancelled), for past, today and future days alike.
+ * `status=ACTIVE` is not added: for day >= today it is redundant (a
+ * membership covering that day ends after today), for a past day it would
+ * drop the ones that expired since, and with a stale client "today" it
+ * would drop rows the server already considers expired.
  */
 export function getCurrentMembershipsRequestFilters(
   queriedDay: string,
-  businessToday: string,
 ): MembershipDirectoryFilters {
-  return queriedDay >= businessToday ? { status: "ACTIVE" } : {};
+  return { activeOn: queriedDay };
 }
 
 /**

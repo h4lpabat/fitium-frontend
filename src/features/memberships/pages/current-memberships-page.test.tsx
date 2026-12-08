@@ -124,9 +124,9 @@ describe("CurrentMembershipsPage", () => {
       ),
     ).toBeInTheDocument();
 
-    // Today or later: only the effective ACTIVE memberships are requested.
+    // The server returns only the memberships covering the queried day.
     expect(getAllMemberships).toHaveBeenCalledTimes(1);
-    expect(getAllMemberships).toHaveBeenCalledWith({ status: "ACTIVE" });
+    expect(getAllMemberships).toHaveBeenCalledWith({ activeOn: "2026-12-07" });
 
     await user.click(
       screen.getByRole("combobox", { name: "Filtrar por plan" }),
@@ -158,7 +158,9 @@ describe("CurrentMembershipsPage", () => {
     expect(
       await screen.findByText("Membresías activas al 08 de diciembre de 2026."),
     ).toBeInTheDocument();
-    expect(getAllMemberships).toHaveBeenLastCalledWith({ status: "ACTIVE" });
+    expect(getAllMemberships).toHaveBeenLastCalledWith({
+      activeOn: "2026-12-08",
+    });
   });
 
   it("while a past date loads, keeps the previous date's rows and never shows a false empty state", async () => {
@@ -167,8 +169,8 @@ describe("CurrentMembershipsPage", () => {
       resolveHistory = resolve;
     });
     getAllMemberships.mockImplementation(
-      (filters: { status?: string }) =>
-        filters.status === "ACTIVE"
+      (filters: { activeOn?: string }) =>
+        filters.activeOn === "2026-12-07"
           ? Promise.resolve([
               buildTestMembership("membership-ana", {
                 startDate: shiftBusinessDays(-3),
@@ -194,8 +196,12 @@ describe("CurrentMembershipsPage", () => {
     await user.click(screen.getByRole("button", { name: "Consultar" }));
 
     await waitFor(() =>
-      expect(getAllMemberships).toHaveBeenLastCalledWith({}),
+      expect(getAllMemberships).toHaveBeenLastCalledWith({
+        activeOn: "2026-12-01",
+      }),
     );
+    // A new day changes the query key: exactly one request, no extra refetch.
+    expect(getAllMemberships).toHaveBeenCalledTimes(2);
     expect(
       screen.queryByText("No hay membresías vigentes en esa fecha", {
         selector: "[data-slot='empty-title']",
