@@ -24,6 +24,14 @@ function isSameRequest(
   return first.status === second.status && first.activeOn === second.activeOn;
 }
 
+/** Identifies the shown day and plan; the table goes back to page 1 when it changes. */
+export function getCurrentMembershipFilterSignature(
+  day: string,
+  planId: string,
+): string {
+  return `${day}|${planId}`;
+}
+
 function toBusinessDayDate(businessDay: string): Date {
   return calendarDayToLocalDate(businessDay) ?? new Date();
 }
@@ -84,8 +92,11 @@ export function useCurrentMembershipFilters() {
     applied,
     appliedDay,
     requestFilters,
-    filterSignature: `${appliedDay}|${applied.planId}`,
-    isPlanFiltered: applied.planId !== ALL_PLANS,
+    /** Applied (not shown) filters: scopes the retry of the query in flight. */
+    filterSignature: getCurrentMembershipFilterSignature(
+      appliedDay,
+      applied.planId,
+    ),
     setDate,
     setPlanId,
     applyFilters,
