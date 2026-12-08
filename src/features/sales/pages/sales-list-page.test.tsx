@@ -1,0 +1,410 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useAuthStore } from "@/features/auth";
+import { renderWithProviders } from "@/shared/test/render";
+import { formatCurrency } from "@/shared/utils/format";
+
+import type { SaleSummaryOutput } from "../api/sale-response";
+import { SalesListPage } from "./sales-list-page";
+
+const { getAllSales, getCustomers, getCashRegisters } = vi.hoisted(() => ({
+  getAllSales: vi.fn(),
+  getCustomers: vi.fn(),
+  getCashRegisters: vi.fn(),
+}));
+
+vi.mock("@/features/sales/api/sale.api", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("@/features/sales/api/sale.api")>();
+
+  return { ...original, getAllSales };
+});
+
+vi.mock("@/features/customers/api/customer.api", async (importOriginal) => {
+  const original =
+    await importOriginal<
+      typeof import("@/features/customers/api/customer.api")
+    >();
+
+  return { ...original, getCustomers };
+});
+
+vi.mock(
+  "@/features/cash-register/api/cash-register.api",
+  async (importOriginal) => {
+    const original =
+      await importOriginal<
+        typeof import("@/features/cash-register/api/cash-register.api")
+      >();
+
+    return { ...original, getCashRegisters };
+  },
+);
+
+// 22:00 of December 7 in Bogota (already December 8 in UTC).
+const FAKE_NOW = new Date("2026-12-08T03:00:00Z");
+const BOGOTA_TODAY = "2026-12-07";
+
+const testCustomers = [
+  {
+    id: "customer-1",
+    firstName: "María",
+    lastName: "López",
+    email: null,
+    phone: null,
+    status: true,
+  },
+  {
+    id: "customer-2",
+    firstName: "Carlos",
+    lastName: "Ruiz",
+    email: null,
+    phone: null,
+    status: true,
+  },
+];
+
+const testCashRegister = {
+  id: "cash-1",
+  initialAmount: 0,
+  openedAt: "2026-12-07T12:00:00.000Z",
+  status: "OPEN" as const,
+};
+
+function buildSale(
+  overrides: Partial<SaleSummaryOutput> = {},
+): SaleSummaryOutput {
+  return {
+    id: "sale-1",
+    cashRegisterId: "cash-1",
+    userId: "user-1",
+    customerId: "customer-1",
+    paymentType: "CASH",
+    status: "PAID",
+    total: 100_000,
+    pendingBalance: 0,
+    createdAt: "2026-12-07T15:00:00.000Z",
+    cancelledAt: null,
+    cancelledById: null,
+    cancellationReason: null,
+    ...overrides,
+  };
+}
+
+const testSales = [
+  buildSale(),
+  buildSale({
+    id: "sale-2",
+    userId: "user-2",
+    customerId: "customer-2",
+    paymentType: "INSTALLMENTS",
+    status: "PENDING",
+    total: 50_000,
+    pendingBalance: 30_000,
+    createdAt: "2026-12-07T16:00:00.000Z",
+  }),
+  buildSale({
+    id: "sale-3",
+    customerId: null,
+    status: "CANCELLED",
+    total: 30_000,
+    createdAt: "2026-12-07T17:00:00.000Z",
+  }),
+];
+
+function money(amount: number) {
+  return formatCurrency(amount).replace(/\s/g, " ");
+}
+
+function renderPage() {
+  return renderWithProviders(<SalesListPage />, {
+    route: "/ventas",
+    path: "/ventas",
+  });
+}
+
+function getTotalsRegion() {
+  return screen.getByRole("region", { name: "Totales del filtro" });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(FAKE_NOW);
+  vi.clearAllMocks();
+  useAuthStore.setState({
+    accessToken: "access",
+    refreshToken: "refresh",
+    user: { id: "user-1", name: "Ana Pérez" },
+  });
+  getCustomers.mockResolvedValue(testCustomers);
+  getCashRegisters.mockResolvedValue([testCashRegister]);
+  getAllSales.mockImplementation((filters: { status?: string }) =>
+    Promise.resolve(
+      filters.status === "PENDING"
+        ? testSales.filter((sale) => sale.status === "PENDING")
+        : testSales,
+    ),
+  );
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("SalesListPage", () => {
+  it("lists today's Bogota sales with filters, columns and clearly labelled totals", async () => {
+    renderPage();
+
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Lista de ventas del día",
+      }),
+    ).toBeInTheDocument();
+    const table = await screen.findByRole("table", {
+      name: "Lista de ventas del día",
+    });
+
+    expect(getAllSales).toHaveBeenCalledWith({
+      startDate: BOGOTA_TODAY,
+      endDate: BOGOTA_TODAY,
+    });
+    expect(
+      screen.getByRole("button", { name: "Pendiente de cobrar" }),
+    ).toHaveAttribute("aria-pressed", "false");
+    // The new-sale and sale-detail screens do not exist yet: no dead links.
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+
+    expect(
+      screen.getByRole("button", { name: /^Fecha 07 de diciembre de 2026/ }),
+    ).toBeInTheDocument();
+    for (const filterName of [
+      "Filtrar por caja",
+      "Filtrar por usuario",
+      "Filtrar por estado",
+    ]) {
+      expect(
+        screen.getByRole("combobox", { name: filterName }),
+      ).toBeInTheDocument();
+    }
+    expect(screen.getByRole("button", { name: "Filtrar" })).toBeInTheDocument();
+
+    for (const columnName of ["#", "Hora", "Cliente", "Tipo", "Total", "Estado"]) {
+      expect(
+        within(table).getByRole("columnheader", { name: columnName }),
+      ).toBeInTheDocument();
+    }
+    expect(within(table).getByText("#SALE-1")).toBeInTheDocument();
+    expect(within(table).getByText("María López")).toBeInTheDocument();
+    expect(within(table).getByText("Carlos Ruiz")).toBeInTheDocument();
+    expect(within(table).getByText("Sin cliente")).toBeInTheDocument();
+    expect(within(table).getAllByText("Contado")).toHaveLength(2);
+    expect(within(table).getByText("Abonos")).toBeInTheDocument();
+    expect(within(table).getByText("Pagada")).toBeInTheDocument();
+    expect(within(table).getByText("Pendiente")).toBeInTheDocument();
+    expect(within(table).getByText("Cancelada")).toBeInTheDocument();
+
+    const totals = getTotalsRegion();
+    expect(within(totals).getByText("Ventas válidas")).toBeInTheDocument();
+    expect(within(totals).getByText("2")).toBeInTheDocument();
+    expect(within(totals).getByText("1 cancelada no se cuenta")).toBeInTheDocument();
+    expect(
+      within(totals).getByText("Pagado de estas ventas"),
+    ).toBeInTheDocument();
+    expect(within(totals).getByText(money(120_000))).toBeInTheDocument();
+    expect(
+      within(totals).getByText(
+        "Incluye abonos hechos después y pagos con tarjeta o transferencia. No es el cuadre de caja.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(totals).getByText("Saldo por cobrar")).toBeInTheDocument();
+    expect(within(totals).getByText(money(30_000))).toBeInTheDocument();
+  });
+
+  it("«Pendiente de cobrar» filters by status on the server and can be turned off", async () => {
+    const { user } = renderPage();
+
+    const table = await screen.findByRole("table", {
+      name: "Lista de ventas del día",
+    });
+    const pendingButton = screen.getByRole("button", {
+      name: "Pendiente de cobrar",
+    });
+
+    await user.click(pendingButton);
+
+    expect(pendingButton).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() =>
+      expect(within(table).queryByText("María López")).not.toBeInTheDocument(),
+    );
+    expect(getAllSales).toHaveBeenLastCalledWith({
+      startDate: BOGOTA_TODAY,
+      endDate: BOGOTA_TODAY,
+      status: "PENDING",
+    });
+    expect(within(table).getByText("Carlos Ruiz")).toBeInTheDocument();
+
+    await user.click(pendingButton);
+
+    expect(pendingButton).toHaveAttribute("aria-pressed", "false");
+    expect(await within(table).findByText("María López")).toBeInTheDocument();
+  });
+
+  it("filters by user on the client and by cash register on the server", async () => {
+    const { user } = renderPage();
+
+    const table = await screen.findByRole("table", {
+      name: "Lista de ventas del día",
+    });
+
+    await user.click(
+      screen.getByRole("combobox", { name: "Filtrar por usuario" }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Usuario USER-2" }),
+    );
+    await user.click(screen.getByRole("combobox", { name: "Filtrar por caja" }));
+    const cashRegisterOptions = await screen.findAllByRole("option");
+    await user.click(cashRegisterOptions[1]);
+    await user.click(screen.getByRole("button", { name: "Filtrar" }));
+
+    await waitFor(() =>
+      expect(getAllSales).toHaveBeenLastCalledWith({
+        startDate: BOGOTA_TODAY,
+        endDate: BOGOTA_TODAY,
+        cashRegisterId: "cash-1",
+      }),
+    );
+    await waitFor(() =>
+      expect(within(table).queryByText("María López")).not.toBeInTheDocument(),
+    );
+    expect(within(table).getByText("Carlos Ruiz")).toBeInTheDocument();
+    expect(within(getTotalsRegion()).getByText("1")).toBeInTheDocument();
+  });
+
+  it("I-1: clicking the selected day again keeps the date, so the request stays bounded", async () => {
+    const { user } = renderPage();
+
+    await screen.findByRole("table", { name: "Lista de ventas del día" });
+    await user.click(screen.getByRole("button", { name: /^Fecha / }));
+    const selectedDay = (await screen.findAllByRole("gridcell"))
+      .map((cell) => cell.querySelector("button"))
+      .find((button) => button?.textContent === "7");
+    await user.click(selectedDay as HTMLButtonElement);
+    await user.click(screen.getByRole("button", { name: "Filtrar" }));
+
+    // Same request: «Filtrar» reloads it once, with the same day.
+    await waitFor(() => expect(getAllSales).toHaveBeenCalledTimes(2));
+    for (const [filters] of getAllSales.mock.calls) {
+      expect(filters).toMatchObject({
+        startDate: BOGOTA_TODAY,
+        endDate: BOGOTA_TODAY,
+      });
+    }
+  });
+
+  it("shows a table-shaped skeleton while loading", async () => {
+    getAllSales.mockReturnValue(new Promise(() => {}));
+
+    renderPage();
+
+    expect(
+      await screen.findByRole("status", { name: "Cargando ventas" }),
+    ).toHaveAttribute("aria-busy", "true");
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por estado" }),
+    ).toBeInTheDocument();
+  });
+
+  it("empty day: offers to look at the previous day", async () => {
+    getAllSales.mockResolvedValue([]);
+
+    const { user } = renderPage();
+
+    expect(
+      await screen.findByText("Sin ventas este día", {
+        selector: "[data-slot='empty-title']",
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Ver el día anterior" }));
+
+    await waitFor(() =>
+      expect(getAllSales).toHaveBeenLastCalledWith({
+        startDate: "2026-12-06",
+        endDate: "2026-12-06",
+      }),
+    );
+  });
+
+  it("empty with filters: offers to clear them", async () => {
+    getAllSales.mockResolvedValue([]);
+
+    const { user } = renderPage();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Pendiente de cobrar" }),
+    );
+
+    expect(
+      await screen.findByText("Sin ventas con estos filtros", {
+        selector: "[data-slot='empty-title']",
+      }),
+    ).toBeInTheDocument();
+
+    const emptyState = screen
+      .getByText("Sin ventas con estos filtros", {
+        selector: "[data-slot='empty-title']",
+      })
+      .closest("[data-slot='empty']") as HTMLElement;
+    await user.click(
+      within(emptyState).getByRole("button", { name: "Limpiar filtros" }),
+    );
+
+    await waitFor(() =>
+      expect(getAllSales).toHaveBeenLastCalledWith({
+        startDate: BOGOTA_TODAY,
+        endDate: BOGOTA_TODAY,
+      }),
+    );
+  });
+
+  it("shows the error with «Reintentar» and recovers", async () => {
+    getAllSales
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockResolvedValue(testSales);
+
+    const { user } = renderPage();
+
+    const alert = await screen.findByRole("alert");
+    expect(
+      within(alert).getByRole("heading", {
+        name: "No pudimos cargar las ventas",
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(within(alert).getByRole("button", { name: "Reintentar" }));
+
+    expect(await screen.findByText("María López")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the filters usable after an error so another query can be made", async () => {
+    getAllSales
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockResolvedValue(testSales);
+
+    const { user } = renderPage();
+
+    await screen.findByRole("alert");
+
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por estado" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Filtrar" }));
+
+    expect(await screen.findByText("María López")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});

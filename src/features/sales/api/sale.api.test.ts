@@ -1,0 +1,144 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { get } = vi.hoisted(() => ({
+  get: vi.fn(),
+}));
+
+vi.mock("@/shared/api/http", () => ({
+  http: { get },
+  getApiErrorMessage: (_error: unknown, fallback: string) => fallback,
+}));
+
+import { getAllSales, getSales, getSalesListErrorMessage } from "./sale.api";
+
+function buildSaleSummaryPayload(id: string) {
+  return {
+    id,
+    cashRegisterId: "cash-1",
+    userId: "user-1",
+    customerId: null,
+    paymentType: "CASH",
+    status: "PAID",
+    total: 100_000,
+    pendingBalance: 0,
+    createdAt: "2026-12-06T15:00:00.000Z",
+    cancelledAt: null,
+    cancelledById: null,
+    cancellationReason: null,
+  };
+}
+
+function buildEnvelope(payload: unknown) {
+  return { data: { success: true, data: payload } };
+}
+
+function buildPage(saleIds: string[], pageNumber: number, total: number) {
+  return {
+    items: saleIds.map(buildSaleSummaryPayload),
+    page: pageNumber,
+    pageSize: 100,
+    total,
+  };
+}
+
+beforeEach(() => {
+  get.mockReset();
+});
+
+describe("getSales", () => {
+  it("sends only the GET /sales query params and validates the page", async () => {
+    get.mockResolvedValue(buildEnvelope(buildPage(["sale-1"], 1, 1)));
+
+    await expect(
+      getSales({
+        startDate: "2026-12-06",
+        endDate: "2026-12-06",
+        cashRegisterId: "cash-1",
+        status: "PENDING",
+        page: 1,
+        pageSize: 100,
+      }),
+    ).resolves.toMatchObject({ total: 1 });
+    expect(get).toHaveBeenCalledWith("/sales", {
+      params: {
+        startDate: "2026-12-06",
+        endDate: "2026-12-06",
+        cashRegisterId: "cash-1",
+        status: "PENDING",
+        page: 1,
+        pageSize: 100,
+      },
+    });
+  });
+});
+
+describe("getAllSales", () => {
+  it("walks the pages of 100 until it gathers the filtered total", async () => {
+    const firstPageIds = Array.from(
+      { length: 100 },
+      (_, index) => `sale-${index + 1}`,
+    );
+    get
+      .mockResolvedValueOnce(buildEnvelope(buildPage(firstPageIds, 1, 101)))
+      .mockResolvedValueOnce(buildEnvelope(buildPage(["sale-101"], 2, 101)));
+
+    const sales = await getAllSales({
+      startDate: "2026-12-06",
+      endDate: "2026-12-06",
+    });
+
+    expect(sales).toHaveLength(101);
+    expect(get).toHaveBeenNthCalledWith(1, "/sales", {
+      params: {
+        startDate: "2026-12-06",
+        endDate: "2026-12-06",
+        page: 1,
+        pageSize: 100,
+      },
+    });
+    expect(get).toHaveBeenNthCalledWith(2, "/sales", {
+      params: {
+        startDate: "2026-12-06",
+        endDate: "2026-12-06",
+        page: 2,
+        pageSize: 100,
+      },
+    });
+  });
+
+  it("drops duplicates when a new sale shifts the offset pages while paging", async () => {
+    const firstPageIds = Array.from(
+      { length: 100 },
+      (_, index) => `sale-${index + 1}`,
+    );
+    // A sale made between both requests pushes sale-100 onto page 2.
+    get
+      .mockResolvedValueOnce(buildEnvelope(buildPage(firstPageIds, 1, 101)))
+      .mockResolvedValueOnce(
+        buildEnvelope(buildPage(["sale-100", "sale-101"], 2, 102)),
+      );
+
+    const sales = await getAllSales({
+      startDate: "2026-12-06",
+      endDate: "2026-12-06",
+    });
+
+    expect(sales).toHaveLength(101);
+    expect(sales.filter((sale) => sale.id === "sale-100")).toHaveLength(1);
+  });
+
+  it("refuses to run without a date range (never an unbounded query)", async () => {
+    await expect(
+      getAllSales({} as Parameters<typeof getAllSales>[0]),
+    ).rejects.toThrowError();
+    expect(get).not.toHaveBeenCalled();
+  });
+});
+
+describe("getSalesListErrorMessage", () => {
+  it("falls back to a human message", () => {
+    expect(getSalesListErrorMessage(new Error("boom"))).toBe(
+      "No se pudieron cargar las ventas. Inténtalo de nuevo.",
+    );
+  });
+});

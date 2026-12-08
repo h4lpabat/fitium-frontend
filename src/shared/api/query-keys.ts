@@ -3,6 +3,8 @@ const INVENTORY_MOVEMENTS_ROOT_KEY = ["inventory-movements"] as const;
 const OPEN_CASH_REGISTER_KEY = ["cash-registers", "open"] as const;
 const CASH_REGISTER_HISTORY_KEY = ["cash-registers", "history"] as const;
 const MEMBERSHIPS_DIRECTORY_KEY = ["memberships", "directory"] as const;
+const SALES_ROOT_KEY = ["sales"] as const;
+const SALES_LIST_KEY = ["sales", "list"] as const;
 
 /**
  * Centralized React Query keys: the single source of truth. Feature constants
@@ -45,5 +47,13 @@ export const queryKeys = {
     open: () => OPEN_CASH_REGISTER_KEY,
     history: () => CASH_REGISTER_HISTORY_KEY,
     detail: (id: string) => ["cash-registers", "detail", id] as const,
+  },
+  sales: {
+    all: SALES_ROOT_KEY,
+    /** Without filters it is the prefix to invalidate; with filters, the query key. */
+    list: <TFilters>(filters?: TFilters) =>
+      filters === undefined
+        ? SALES_LIST_KEY
+        : ([...SALES_LIST_KEY, filters] as const),
   },
 } as const;

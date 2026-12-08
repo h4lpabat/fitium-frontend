@@ -1,0 +1,130 @@
+import type { AuthUser } from "@/features/auth/types/auth-session.type";
+import type { Customer } from "@/features/customers/types/customer";
+import { getCustomerFullName } from "@/features/customers/utils/customer";
+import { parseApiDate } from "@/shared/utils/date";
+
+import type { SaleSummaryOutput } from "../api/sale-response";
+import type { SalePaymentType } from "../types/sale";
+
+export type SaleListRow = SaleSummaryOutput & {
+  createdAtDate: Date | null;
+  customerName: string;
+};
+
+export type SaleListUserOption = {
+  id: string;
+  name: string;
+};
+
+export type SaleListTotals = {
+  /** Sales that are not cancelled. */
+  salesCount: number;
+  cancelledSalesCount: number;
+  /** Paid so far towards the listed sales, any method and any date. */
+  paidAmount: number;
+  /** Balance still owed on the listed sales. */
+  pendingAmount: number;
+};
+
+/** Value of the "all users" option of the user filter. */
+export const ALL_USERS = "all";
+
+/** Short readable id for the «#» column. */
+export function getSaleShortNumber(id: string): string {
+  return id.slice(0, 8).toUpperCase();
+}
+
+export function getSalePaymentTypeLabel(paymentType: SalePaymentType): string {
+  return paymentType === "INSTALLMENTS" ? "Abonos" : "Contado";
+}
+
+/**
+ * Paid so far towards a sale: total minus its pending balance. Cancelled
+ * sales count as zero, like the cash register, which excludes their payments.
+ */
+export function getSalePaidAmount(sale: SaleSummaryOutput): number {
+  if (sale.status === "CANCELLED") {
+    return 0;
+  }
+
+  return Math.max(0, sale.total - sale.pendingBalance);
+}
+
+export function buildSaleListRows(
+  sales: SaleSummaryOutput[],
+  customersById: Map<string, Customer>,
+): SaleListRow[] {
+  return sales.map((sale) => {
+    const customer = sale.customerId
+      ? customersById.get(sale.customerId)
+      : undefined;
+
+    return {
+      ...sale,
+      createdAtDate: parseApiDate(sale.createdAt),
+      customerName: sale.customerId
+        ? customer
+          ? getCustomerFullName(customer)
+          : "Cliente no disponible"
+        : "Sin cliente",
+    };
+  });
+}
+
+export function summarizeSaleListRows(
+  sales: SaleSummaryOutput[],
+): SaleListTotals {
+  return sales.reduce<SaleListTotals>(
+    (totals, sale) => {
+      if (sale.status === "CANCELLED") {
+        return {
+          ...totals,
+          cancelledSalesCount: totals.cancelledSalesCount + 1,
+        };
+      }
+
+      return {
+        ...totals,
+        salesCount: totals.salesCount + 1,
+        paidAmount: totals.paidAmount + getSalePaidAmount(sale),
+        pendingAmount: totals.pendingAmount + Math.max(0, sale.pendingBalance),
+      };
+    },
+    { salesCount: 0, cancelledSalesCount: 0, paidAmount: 0, pendingAmount: 0 },
+  );
+}
+
+function getUserFallbackName(userId: string): string {
+  return `Usuario ${getSaleShortNumber(userId)}`;
+}
+
+/**
+ * Options of the «Usuario» filter. The backend exposes no users list: the
+ * session user and the `userId`s present in the sales are combined.
+ */
+export function buildSaleListUserOptions(
+  sales: SaleSummaryOutput[],
+  currentUser: AuthUser | null,
+  selectedUserId: string = ALL_USERS,
+): SaleListUserOption[] {
+  const userNamesById = new Map<string, string>();
+
+  if (currentUser) {
+    userNamesById.set(currentUser.id, currentUser.name);
+  }
+
+  for (const sale of sales) {
+    if (!userNamesById.has(sale.userId)) {
+      userNamesById.set(sale.userId, getUserFallbackName(sale.userId));
+    }
+  }
+
+  if (selectedUserId !== ALL_USERS && !userNamesById.has(selectedUserId)) {
+    userNamesById.set(selectedUserId, getUserFallbackName(selectedUserId));
+  }
+
+  return [
+    { id: ALL_USERS, name: "Todos" },
+    ...Array.from(userNamesById, ([id, name]) => ({ id, name })),
+  ];
+}

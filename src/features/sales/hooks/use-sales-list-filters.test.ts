@@ -1,0 +1,167 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { calendarDayToLocalDate } from "@/shared/utils/calendar-day";
+
+import { useSalesListFilters } from "./use-sales-list-filters";
+
+// 22:00 of December 7 in Bogota, already December 8 in UTC: the list must
+// use the Bogota day whatever the machine time zone is.
+const LATE_EVENING_IN_BOGOTA = new Date("2026-12-08T03:00:00Z");
+
+function localDateOf(calendarDay: string): Date {
+  return calendarDayToLocalDate(calendarDay) as Date;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(LATE_EVENING_IN_BOGOTA);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("useSalesListFilters", () => {
+  it("starts on today in Bogota, without other filters", () => {
+    const { result } = renderHook(() => useSalesListFilters());
+
+    expect(result.current.requestFilters).toEqual({
+      startDate: "2026-12-07",
+      endDate: "2026-12-07",
+    });
+    expect(result.current.hasFilters).toBe(false);
+    expect(result.current.appliedDay).toBe("2026-12-07");
+  });
+
+  it("I-1: clearing the date (clicking the selected day again) keeps the previous date", () => {
+    const { result } = renderHook(() => useSalesListFilters());
+
+    act(() => result.current.setDate(localDateOf("2026-12-03")));
+    act(() => result.current.setDate(undefined));
+    act(() => {
+      result.current.applyFilters();
+    });
+
+    expect(result.current.draft.date).toEqual(localDateOf("2026-12-03"));
+    expect(result.current.requestFilters).toEqual({
+      startDate: "2026-12-03",
+      endDate: "2026-12-03",
+    });
+  });
+
+  it("I-1: the request always carries a date range, even if the date is cleared first", () => {
+    const { result } = renderHook(() => useSalesListFilters());
+
+    act(() => result.current.setDate(undefined));
+    act(() => {
+      result.current.applyFilters();
+    });
+
+    expect(result.current.requestFilters.startDate).toBe("2026-12-07");
+    expect(result.current.requestFilters.endDate).toBe("2026-12-07");
+  });
+
+  it("applies the picked day, cash register and status together; the user stays client-side", () => {
+    const { result } = renderHook(() => useSalesListFilters());
+
+    act(() => {
+      result.current.setDate(localDateOf("2026-12-01"));
+      result.current.setCashRegisterId("cash-1");
+      result.current.setStatus("PAID");
+      result.current.setUserId("user-2");
+    });
+
+    // Nothing is sent until «Filtrar».
+    expect(result.current.requestFilters).toEqual({
+      startDate: "2026-12-07",
+      endDate: "2026-12-07",
+    });
+
+    act(() => {
+      result.current.applyFilters();
+    });
+
+    expect(result.current.requestFilters).toEqual({
+      startDate: "2026-12-01",
+      endDate: "2026-12-01",
+      cashRegisterId: "cash-1",
+      status: "PAID",
+    });
+    expect(result.current.applied.userId).toBe("user-2");
+    expect(result.current.hasFilters).toBe(true);
+  });
+
+  it("follows today when the page stays open past midnight and no date was picked", () => {
+    const { result } = renderHook(() => useSalesListFilters());
+
+    // 00:30 of December 8 in Bogota.
+    vi.setSystemTime(new Date("2026-12-08T05:30:00Z"));
+    let isSameRequest = true;
+    act(() => {
+      isSameRequest = result.current.applyFilters();
+    });
+
+    expect(isSameRequest).toBe(false);
+    expect(result.current.requestFilters.startDate).toBe("2026-12-08");
+    expect(result.current.hasFilters).toBe(false);
+  });
+
+  it("reports an unchanged request so the page can reload it once", () => {
+    const { result } = renderHook(() => useSalesListFilters());
+
+    let isSameRequest = false;
+    act(() => {
+      isSameRequest = result.current.applyFilters();
+    });
+
+    expect(isSameRequest).toBe(true);
+  });
+
+  it("toggles «Pendiente de cobrar» immediately and back", () => {
+    const { result } = renderHook(() => useSalesListFilters());
+
+    act(() => result.current.togglePendingOnly());
+
+    expect(result.current.isPendingOnly).toBe(true);
+    expect(result.current.requestFilters.status).toBe("PENDING");
+    expect(result.current.draft.status).toBe("PENDING");
+
+    act(() => result.current.togglePendingOnly());
+
+    expect(result.current.isPendingOnly).toBe(false);
+    expect(result.current.requestFilters.status).toBeUndefined();
+  });
+
+  it("shows the previous day of the applied one", () => {
+    const { result } = renderHook(() => useSalesListFilters());
+
+    act(() => result.current.showPreviousDay());
+
+    expect(result.current.requestFilters).toEqual({
+      startDate: "2026-12-06",
+      endDate: "2026-12-06",
+    });
+    expect(result.current.draft.date).toEqual(localDateOf("2026-12-06"));
+  });
+
+  it("resets every filter back to today in Bogota", () => {
+    const { result } = renderHook(() => useSalesListFilters());
+
+    act(() => {
+      result.current.setDate(localDateOf("2026-12-01"));
+      result.current.setStatus("CANCELLED");
+    });
+    act(() => {
+      result.current.applyFilters();
+    });
+    act(() => result.current.resetFilters());
+
+    expect(result.current.requestFilters).toEqual({
+      startDate: "2026-12-07",
+      endDate: "2026-12-07",
+    });
+    expect(result.current.draft.status).toBe("all");
+    expect(result.current.hasFilters).toBe(false);
+  });
+});

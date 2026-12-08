@@ -52,4 +52,15 @@ describe("queryKeys", () => {
       "abc",
     ]);
   });
+
+  it("sales: a stable list prefix and one cache entry per filter", () => {
+    expect(queryKeys.sales.all).toEqual(["sales"]);
+    expect(queryKeys.sales.list()).toEqual(["sales", "list"]);
+    expect(queryKeys.sales.list()).toBe(queryKeys.sales.list());
+    expect(queryKeys.sales.list({ startDate: "2026-12-07" })).toEqual([
+      "sales",
+      "list",
+      { startDate: "2026-12-07" },
+    ]);
+  });
 });
