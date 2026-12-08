@@ -7,6 +7,10 @@ import {
   type SaleSummaryOutput,
 } from "./sale-response";
 
+/** Shown if the list is ever asked for sales without a day. */
+export const MISSING_SALES_DATE_RANGE_MESSAGE =
+  "Elige un día para consultar las ventas e inténtalo de nuevo.";
+
 /** The backend caps `pageSize` at 100; pages of that size are requested. */
 const SALES_LIST_PAGE_SIZE = 100;
 
@@ -58,7 +62,8 @@ export async function getAllSales(
   filters: SaleListRangeFilters,
 ): Promise<SaleSummaryOutput[]> {
   if (!filters.startDate || !filters.endDate) {
-    throw new Error("Sales list requires a bounded date range.");
+    // User-visible through the error state: never an unbounded query.
+    throw new Error(MISSING_SALES_DATE_RANGE_MESSAGE);
   }
 
   const salesById = new Map<string, SaleSummaryOutput>();

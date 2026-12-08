@@ -130,7 +130,9 @@ describe("getAllSales", () => {
   it("refuses to run without a date range (never an unbounded query)", async () => {
     await expect(
       getAllSales({} as Parameters<typeof getAllSales>[0]),
-    ).rejects.toThrowError();
+    ).rejects.toThrowError(
+      "Elige un día para consultar las ventas e inténtalo de nuevo.",
+    );
     expect(get).not.toHaveBeenCalled();
   });
 });
