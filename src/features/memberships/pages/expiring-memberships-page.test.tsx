@@ -153,6 +153,28 @@ describe("ExpiringMembershipsPage", () => {
     expect(getAllMemberships).toHaveBeenCalledTimes(2);
   });
 
+  it("moves the range to the new Bogota day when Consultar is pressed after midnight", async () => {
+    getAllMemberships.mockResolvedValue(rangeMemberships());
+
+    const { user } = renderWithProviders(<ExpiringMembershipsPage />);
+
+    expect(
+      await screen.findByText(
+        "Vencen entre el 07 de diciembre de 2026 y el 14 de diciembre de 2026, ambos incluidos.",
+      ),
+    ).toBeInTheDocument();
+
+    // 00:30 of December 8 in Bogota.
+    vi.setSystemTime(new Date("2026-12-08T05:30:00Z"));
+    await user.click(screen.getByRole("button", { name: "Consultar" }));
+
+    expect(
+      await screen.findByText(
+        "Vencen entre el 08 de diciembre de 2026 y el 15 de diciembre de 2026, ambos incluidos.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("muestra un esqueleto mientras carga", async () => {
     getAllMemberships.mockReturnValue(new Promise(() => {}));
 

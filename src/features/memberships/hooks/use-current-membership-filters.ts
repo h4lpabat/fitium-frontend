@@ -24,14 +24,22 @@ function isSameRequest(
   return first.status === second.status;
 }
 
+function toBusinessDayDate(businessDay: string): Date {
+  return calendarDayToLocalDate(businessDay) ?? new Date();
+}
+
 /**
  * Borrador y filtros aplicados de «Membresías vigentes». El plan y la fecha se
- * aplican juntos al pulsar «Consultar». La fecha inicial es hoy en Bogotá.
+ * aplican juntos al pulsar «Consultar». La fecha inicial es hoy en Bogotá y,
+ * mientras el usuario no elija otra, sigue a «hoy» aunque pase la medianoche.
  */
 export function useCurrentMembershipFilters() {
-  const [businessToday] = useState(() => getBusinessCalendarDay());
+  const [businessToday, setBusinessToday] = useState(() =>
+    getBusinessCalendarDay(),
+  );
+  const [hasPickedDate, setHasPickedDate] = useState(false);
   const [draft, setDraft] = useState<CurrentMembershipDraft>(() => ({
-    date: calendarDayToLocalDate(businessToday) ?? new Date(),
+    date: toBusinessDayDate(businessToday),
     planId: ALL_PLANS,
   }));
   const [applied, setApplied] = useState<CurrentMembershipDraft>(draft);
@@ -44,6 +52,7 @@ export function useCurrentMembershipFilters() {
 
   function setDate(date: Date | undefined) {
     if (date) {
+      setHasPickedDate(true);
       setDraft((current) => ({ ...current, date }));
     }
   }
@@ -53,16 +62,22 @@ export function useCurrentMembershipFilters() {
   }
 
   /**
-   * Aplica el borrador. Devuelve `true` si la consulta al servidor es la
-   * misma (solo cambia el filtro local), para recargarla una única vez.
+   * Aplica el borrador con el «hoy» de Bogotá del momento. Devuelve `true` si
+   * la consulta al servidor es la misma, para recargarla una única vez.
    */
   function applyFilters(): boolean {
+    const currentBusinessToday = getBusinessCalendarDay();
+    const nextApplied = hasPickedDate
+      ? draft
+      : { ...draft, date: toBusinessDayDate(currentBusinessToday) };
     const nextRequestFilters = getCurrentMembershipsRequestFilters(
-      localDateToCalendarDay(draft.date),
-      businessToday,
+      localDateToCalendarDay(nextApplied.date),
+      currentBusinessToday,
     );
 
-    setApplied(draft);
+    setBusinessToday(currentBusinessToday);
+    setDraft(nextApplied);
+    setApplied(nextApplied);
 
     return isSameRequest(requestFilters, nextRequestFilters);
   }

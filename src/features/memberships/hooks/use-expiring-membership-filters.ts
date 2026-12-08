@@ -15,17 +15,22 @@ const LONGEST_RANGE: ExpiringRange = 30;
  * en Bogotá (no en la zona horaria del equipo).
  */
 export function useExpiringMembershipFilters() {
-  const [businessToday] = useState(() => getBusinessCalendarDay());
+  const [businessToday, setBusinessToday] = useState(() =>
+    getBusinessCalendarDay(),
+  );
   const [draftRange, setDraftRange] =
     useState<ExpiringRange>(DEFAULT_RANGE);
   const [appliedRange, setAppliedRange] =
     useState<ExpiringRange>(DEFAULT_RANGE);
 
+  // The page may stay open past midnight: each query starts at today's date.
   function applyFilters() {
+    setBusinessToday(getBusinessCalendarDay());
     setAppliedRange(draftRange);
   }
 
   function showLongestRange() {
+    setBusinessToday(getBusinessCalendarDay());
     setDraftRange(LONGEST_RANGE);
     setAppliedRange(LONGEST_RANGE);
   }

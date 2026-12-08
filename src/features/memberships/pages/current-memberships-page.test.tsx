@@ -141,6 +141,25 @@ describe("CurrentMembershipsPage", () => {
     expect(getAllMemberships).toHaveBeenCalledTimes(2);
   });
 
+  it("moves the default date to the new Bogota day when Consultar is pressed after midnight", async () => {
+    getAllMemberships.mockResolvedValue([buildTestMembership("membership-ana")]);
+
+    const { user } = renderWithProviders(<CurrentMembershipsPage />);
+
+    expect(
+      await screen.findByText("Membresías activas al 07 de diciembre de 2026."),
+    ).toBeInTheDocument();
+
+    // 00:30 of December 8 in Bogota.
+    vi.setSystemTime(new Date("2026-12-08T05:30:00Z"));
+    await user.click(screen.getByRole("button", { name: "Consultar" }));
+
+    expect(
+      await screen.findByText("Membresías activas al 08 de diciembre de 2026."),
+    ).toBeInTheDocument();
+    expect(getAllMemberships).toHaveBeenLastCalledWith({ status: "ACTIVE" });
+  });
+
   it("muestra un esqueleto mientras carga", async () => {
     getAllMemberships.mockReturnValue(new Promise(() => {}));
 
