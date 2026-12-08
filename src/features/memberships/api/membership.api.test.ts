@@ -79,6 +79,28 @@ describe("membership.api", () => {
     });
   });
 
+  it("drops duplicates when a sale shifts the offset pages mid-paging", async () => {
+    const firstPageItems = Array.from({ length: 100 }, (_, index) =>
+      membership(`membership-${index + 1}`),
+    );
+    // A new sale pushed the last item of page 1 onto page 2.
+    const secondPageItems = [
+      membership("membership-100"),
+      membership("membership-101"),
+    ];
+
+    get
+      .mockResolvedValueOnce(envelope(page(firstPageItems, 1, 102)))
+      .mockResolvedValueOnce(envelope(page(secondPageItems, 2, 102)));
+
+    const memberships = await getAllMemberships();
+    const membershipIds = memberships.map((membership) => membership.id);
+
+    expect(membershipIds).toHaveLength(101);
+    expect(new Set(membershipIds).size).toBe(101);
+    expect(membershipIds.at(-1)).toBe("membership-101");
+  });
+
   it("conserva los filtros del backend al recorrer las páginas", async () => {
     get.mockResolvedValue(envelope(page([], 1, 0)));
 

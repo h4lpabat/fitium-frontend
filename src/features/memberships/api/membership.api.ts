@@ -31,11 +31,14 @@ export async function getMemberships(
  * Todas las membresías que cumplen los filtros. Se recorren las páginas porque
  * las pantallas filtran por fecha y plan en el cliente: el backend solo acepta
  * `customerId` y estado efectivo.
+ *
+ * The pages are offset-based: a sale made while paging shifts rows, so the
+ * same membership can come back twice. They are deduplicated by `id`.
  */
 export async function getAllMemberships(
   filters: Omit<MembershipListFilters, "page" | "pageSize"> = {},
 ): Promise<Membership[]> {
-  const memberships: Membership[] = [];
+  const membershipsById = new Map<string, Membership>();
   let page = 1;
 
   while (true) {
@@ -44,14 +47,16 @@ export async function getAllMemberships(
       page,
       pageSize: MEMBERSHIPS_PAGE_SIZE,
     });
-    memberships.push(...membershipsPage.items);
+    for (const membership of membershipsPage.items) {
+      membershipsById.set(membership.id, membership);
+    }
 
     const lastPage = Math.ceil(
       membershipsPage.total / membershipsPage.pageSize,
     );
 
     if (membershipsPage.items.length === 0 || page >= lastPage) {
-      return memberships;
+      return [...membershipsById.values()];
     }
 
     page += 1;
