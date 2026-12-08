@@ -79,6 +79,31 @@ describe("useMembershipDirectoryQuery", () => {
     expect(getAllMemberships).toHaveBeenCalledWith({});
   });
 
+  it("keeps the previous directory on screen while another server filter loads", async () => {
+    const queryClient = createQueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { result, rerender } = renderHook(
+      ({ status }: { status: "ACTIVE" | undefined }) =>
+        useMembershipDirectoryQuery({ status }),
+      { wrapper, initialProps: { status: "ACTIVE" } },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    vi.mocked(getAllMemberships).mockReturnValue(new Promise(() => {}));
+
+    rerender({ status: undefined });
+
+    expect(result.current.isPending).toBe(false);
+    expect(result.current.isPlaceholderData).toBe(true);
+    expect(result.current.data).toEqual({
+      memberships: [],
+      customers: [],
+      plans: [],
+    });
+  });
+
   it("reuses fresh data when remounted or when the window regains focus", async () => {
     const queryClient = createQueryClient();
     const firstMount = renderDirectoryHook(queryClient, "ACTIVE");

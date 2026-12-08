@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import type { Customer } from "@/features/customers/types/customer";
 import { getCustomers } from "@/features/customers/api/customer.api";
@@ -53,6 +53,9 @@ export function useMembershipDirectoryQuery(
       return { memberships, customers, plans };
     },
     staleTime: MEMBERSHIP_DIRECTORY_STALE_TIME_MILLISECONDS,
+    // Changing the queried day between today and the past switches the server
+    // filter: keep the filters and table on screen while it loads.
+    placeholderData: keepPreviousData,
     retry: false,
   });
 }
