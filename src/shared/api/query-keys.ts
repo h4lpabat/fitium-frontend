@@ -2,6 +2,7 @@ const PRODUCTS_ROOT_KEY = ["products"] as const;
 const INVENTORY_MOVEMENTS_ROOT_KEY = ["inventory-movements"] as const;
 const OPEN_CASH_REGISTER_KEY = ["cash-registers", "open"] as const;
 const CASH_REGISTER_HISTORY_KEY = ["cash-registers", "history"] as const;
+const MEMBERSHIPS_DIRECTORY_KEY = ["memberships", "directory"] as const;
 
 /**
  * Centralized React Query keys: the single source of truth. Feature constants
@@ -18,6 +19,10 @@ export const queryKeys = {
   },
   plans: {
     all: ["plans"] as const,
+  },
+  memberships: {
+    all: ["memberships"] as const,
+    directory: () => MEMBERSHIPS_DIRECTORY_KEY,
   },
   products: {
     all: PRODUCTS_ROOT_KEY,

@@ -5,9 +5,17 @@ import { queryKeys } from "@/shared/api/query-keys";
 // Must match the keys the app has always used, so cache invalidation does not
 // change. Feature constants (PRODUCTS_QUERY_KEY...) are aliases of these.
 describe("queryKeys", () => {
-  it("categories and plans", () => {
+  it("categories, plans and memberships", () => {
     expect(queryKeys.categories.all).toEqual(["categories"]);
     expect(queryKeys.plans.all).toEqual(["plans"]);
+    expect(queryKeys.memberships.all).toEqual(["memberships"]);
+    expect(queryKeys.memberships.directory()).toEqual([
+      "memberships",
+      "directory",
+    ]);
+    expect(queryKeys.memberships.directory()).toBe(
+      queryKeys.memberships.directory(),
+    );
   });
 
   it("products and inventory keep their values and stable prefixes", () => {

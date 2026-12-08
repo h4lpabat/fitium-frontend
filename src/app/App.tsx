@@ -1,4 +1,8 @@
-import { createHashRouter, RouterProvider } from "react-router-dom";
+import {
+  createHashRouter,
+  Navigate,
+  RouterProvider,
+} from "react-router-dom";
 
 import { AuthGuard } from "@/features/auth/components/auth-guard";
 import { ConnectedAppLayout } from "@/app/layout/connected-app-layout";
@@ -15,7 +19,8 @@ import { CustomerDetail } from "@/features/customers/pages/customer-detail-page"
 import { Dashboard } from "@/features/dashboard/pages/dashboard-page";
 import { InventoryMovements } from "@/features/inventory/pages/inventory-movements-page";
 import { Login } from "@/features/auth/pages/login-page";
-import { Memberships } from "@/features/placeholders/pages/memberships";
+import { CurrentMembershipsPage } from "@/features/memberships/pages/current-memberships-page";
+import { ExpiringMembershipsPage } from "@/features/memberships/pages/expiring-memberships-page";
 import { NotFoundPage } from "@/app/pages/not-found";
 import { Products } from "@/features/products/pages/products-page";
 import { RouteErrorPage } from "@/app/pages/route-error";
@@ -44,7 +49,18 @@ const router = createHashRouter([
       { path: "abrir", element: <OpenCashRegister /> },
       { path: "cerrar/:id", element: <CloseCashRegister /> },
       { path: "ventas", element: <Sales /> },
-      { path: "membresias", element: <Memberships /> },
+      {
+        path: "membresias",
+        element: <Navigate to="/membresias/vigentes" replace />,
+      },
+      {
+        path: "membresias/vigentes",
+        element: <CurrentMembershipsPage />,
+      },
+      {
+        path: "membresias/por-vencer",
+        element: <ExpiringMembershipsPage />,
+      },
       { path: "clientes", element: <CustomerList /> },
       { path: "clientes/:id", element: <CustomerDetail /> },
       { path: "productos", element: <Products /> },

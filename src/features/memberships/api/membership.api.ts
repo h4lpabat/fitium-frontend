@@ -1,0 +1,64 @@
+import { getApiErrorMessage, http, type ApiResponse } from "@/shared/api/http";
+
+import type { Membership, MembershipStatus } from "../types/membership";
+import {
+  parseMembershipsPageResponse,
+  type MembershipsPage,
+} from "./membership-response";
+
+/** El backend limita `pageSize` a 100. */
+const MEMBERSHIPS_PAGE_SIZE = 100;
+
+export type MembershipListFilters = {
+  customerId?: string;
+  status?: MembershipStatus;
+  page?: number;
+  pageSize?: number;
+};
+
+/** Una página de membresías (`GET /memberships`). */
+export async function getMemberships(
+  filters: MembershipListFilters = {},
+): Promise<MembershipsPage> {
+  const response = await http.get<ApiResponse<unknown>>("/memberships", {
+    params: filters,
+  });
+
+  return parseMembershipsPageResponse(response.data.data);
+}
+
+/**
+ * Todas las membresías que cumplen los filtros. Se recorren las páginas porque
+ * las pantallas filtran por fecha y plan en el cliente: el backend solo acepta
+ * `customerId` y estado efectivo.
+ */
+export async function getAllMemberships(
+  filters: Omit<MembershipListFilters, "page" | "pageSize"> = {},
+): Promise<Membership[]> {
+  const items: Membership[] = [];
+  let page = 1;
+
+  while (true) {
+    const result = await getMemberships({
+      ...filters,
+      page,
+      pageSize: MEMBERSHIPS_PAGE_SIZE,
+    });
+    items.push(...result.items);
+
+    const lastPage = Math.ceil(result.total / result.pageSize);
+
+    if (result.items.length === 0 || page >= lastPage) {
+      return items;
+    }
+
+    page += 1;
+  }
+}
+
+export function getMembershipsErrorMessage(
+  error: unknown,
+  fallback = "No se pudieron cargar las membresías. Inténtalo de nuevo.",
+): string {
+  return getApiErrorMessage(error, fallback);
+}
