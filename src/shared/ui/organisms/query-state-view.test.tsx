@@ -34,6 +34,7 @@ type HarnessProps = {
   keepDataOnError?: boolean;
   enabled?: boolean;
   idle?: ReactNode;
+  loading?: ReactNode;
   getErrorMessage?: (error: unknown, fallback: string) => string;
   errorFallback?: string;
 };
@@ -43,6 +44,7 @@ function Harness({
   keepDataOnError,
   enabled = true,
   idle,
+  loading,
   getErrorMessage,
   errorFallback,
 }: HarnessProps) {
@@ -72,6 +74,7 @@ function Harness({
         retryScope={filter}
         keepDataOnError={keepDataOnError}
         idle={idle}
+        loading={loading}
         getErrorMessage={getErrorMessage}
         errorFallback={errorFallback}
         isEmpty={(data) => data.length === 0}
@@ -108,6 +111,30 @@ describe("QueryStateView", () => {
 
     expect(await screen.findByRole("list", { name: "Lista" })).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("shows the custom loading content (e.g. a skeleton) instead of the default one", async () => {
+    const request = deferred<string[]>();
+    renderWithProviders(
+      <Harness
+        fetcher={() => request.promise}
+        loading={<p role="status" aria-label="Esqueleto de cosas" />}
+      />,
+    );
+
+    expect(
+      screen.getByRole("status", { name: "Esqueleto de cosas" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Cargando las cosas" }),
+    ).not.toBeInTheDocument();
+
+    await act(async () => request.resolve(["uno"]));
+
+    expect(await screen.findByRole("list", { name: "Lista" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", { name: "Esqueleto de cosas" }),
+    ).not.toBeInTheDocument();
   });
 
   it("muestra el estado vacío cuando isEmpty devuelve true", async () => {
