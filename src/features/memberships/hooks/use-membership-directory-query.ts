@@ -7,7 +7,10 @@ import { getMembershipPlans } from "@/features/membership-plans/api/membership-p
 import { queryKeys } from "@/shared/api/query-keys";
 
 import { getAllMemberships } from "../api/membership.api";
-import type { Membership } from "../types/membership";
+import type {
+  Membership,
+  MembershipDirectoryFilters,
+} from "../types/membership";
 
 /**
  * Memberships change only when a sale is made, so a minute of freshness
@@ -20,11 +23,6 @@ export type MembershipDirectory = {
   memberships: Membership[];
   customers: Customer[];
   plans: MembershipPlan[];
-};
-
-/** Server-side filter: `ACTIVE` is the backend's effective status for today. */
-export type MembershipDirectoryFilters = {
-  status?: "ACTIVE";
 };
 
 function toRequestFilters({

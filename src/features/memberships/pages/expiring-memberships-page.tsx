@@ -1,34 +1,38 @@
 import { ArrowLeft } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
 import { Button } from "@/shared/ui/atoms/button";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
-import {
-  addCalendarDays,
-  localDateToCalendarDay,
-} from "@/shared/utils/calendar-day";
 
 import { getMembershipsErrorMessage } from "../api/membership.api";
 import { ExpiringMembershipsFilters } from "../components/expiring-memberships-filters";
 import { ExpiringMembershipsTable } from "../components/expiring-memberships-table";
+import { ExpiringMembershipsEmptyAction } from "../components/memberships-empty-actions";
+import { MembershipsLoadingSkeleton } from "../components/memberships-loading-skeleton";
 import { useExpiringMembershipFilters } from "../hooks/use-expiring-membership-filters";
 import { useMembershipDirectoryQuery } from "../hooks/use-membership-directory-query";
+import type { MembershipDirectoryFilters } from "../types/membership";
 import {
   buildMembershipRows,
   filterExpiringMemberships,
   formatMembershipCalendarDay,
 } from "../utils/membership";
 
+const EXPIRING_MEMBERSHIPS_COLUMN_COUNT = 5;
+
+/** Only memberships that are effectively ACTIVE today can expire soon. */
+const EXPIRING_REQUEST_FILTERS: MembershipDirectoryFilters = {
+  status: "ACTIVE",
+};
+
 /** Membresías activas que vencen dentro del rango seleccionado. */
 function ExpiringMembershipsPage() {
-  const query = useMembershipDirectoryQuery({});
+  const query = useMembershipDirectoryQuery(EXPIRING_REQUEST_FILTERS);
   const filters = useExpiringMembershipFilters();
-  const [todayDay] = useState(() => localDateToCalendarDay(new Date()));
-  const rangeEndDay =
-    addCalendarDays(todayDay, filters.appliedRange) ?? todayDay;
-  const todayLabel = formatMembershipCalendarDay(todayDay) ?? todayDay;
+  const { businessToday, rangeEndDay } = filters;
+  const todayLabel = formatMembershipCalendarDay(businessToday) ?? businessToday;
   const rangeEndLabel =
     formatMembershipCalendarDay(rangeEndDay) ?? rangeEndDay;
 
@@ -39,7 +43,7 @@ function ExpiringMembershipsPage() {
 
     const visible = filterExpiringMemberships(
       query.data.memberships,
-      todayDay,
+      businessToday,
       filters.appliedRange,
     );
 
@@ -48,7 +52,7 @@ function ExpiringMembershipsPage() {
       query.data.customers,
       query.data.plans,
     );
-  }, [query.data, todayDay, filters.appliedRange]);
+  }, [query.data, businessToday, filters.appliedRange]);
 
   function handleConsult() {
     filters.applyFilters();
@@ -73,12 +77,16 @@ function ExpiringMembershipsPage() {
       <QueryStateView
         query={query}
         loadingTitle="Cargando membresías"
-        loadingDescription="Estamos reuniendo las membresías, los clientes y los planes."
+        loading={
+          <MembershipsLoadingSkeleton
+            columnCount={EXPIRING_MEMBERSHIPS_COLUMN_COUNT}
+          />
+        }
         errorTitle="No pudimos cargar las membresías"
         getErrorMessage={getMembershipsErrorMessage}
         errorFallback="Revisa tu conexión e inténtalo de nuevo."
       >
-        {(_data, { isRefreshing }) => (
+        {(_directory, { isRefreshing }) => (
           <div className="space-y-6">
             <ExpiringMembershipsFilters
               range={filters.draftRange}
@@ -92,6 +100,12 @@ function ExpiringMembershipsPage() {
               rangeEndLabel={rangeEndLabel}
               filterSignature={filters.filterSignature}
               isRefreshing={isRefreshing}
+              emptyAction={
+                <ExpiringMembershipsEmptyAction
+                  isLongestRange={filters.isLongestRange}
+                  onShowLongestRange={filters.showLongestRange}
+                />
+              }
             />
           </div>
         )}

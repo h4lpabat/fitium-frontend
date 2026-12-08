@@ -5,6 +5,7 @@ import { addCalendarDays, formatCalendarDay } from "@/shared/utils/calendar-day"
 
 import type {
   Membership,
+  MembershipDirectoryFilters,
   MembershipListRow,
 } from "../types/membership";
 
@@ -45,6 +46,18 @@ export function filterCurrentMemberships(
       membership.endDate > day &&
       (planId === ALL_PLANS || membership.planId === planId),
   );
+}
+
+/**
+ * Filtro de servidor de «Membresías vigentes». Una membresía que cubre hoy o
+ * un día futuro tiene `endDate` posterior a hoy, así que su estado efectivo es
+ * ACTIVE. Para un día pasado hacen falta también las ya vencidas.
+ */
+export function getCurrentMembershipsRequestFilters(
+  queriedDay: string,
+  businessToday: string,
+): MembershipDirectoryFilters {
+  return queriedDay >= businessToday ? { status: "ACTIVE" } : {};
 }
 
 /**

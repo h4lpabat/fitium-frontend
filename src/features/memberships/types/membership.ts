@@ -27,3 +27,11 @@ export type MembershipListRow = {
 };
 
 export type ExpiringRange = 3 | 7 | 15 | 30;
+
+/**
+ * Server-side filter of `GET /memberships`. `ACTIVE` is the backend's
+ * effective status for today in Bogota (ACTIVE and `endDate` after today).
+ */
+export type MembershipDirectoryFilters = {
+  status?: "ACTIVE";
+};

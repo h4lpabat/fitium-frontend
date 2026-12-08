@@ -1,4 +1,5 @@
 import { CalendarClock } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { useListTable } from "@/shared/hooks/use-list-table";
 import { ListDataTable } from "@/shared/ui/organisms/list-data-table";
@@ -15,6 +16,8 @@ type ExpiringMembershipsTableProps = {
   rangeEndLabel: string;
   filterSignature: string;
   isRefreshing: boolean;
+  /** Way out of the empty state (reset a filter, widen the range...). */
+  emptyAction: ReactNode;
 };
 
 /** Tabla de membresías activas con vencimiento próximo. */
@@ -24,6 +27,7 @@ function ExpiringMembershipsTable({
   rangeEndLabel,
   filterSignature,
   isRefreshing,
+  emptyAction,
 }: ExpiringMembershipsTableProps) {
   const list = useListTable({
     features: expiringMembershipFeatures,
@@ -45,6 +49,7 @@ function ExpiringMembershipsTable({
         title: "No hay membresías por vencer en este rango",
         description:
           "Prueba con un rango mayor para incluir más vencimientos.",
+        action: emptyAction,
         icon: CalendarClock,
       }}
     />

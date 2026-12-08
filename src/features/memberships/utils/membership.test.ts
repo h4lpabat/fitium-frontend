@@ -9,6 +9,7 @@ import {
   filterCurrentMemberships,
   filterExpiringMemberships,
   formatMembershipCalendarDay,
+  getCurrentMembershipsRequestFilters,
   getLastAccessCalendarDay,
 } from "./membership";
 
@@ -98,6 +99,23 @@ describe("filtros de membresías", () => {
     expect(
       filterExpiringMemberships(memberships, "2026-12-08", 3),
     ).toEqual([memberships[0], memberships[1]]);
+  });
+});
+
+describe("filtro de servidor de «Membresías vigentes»", () => {
+  it("pide solo ACTIVE para hoy o una fecha futura", () => {
+    expect(getCurrentMembershipsRequestFilters("2026-12-07", "2026-12-07")).toEqual(
+      { status: "ACTIVE" },
+    );
+    expect(getCurrentMembershipsRequestFilters("2027-01-15", "2026-12-07")).toEqual(
+      { status: "ACTIVE" },
+    );
+  });
+
+  it("para una fecha pasada pide todas: las de entonces ya pueden estar vencidas", () => {
+    expect(getCurrentMembershipsRequestFilters("2026-12-06", "2026-12-07")).toEqual(
+      {},
+    );
   });
 });
 

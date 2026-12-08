@@ -1,30 +1,46 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
-import { localDateToCalendarDay } from "@/shared/utils/calendar-day";
+import {
+  calendarDayToLocalDate,
+  getBusinessCalendarDay,
+  localDateToCalendarDay,
+} from "@/shared/utils/calendar-day";
 
-import { ALL_PLANS } from "../utils/membership";
+import type { MembershipDirectoryFilters } from "../types/membership";
+import {
+  ALL_PLANS,
+  getCurrentMembershipsRequestFilters,
+} from "../utils/membership";
 
 type CurrentMembershipDraft = {
   date: Date;
   planId: string;
 };
 
+function isSameRequest(
+  first: MembershipDirectoryFilters,
+  second: MembershipDirectoryFilters,
+): boolean {
+  return first.status === second.status;
+}
+
 /**
  * Borrador y filtros aplicados de «Membresías vigentes». El plan y la fecha se
- * aplican juntos al pulsar «Consultar».
+ * aplican juntos al pulsar «Consultar». La fecha inicial es hoy en Bogotá.
  */
 export function useCurrentMembershipFilters() {
+  const [businessToday] = useState(() => getBusinessCalendarDay());
   const [draft, setDraft] = useState<CurrentMembershipDraft>(() => ({
-    date: new Date(),
+    date: calendarDayToLocalDate(businessToday) ?? new Date(),
     planId: ALL_PLANS,
   }));
   const [applied, setApplied] = useState<CurrentMembershipDraft>(draft);
 
-  const appliedDay = useMemo(
-    () => localDateToCalendarDay(applied.date),
-    [applied.date],
+  const appliedDay = localDateToCalendarDay(applied.date);
+  const requestFilters = getCurrentMembershipsRequestFilters(
+    appliedDay,
+    businessToday,
   );
-  const filterSignature = `${appliedDay}|${applied.planId}`;
 
   function setDate(date: Date | undefined) {
     if (date) {
@@ -36,17 +52,36 @@ export function useCurrentMembershipFilters() {
     setDraft((current) => ({ ...current, planId }));
   }
 
-  function applyFilters() {
+  /**
+   * Aplica el borrador. Devuelve `true` si la consulta al servidor es la
+   * misma (solo cambia el filtro local), para recargarla una única vez.
+   */
+  function applyFilters(): boolean {
+    const nextRequestFilters = getCurrentMembershipsRequestFilters(
+      localDateToCalendarDay(draft.date),
+      businessToday,
+    );
+
     setApplied(draft);
+
+    return isSameRequest(requestFilters, nextRequestFilters);
+  }
+
+  function showAllPlans() {
+    setDraft((current) => ({ ...current, planId: ALL_PLANS }));
+    setApplied((current) => ({ ...current, planId: ALL_PLANS }));
   }
 
   return {
     draft,
     applied,
     appliedDay,
-    filterSignature,
+    requestFilters,
+    filterSignature: `${appliedDay}|${applied.planId}`,
+    isPlanFiltered: applied.planId !== ALL_PLANS,
     setDate,
     setPlanId,
     applyFilters,
+    showAllPlans,
   };
 }

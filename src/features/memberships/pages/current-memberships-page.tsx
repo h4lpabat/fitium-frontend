@@ -9,6 +9,8 @@ import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
 import { getMembershipsErrorMessage } from "../api/membership.api";
 import { CurrentMembershipsFilters } from "../components/current-memberships-filters";
 import { CurrentMembershipsTable } from "../components/current-memberships-table";
+import { CurrentMembershipsEmptyAction } from "../components/memberships-empty-actions";
+import { MembershipsLoadingSkeleton } from "../components/memberships-loading-skeleton";
 import { useCurrentMembershipFilters } from "../hooks/use-current-membership-filters";
 import { useMembershipDirectoryQuery } from "../hooks/use-membership-directory-query";
 import {
@@ -17,10 +19,12 @@ import {
   formatMembershipCalendarDay,
 } from "../utils/membership";
 
+const CURRENT_MEMBERSHIPS_COLUMN_COUNT = 4;
+
 /** Membresías que cubren la fecha de consulta. */
 function CurrentMembershipsPage() {
-  const query = useMembershipDirectoryQuery({});
   const filters = useCurrentMembershipFilters();
+  const query = useMembershipDirectoryQuery(filters.requestFilters);
 
   const dateLabel =
     formatMembershipCalendarDay(filters.appliedDay) ?? filters.appliedDay;
@@ -44,8 +48,12 @@ function CurrentMembershipsPage() {
   }, [query.data, filters.appliedDay, filters.applied.planId]);
 
   function handleConsult() {
-    filters.applyFilters();
-    void query.refetch();
+    const isSameRequest = filters.applyFilters();
+
+    // A new server filter changes the query key, which fetches by itself.
+    if (isSameRequest) {
+      void query.refetch();
+    }
   }
 
   return (
@@ -66,19 +74,24 @@ function CurrentMembershipsPage() {
       <QueryStateView
         query={query}
         loadingTitle="Cargando membresías"
-        loadingDescription="Estamos reuniendo las membresías, los clientes y los planes."
+        loading={
+          <MembershipsLoadingSkeleton
+            columnCount={CURRENT_MEMBERSHIPS_COLUMN_COUNT}
+          />
+        }
         errorTitle="No pudimos cargar las membresías"
         getErrorMessage={getMembershipsErrorMessage}
         errorFallback="Revisa tu conexión e inténtalo de nuevo."
+        retryScope={filters.filterSignature}
       >
-        {(data, { isRefreshing }) => (
+        {(directory, { isRefreshing }) => (
           <div className="space-y-6">
             <CurrentMembershipsFilters
               date={filters.draft.date}
               onDateChange={filters.setDate}
               planId={filters.draft.planId}
               onPlanChange={filters.setPlanId}
-              plans={data.plans}
+              plans={directory.plans}
               onApply={handleConsult}
             />
 
@@ -87,6 +100,12 @@ function CurrentMembershipsPage() {
               dateLabel={dateLabel}
               filterSignature={filters.filterSignature}
               isRefreshing={isRefreshing}
+              emptyAction={
+                <CurrentMembershipsEmptyAction
+                  isPlanFiltered={filters.isPlanFiltered}
+                  onShowAllPlans={filters.showAllPlans}
+                />
+              }
             />
           </div>
         )}

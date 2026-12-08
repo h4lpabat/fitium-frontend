@@ -1,4 +1,5 @@
 import { CalendarDays } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { useListTable } from "@/shared/hooks/use-list-table";
 import { ListDataTable } from "@/shared/ui/organisms/list-data-table";
@@ -14,6 +15,8 @@ type CurrentMembershipsTableProps = {
   dateLabel: string;
   filterSignature: string;
   isRefreshing: boolean;
+  /** Way out of the empty state (reset a filter, widen the range...). */
+  emptyAction: ReactNode;
 };
 
 /** Tabla de membresías vigentes en la fecha consultada. */
@@ -22,6 +25,7 @@ function CurrentMembershipsTable({
   dateLabel,
   filterSignature,
   isRefreshing,
+  emptyAction,
 }: CurrentMembershipsTableProps) {
   const list = useListTable({
     features: currentMembershipFeatures,
@@ -43,6 +47,7 @@ function CurrentMembershipsTable({
         title: "No hay membresías vigentes en esa fecha",
         description:
           "Prueba con otra fecha o cambia el filtro de plan para ver otros resultados.",
+        action: emptyAction,
         icon: CalendarDays,
       }}
     />
