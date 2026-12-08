@@ -16,6 +16,12 @@ describe("queryKeys", () => {
     expect(queryKeys.memberships.directory()).toBe(
       queryKeys.memberships.directory(),
     );
+    // Each server filter gets its own cache entry under the directory prefix.
+    expect(queryKeys.memberships.directory({ status: "ACTIVE" })).toEqual([
+      "memberships",
+      "directory",
+      { status: "ACTIVE" },
+    ]);
   });
 
   it("products and inventory keep their values and stable prefixes", () => {

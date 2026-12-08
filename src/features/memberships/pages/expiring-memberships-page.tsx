@@ -23,7 +23,7 @@ import {
 
 /** Membresías activas que vencen dentro del rango seleccionado. */
 function ExpiringMembershipsPage() {
-  const query = useMembershipDirectoryQuery();
+  const query = useMembershipDirectoryQuery({});
   const filters = useExpiringMembershipFilters();
   const [todayDay] = useState(() => localDateToCalendarDay(new Date()));
   const rangeEndDay =

@@ -19,7 +19,7 @@ import {
 
 /** Membresías que cubren la fecha de consulta. */
 function CurrentMembershipsPage() {
-  const query = useMembershipDirectoryQuery();
+  const query = useMembershipDirectoryQuery({});
   const filters = useCurrentMembershipFilters();
 
   const dateLabel =

@@ -22,7 +22,11 @@ export const queryKeys = {
   },
   memberships: {
     all: ["memberships"] as const,
-    directory: () => MEMBERSHIPS_DIRECTORY_KEY,
+    /** Without filters it is the prefix to invalidate; with filters, the query key. */
+    directory: <TFilters>(filters?: TFilters) =>
+      filters === undefined
+        ? MEMBERSHIPS_DIRECTORY_KEY
+        : ([...MEMBERSHIPS_DIRECTORY_KEY, filters] as const),
   },
   products: {
     all: PRODUCTS_ROOT_KEY,

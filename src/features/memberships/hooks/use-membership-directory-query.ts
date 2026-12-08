@@ -9,29 +9,52 @@ import { queryKeys } from "@/shared/api/query-keys";
 import { getAllMemberships } from "../api/membership.api";
 import type { Membership } from "../types/membership";
 
+/**
+ * Memberships change only when a sale is made, so a minute of freshness
+ * avoids re-reading every page (and the backend's expire UPDATE per page) on
+ * each visit or window focus.
+ */
+export const MEMBERSHIP_DIRECTORY_STALE_TIME_MILLISECONDS = 60_000;
+
 export type MembershipDirectory = {
   memberships: Membership[];
   customers: Customer[];
   plans: MembershipPlan[];
 };
 
+/** Server-side filter: `ACTIVE` is the backend's effective status for today. */
+export type MembershipDirectoryFilters = {
+  status?: "ACTIVE";
+};
+
+function toRequestFilters({
+  status,
+}: MembershipDirectoryFilters): MembershipDirectoryFilters {
+  // The backend uses a strict schema: never send `status=undefined`.
+  return status === undefined ? {} : { status };
+}
+
 /**
- * Datos necesarios para las pantallas de membresías: membresías, clientes y
- * planes en una sola consulta. La API solo devuelve IDs, así que los nombres se
- * resuelven aquí.
+ * Data the membership pages need: memberships, customers and plans in one
+ * query. The API only returns IDs, so names are resolved from the catalogs.
  */
-export function useMembershipDirectoryQuery() {
+export function useMembershipDirectoryQuery(
+  filters: MembershipDirectoryFilters,
+) {
+  const requestFilters = toRequestFilters(filters);
+
   return useQuery({
-    queryKey: queryKeys.memberships.directory(),
+    queryKey: queryKeys.memberships.directory(requestFilters),
     queryFn: async (): Promise<MembershipDirectory> => {
       const [memberships, customers, plans] = await Promise.all([
-        getAllMemberships(),
+        getAllMemberships(requestFilters),
         getCustomers(),
         getMembershipPlans(),
       ]);
 
       return { memberships, customers, plans };
     },
+    staleTime: MEMBERSHIP_DIRECTORY_STALE_TIME_MILLISECONDS,
     retry: false,
   });
 }
