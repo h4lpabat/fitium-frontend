@@ -74,6 +74,14 @@ function ExpiringMembershipsPage() {
         }
       />
 
+      {/* Outside the query states: after an error the user can still query
+          another range. */}
+      <ExpiringMembershipsFilters
+        range={filters.draftRange}
+        onRangeChange={filters.setDraftRange}
+        onApply={handleConsult}
+      />
+
       <QueryStateView
         query={query}
         loadingTitle="Cargando membresías"
@@ -87,27 +95,19 @@ function ExpiringMembershipsPage() {
         errorFallback="Revisa tu conexión e inténtalo de nuevo."
       >
         {(_directory, { isRefreshing }) => (
-          <div className="space-y-6">
-            <ExpiringMembershipsFilters
-              range={filters.draftRange}
-              onRangeChange={filters.setDraftRange}
-              onApply={handleConsult}
-            />
-
-            <ExpiringMembershipsTable
-              rows={rows}
-              todayLabel={todayLabel}
-              rangeEndLabel={rangeEndLabel}
-              filterSignature={filters.filterSignature}
-              isRefreshing={isRefreshing}
-              emptyAction={
-                <ExpiringMembershipsEmptyAction
-                  isLongestRange={filters.isLongestRange}
-                  onShowLongestRange={filters.showLongestRange}
-                />
-              }
-            />
-          </div>
+          <ExpiringMembershipsTable
+            rows={rows}
+            todayLabel={todayLabel}
+            rangeEndLabel={rangeEndLabel}
+            filterSignature={filters.filterSignature}
+            isRefreshing={isRefreshing}
+            emptyAction={
+              <ExpiringMembershipsEmptyAction
+                isLongestRange={filters.isLongestRange}
+                onShowLongestRange={filters.showLongestRange}
+              />
+            }
+          />
         )}
       </QueryStateView>
     </div>

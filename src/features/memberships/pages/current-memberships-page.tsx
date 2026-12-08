@@ -2,6 +2,7 @@ import { CalendarClock } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
+import type { MembershipPlan } from "@/features/membership-plans/types/membership-plan";
 import { Button } from "@/shared/ui/atoms/button";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
@@ -20,6 +21,9 @@ import {
 } from "../utils/membership";
 
 const CURRENT_MEMBERSHIPS_COLUMN_COUNT = 4;
+
+/** Stable empty list while the plans are not loaded (loading or error). */
+const NO_PLANS: MembershipPlan[] = [];
 
 /** Membresías que cubren la fecha de consulta. */
 function CurrentMembershipsPage() {
@@ -71,6 +75,17 @@ function CurrentMembershipsPage() {
         }
       />
 
+      {/* Outside the query states: after an error the user can still query
+          another date or plan. */}
+      <CurrentMembershipsFilters
+        date={filters.draft.date}
+        onDateChange={filters.setDate}
+        planId={filters.draft.planId}
+        onPlanChange={filters.setPlanId}
+        plans={query.data?.plans ?? NO_PLANS}
+        onApply={handleConsult}
+      />
+
       <QueryStateView
         query={query}
         loadingTitle="Cargando membresías"
@@ -84,30 +99,19 @@ function CurrentMembershipsPage() {
         errorFallback="Revisa tu conexión e inténtalo de nuevo."
         retryScope={filters.filterSignature}
       >
-        {(directory, { isRefreshing }) => (
-          <div className="space-y-6">
-            <CurrentMembershipsFilters
-              date={filters.draft.date}
-              onDateChange={filters.setDate}
-              planId={filters.draft.planId}
-              onPlanChange={filters.setPlanId}
-              plans={directory.plans}
-              onApply={handleConsult}
-            />
-
-            <CurrentMembershipsTable
-              rows={rows}
-              dateLabel={dateLabel}
-              filterSignature={filters.filterSignature}
-              isRefreshing={isRefreshing}
-              emptyAction={
-                <CurrentMembershipsEmptyAction
-                  isPlanFiltered={filters.isPlanFiltered}
-                  onShowAllPlans={filters.showAllPlans}
-                />
-              }
-            />
-          </div>
+        {(_directory, { isRefreshing }) => (
+          <CurrentMembershipsTable
+            rows={rows}
+            dateLabel={dateLabel}
+            filterSignature={filters.filterSignature}
+            isRefreshing={isRefreshing}
+            emptyAction={
+              <CurrentMembershipsEmptyAction
+                isPlanFiltered={filters.isPlanFiltered}
+                onShowAllPlans={filters.showAllPlans}
+              />
+            }
+          />
         )}
       </QueryStateView>
     </div>

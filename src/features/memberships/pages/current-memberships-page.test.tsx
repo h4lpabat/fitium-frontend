@@ -205,6 +205,24 @@ describe("CurrentMembershipsPage", () => {
     expect(await screen.findByText("Ana Torres")).toBeInTheDocument();
   });
 
+  it("keeps the filters usable after an error so another query can be made", async () => {
+    getAllMemberships
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockResolvedValue([buildTestMembership("membership-ana")]);
+
+    const { user } = renderWithProviders(<CurrentMembershipsPage />);
+
+    await screen.findByRole("alert");
+
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por plan" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Consultar" }));
+
+    expect(await screen.findByText("Ana Torres")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("muestra el error con «Reintentar» y se recupera al reintentar", async () => {
     getAllMemberships
       .mockRejectedValueOnce(new Error("network down"))

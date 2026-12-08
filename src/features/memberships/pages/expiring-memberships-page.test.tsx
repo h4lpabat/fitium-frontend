@@ -209,6 +209,22 @@ describe("ExpiringMembershipsPage", () => {
     expect(screen.getByRole("radio", { name: "30 días" })).toBeChecked();
   });
 
+  it("keeps the range filter usable after an error so another query can be made", async () => {
+    getAllMemberships
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockResolvedValue(rangeMemberships());
+
+    const { user } = renderWithProviders(<ExpiringMembershipsPage />);
+
+    await screen.findByRole("alert");
+
+    await user.click(screen.getByRole("radio", { name: "15 días" }));
+    await user.click(screen.getByRole("button", { name: "Consultar" }));
+
+    expect(await screen.findByText("Beto Ramírez")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("muestra el error con «Reintentar» y se recupera al reintentar", async () => {
     getAllMemberships
       .mockRejectedValueOnce(new Error("network down"))

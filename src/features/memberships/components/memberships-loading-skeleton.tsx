@@ -9,7 +9,7 @@ type MembershipsLoadingSkeletonProps = {
 
 /**
  * First load of the membership pages: placeholders with the shape of the
- * filters card and the table, so nothing jumps when the data arrives.
+ * table (the filters are always rendered), so nothing jumps when data arrives.
  */
 function MembershipsLoadingSkeleton({
   columnCount,
@@ -27,18 +27,6 @@ function MembershipsLoadingSkeleton({
       <span className="sr-only">
         Estamos reuniendo las membresías, los clientes y los planes.
       </span>
-
-      <div
-        aria-hidden="true"
-        className="space-y-5 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.04]"
-      >
-        <Skeleton className="h-5 w-24" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Skeleton className="h-10" />
-          <Skeleton className="h-10" />
-          <Skeleton className="h-10" />
-        </div>
-      </div>
 
       <div
         aria-hidden="true"
