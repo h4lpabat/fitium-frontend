@@ -61,8 +61,25 @@ export function getCurrentMembershipsRequestFilters(
 }
 
 /**
+ * `true` if the same customer already has a non-cancelled membership that
+ * continues this one without a gap (the backend chains a renewal to start on
+ * the current `endDate`). Renewals start in the future, so they are looked up
+ * in the full list even though they are not listed themselves.
+ */
+function hasRenewal(membership: Membership, memberships: Membership[]) {
+  return memberships.some(
+    (candidate) =>
+      candidate.id !== membership.id &&
+      candidate.customerId === membership.customerId &&
+      candidate.status !== "CANCELLED" &&
+      candidate.startDate <= membership.endDate &&
+      candidate.endDate > membership.endDate,
+  );
+}
+
+/**
  * Membresías activas cuyo último día de acceso cae entre hoy y el final del
- * rango (ambos incluidos).
+ * rango (ambos incluidos), salvo las que el cliente ya renovó.
  */
 export function filterExpiringMemberships(
   memberships: Membership[],
@@ -88,7 +105,8 @@ export function filterExpiringMemberships(
     return (
       lastAccessDay !== null &&
       lastAccessDay >= today &&
-      lastAccessDay <= rangeEnd
+      lastAccessDay <= rangeEnd &&
+      !hasRenewal(membership, memberships)
     );
   });
 }

@@ -81,16 +81,28 @@ describe("filtros de membresías", () => {
   });
 
   it("encuentra los vencimientos del rango, con ambos extremos incluidos", () => {
+    // One customer per membership: same-customer rows would be renewals.
     const memberships = [
-      membership("due-today", { endDate: "2026-12-09" }),
-      membership("due-last-day", { endDate: "2026-12-12" }),
-      membership("due-outside", { endDate: "2026-12-13" }),
-      membership("already-expired", { endDate: "2026-12-08" }),
+      membership("due-today", { customerId: "cus-1", endDate: "2026-12-09" }),
+      membership("due-last-day", {
+        customerId: "cus-2",
+        endDate: "2026-12-12",
+      }),
+      membership("due-outside", {
+        customerId: "cus-3",
+        endDate: "2026-12-13",
+      }),
+      membership("already-expired", {
+        customerId: "cus-4",
+        endDate: "2026-12-08",
+      }),
       membership("future", {
+        customerId: "cus-5",
         startDate: "2026-12-09",
         endDate: "2026-12-10",
       }),
       membership("cancelled", {
+        customerId: "cus-6",
         endDate: "2026-12-10",
         status: "CANCELLED",
       }),
@@ -99,6 +111,76 @@ describe("filtros de membresías", () => {
     expect(
       filterExpiringMemberships(memberships, "2026-12-08", 3),
     ).toEqual([memberships[0], memberships[1]]);
+  });
+});
+
+describe("expiring memberships with renewals", () => {
+  it("skips a membership whose customer already bought the next one", () => {
+    const memberships = [
+      membership("renewed-current", {
+        customerId: "cus-renewed",
+        endDate: "2026-12-10",
+      }),
+      // Chained renewal: starts on the current endDate, so it is in the future.
+      membership("renewed-next", {
+        customerId: "cus-renewed",
+        startDate: "2026-12-10",
+        endDate: "2027-01-10",
+      }),
+      membership("not-renewed", {
+        customerId: "cus-alone",
+        endDate: "2026-12-10",
+      }),
+    ];
+
+    expect(
+      filterExpiringMemberships(memberships, "2026-12-08", 7).map(
+        (expiring) => expiring.id,
+      ),
+    ).toEqual(["not-renewed"]);
+  });
+
+  it("still lists it when the renewal was cancelled, belongs to someone else or leaves a gap", () => {
+    const memberships = [
+      membership("cancelled-renewal-current", {
+        customerId: "cus-a",
+        endDate: "2026-12-10",
+      }),
+      membership("cancelled-renewal-next", {
+        customerId: "cus-a",
+        startDate: "2026-12-10",
+        endDate: "2027-01-10",
+        status: "CANCELLED",
+      }),
+      membership("other-customer-current", {
+        customerId: "cus-b",
+        endDate: "2026-12-10",
+      }),
+      membership("other-customer-next", {
+        customerId: "cus-c",
+        startDate: "2026-12-10",
+        endDate: "2027-01-10",
+      }),
+      membership("gap-current", {
+        customerId: "cus-d",
+        endDate: "2026-12-10",
+      }),
+      membership("gap-next", {
+        customerId: "cus-d",
+        startDate: "2026-12-11",
+        endDate: "2027-01-11",
+      }),
+    ];
+
+    expect(
+      filterExpiringMemberships(memberships, "2026-12-08", 7).map(
+        (expiring) => expiring.id,
+      ),
+    ).toEqual([
+      "cancelled-renewal-current",
+      "other-customer-current",
+      "gap-current",
+    ]);
   });
 });
 
