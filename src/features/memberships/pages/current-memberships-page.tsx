@@ -6,6 +6,7 @@ import type { MembershipPlan } from "@/features/membership-plans/types/membershi
 import { Button } from "@/shared/ui/atoms/button";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
+import { localDateToCalendarDay } from "@/shared/utils/calendar-day";
 
 import { getMembershipsErrorMessage } from "../api/membership.api";
 import { CurrentMembershipsFilters } from "../components/current-memberships-filters";
@@ -14,6 +15,7 @@ import { CurrentMembershipsEmptyAction } from "../components/memberships-empty-a
 import { MembershipsLoadingSkeleton } from "../components/memberships-loading-skeleton";
 import { useCurrentMembershipFilters } from "../hooks/use-current-membership-filters";
 import { useMembershipDirectoryQuery } from "../hooks/use-membership-directory-query";
+import { useSettledFilters } from "../hooks/use-settled-filters";
 import {
   buildMembershipRows,
   filterCurrentMemberships,
@@ -30,8 +32,9 @@ function CurrentMembershipsPage() {
   const filters = useCurrentMembershipFilters();
   const query = useMembershipDirectoryQuery(filters.requestFilters);
 
-  const dateLabel =
-    formatMembershipCalendarDay(filters.appliedDay) ?? filters.appliedDay;
+  const shownFilters = useSettledFilters(filters.applied, query);
+  const shownDay = localDateToCalendarDay(shownFilters.date);
+  const dateLabel = formatMembershipCalendarDay(shownDay) ?? shownDay;
 
   const rows = useMemo(() => {
     if (!query.data) {
@@ -40,8 +43,8 @@ function CurrentMembershipsPage() {
 
     const visibleMemberships = filterCurrentMemberships(
       query.data.memberships,
-      filters.appliedDay,
-      filters.applied.planId,
+      shownDay,
+      shownFilters.planId,
     );
 
     return buildMembershipRows(
@@ -49,7 +52,7 @@ function CurrentMembershipsPage() {
       query.data.customers,
       query.data.plans,
     );
-  }, [query.data, filters.appliedDay, filters.applied.planId]);
+  }, [query.data, shownDay, shownFilters.planId]);
 
   function handleConsult() {
     const isSameRequest = filters.applyFilters();

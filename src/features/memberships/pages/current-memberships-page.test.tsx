@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/shared/test/render";
 
+import type { Membership } from "../types/membership";
 import { formatMembershipCalendarDay } from "../utils/membership";
 import { CurrentMembershipsPage } from "./current-memberships-page";
 import {
@@ -158,6 +159,70 @@ describe("CurrentMembershipsPage", () => {
       await screen.findByText("Membresías activas al 08 de diciembre de 2026."),
     ).toBeInTheDocument();
     expect(getAllMemberships).toHaveBeenLastCalledWith({ status: "ACTIVE" });
+  });
+
+  it("while a past date loads, keeps the previous date's rows and never shows a false empty state", async () => {
+    let resolveHistory: (memberships: Membership[]) => void = () => {};
+    const history = new Promise<Membership[]>((resolve) => {
+      resolveHistory = resolve;
+    });
+    getAllMemberships.mockImplementation(
+      (filters: { status?: string }) =>
+        filters.status === "ACTIVE"
+          ? Promise.resolve([
+              buildTestMembership("membership-ana", {
+                startDate: shiftBusinessDays(-3),
+              }),
+            ])
+          : history,
+    );
+
+    const { user } = renderWithProviders(<CurrentMembershipsPage />);
+
+    expect(await screen.findByText("Ana Torres")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: /^Fecha de consulta/ }),
+    );
+    const dayButtons = (await screen.findAllByRole("gridcell"))
+      .map((cell) => cell.querySelector("button"))
+      .filter((button): button is HTMLButtonElement => button !== null);
+    const firstOfDecember = dayButtons.find(
+      (button) => button.textContent === "1",
+    );
+    await user.click(firstOfDecember as HTMLButtonElement);
+    await user.click(screen.getByRole("button", { name: "Consultar" }));
+
+    await waitFor(() =>
+      expect(getAllMemberships).toHaveBeenLastCalledWith({}),
+    );
+    expect(
+      screen.queryByText("No hay membresías vigentes en esa fecha", {
+        selector: "[data-slot='empty-title']",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Membresías activas al 07 de diciembre de 2026."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Ana Torres")).toBeInTheDocument();
+
+    await act(async () => {
+      resolveHistory([
+        buildTestMembership("membership-carol", {
+          customerId: "cus-carol",
+          startDate: shiftBusinessDays(-20),
+          endDate: shiftBusinessDays(-2),
+          status: "EXPIRED",
+          isCurrent: false,
+        }),
+      ]);
+    });
+
+    expect(
+      await screen.findByText("Membresías activas al 01 de diciembre de 2026."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Carol Gómez")).toBeInTheDocument();
+    expect(screen.queryByText("Ana Torres")).not.toBeInTheDocument();
   });
 
   it("muestra un esqueleto mientras carga", async () => {
