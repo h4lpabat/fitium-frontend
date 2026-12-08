@@ -34,14 +34,14 @@ function CurrentMembershipsPage() {
       return [];
     }
 
-    const visible = filterCurrentMemberships(
+    const visibleMemberships = filterCurrentMemberships(
       query.data.memberships,
       filters.appliedDay,
       filters.applied.planId,
     );
 
     return buildMembershipRows(
-      visible,
+      visibleMemberships,
       query.data.customers,
       query.data.plans,
     );

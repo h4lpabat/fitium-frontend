@@ -35,21 +35,23 @@ export async function getMemberships(
 export async function getAllMemberships(
   filters: Omit<MembershipListFilters, "page" | "pageSize"> = {},
 ): Promise<Membership[]> {
-  const items: Membership[] = [];
+  const memberships: Membership[] = [];
   let page = 1;
 
   while (true) {
-    const result = await getMemberships({
+    const membershipsPage = await getMemberships({
       ...filters,
       page,
       pageSize: MEMBERSHIPS_PAGE_SIZE,
     });
-    items.push(...result.items);
+    memberships.push(...membershipsPage.items);
 
-    const lastPage = Math.ceil(result.total / result.pageSize);
+    const lastPage = Math.ceil(
+      membershipsPage.total / membershipsPage.pageSize,
+    );
 
-    if (result.items.length === 0 || page >= lastPage) {
-      return items;
+    if (membershipsPage.items.length === 0 || page >= lastPage) {
+      return memberships;
     }
 
     page += 1;

@@ -41,14 +41,14 @@ function ExpiringMembershipsPage() {
       return [];
     }
 
-    const visible = filterExpiringMemberships(
+    const visibleMemberships = filterExpiringMemberships(
       query.data.memberships,
       businessToday,
       filters.appliedRange,
     );
 
     return buildMembershipRows(
-      visible,
+      visibleMemberships,
       query.data.customers,
       query.data.plans,
     );
