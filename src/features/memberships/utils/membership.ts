@@ -1,82 +1,18 @@
 import type { Customer } from "@/features/customers/types/customer";
 import { getCustomerFullName } from "@/features/customers/utils/customer";
 import type { MembershipPlan } from "@/features/membership-plans/types/membership-plan";
+import { addCalendarDays, formatCalendarDay } from "@/shared/utils/calendar-day";
 
 import type {
   Membership,
   MembershipListRow,
 } from "../types/membership";
 
-const CALENDAR_DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
-
 export const ALL_PLANS = "all";
 
 export const EXPIRING_RANGE_OPTIONS = [3, 7, 15, 30] as const;
 
-const calendarDayFormatter = new Intl.DateTimeFormat("es-ES", {
-  day: "2-digit",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
 const collator = new Intl.Collator("es", { sensitivity: "base" });
-
-function parseCalendarDay(value: string): Date | null {
-  const match = CALENDAR_DAY_PATTERN.exec(value);
-
-  if (!match) {
-    return null;
-  }
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const date = new Date(Date.UTC(year, month - 1, day));
-
-  if (
-    date.getUTCFullYear() !== year ||
-    date.getUTCMonth() !== month - 1 ||
-    date.getUTCDate() !== day
-  ) {
-    return null;
-  }
-
-  return date;
-}
-
-function toUtcCalendarDay(date: Date): string {
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(date.getUTCDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-/** Serializa una fecha local como día de calendario `YYYY-MM-DD`. */
-export function toCalendarDay(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-/** Suma días a un día de calendario. `null` si la fecha no es válida. */
-export function addCalendarDays(
-  value: string,
-  days: number,
-): string | null {
-  const date = parseCalendarDay(value);
-
-  if (!date) {
-    return null;
-  }
-
-  date.setUTCDate(date.getUTCDate() + days);
-
-  return toUtcCalendarDay(date);
-}
 
 /**
  * Último día con acceso. El servidor devuelve `endDate` como día exclusivo,
@@ -92,9 +28,8 @@ export function formatMembershipCalendarDay(
   isExclusiveEnd = false,
 ): string | null {
   const shownDay = isExclusiveEnd ? getLastAccessCalendarDay(value) : value;
-  const date = shownDay ? parseCalendarDay(shownDay) : null;
 
-  return date ? calendarDayFormatter.format(date) : null;
+  return shownDay ? formatCalendarDay(shownDay) : null;
 }
 
 /** Membresías que cubren el día consultado y no están canceladas. */

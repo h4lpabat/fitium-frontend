@@ -5,6 +5,10 @@ import { Link } from "react-router-dom";
 import { Button } from "@/shared/ui/atoms/button";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
+import {
+  addCalendarDays,
+  localDateToCalendarDay,
+} from "@/shared/utils/calendar-day";
 
 import { getMembershipsErrorMessage } from "../api/membership.api";
 import { ExpiringMembershipsFilters } from "../components/expiring-memberships-filters";
@@ -12,18 +16,16 @@ import { ExpiringMembershipsTable } from "../components/expiring-memberships-tab
 import { useExpiringMembershipFilters } from "../hooks/use-expiring-membership-filters";
 import { useMembershipDirectoryQuery } from "../hooks/use-membership-directory-query";
 import {
-  addCalendarDays,
   buildMembershipRows,
   filterExpiringMemberships,
   formatMembershipCalendarDay,
-  toCalendarDay,
 } from "../utils/membership";
 
 /** Membresías activas que vencen dentro del rango seleccionado. */
 function ExpiringMembershipsPage() {
   const query = useMembershipDirectoryQuery();
   const filters = useExpiringMembershipFilters();
-  const [todayDay] = useState(() => toCalendarDay(new Date()));
+  const [todayDay] = useState(() => localDateToCalendarDay(new Date()));
   const rangeEndDay =
     addCalendarDays(todayDay, filters.appliedRange) ?? todayDay;
   const todayLabel = formatMembershipCalendarDay(todayDay) ?? todayDay;

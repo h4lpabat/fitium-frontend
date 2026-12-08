@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 
-import { ALL_PLANS, toCalendarDay } from "../utils/membership";
+import { localDateToCalendarDay } from "@/shared/utils/calendar-day";
+
+import { ALL_PLANS } from "../utils/membership";
 
 type CurrentMembershipDraft = {
   date: Date;
@@ -19,7 +21,7 @@ export function useCurrentMembershipFilters() {
   const [applied, setApplied] = useState<CurrentMembershipDraft>(draft);
 
   const appliedDay = useMemo(
-    () => toCalendarDay(applied.date),
+    () => localDateToCalendarDay(applied.date),
     [applied.date],
   );
   const filterSignature = `${appliedDay}|${applied.planId}`;

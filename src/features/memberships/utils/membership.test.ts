@@ -5,13 +5,11 @@ import type { MembershipPlan } from "@/features/membership-plans/types/membershi
 
 import type { Membership } from "../types/membership";
 import {
-  addCalendarDays,
   buildMembershipRows,
   filterCurrentMemberships,
   filterExpiringMemberships,
   formatMembershipCalendarDay,
   getLastAccessCalendarDay,
-  toCalendarDay,
 } from "./membership";
 
 function membership(
@@ -51,13 +49,6 @@ const plan: MembershipPlan = {
 };
 
 describe("fechas de membresía", () => {
-  it("suma días de calendario, incluso en meses y años bisiestos", () => {
-    expect(addCalendarDays("2026-12-31", 1)).toBe("2027-01-01");
-    expect(addCalendarDays("2024-02-28", 1)).toBe("2024-02-29");
-    expect(addCalendarDays("2026-12-01", -1)).toBe("2026-11-30");
-    expect(addCalendarDays("2026-02-31", 1)).toBeNull();
-  });
-
   it("muestra el último día de acceso de un vencimiento exclusivo", () => {
     expect(getLastAccessCalendarDay("2026-12-09")).toBe("2026-12-08");
     expect(formatMembershipCalendarDay("2026-12-09", true)).toBe(
@@ -66,10 +57,6 @@ describe("fechas de membresía", () => {
     expect(formatMembershipCalendarDay("2026-12-31")).toBe(
       "31 de diciembre de 2026",
     );
-  });
-
-  it("serializa una fecha local como día de calendario", () => {
-    expect(toCalendarDay(new Date(2026, 11, 8, 23, 30))).toBe("2026-12-08");
   });
 });
 

@@ -8,9 +8,10 @@ import { renderWithProviders } from "@/shared/test/render";
 import type { Membership } from "../types/membership";
 import {
   addCalendarDays,
-  formatMembershipCalendarDay,
-  toCalendarDay,
-} from "../utils/membership";
+  localDateToCalendarDay,
+} from "@/shared/utils/calendar-day";
+
+import { formatMembershipCalendarDay } from "../utils/membership";
 import { CurrentMembershipsPage } from "./current-memberships-page";
 import { ExpiringMembershipsPage } from "./expiring-memberships-page";
 
@@ -132,7 +133,7 @@ function membership(
 
 beforeEach(() => {
   vi.clearAllMocks();
-  today = toCalendarDay(new Date());
+  today = localDateToCalendarDay(new Date());
   getCustomers.mockResolvedValue(customers);
   getMembershipPlans.mockResolvedValue(plans);
 });
