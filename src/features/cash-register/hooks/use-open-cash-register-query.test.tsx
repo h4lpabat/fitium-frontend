@@ -51,4 +51,11 @@ describe("useOpenCashRegisterQuery", () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+
+  it("does not ask for the open register while it is not needed (enabled: false)", () => {
+    const { result } = renderQueryHook(() => hook({ enabled: false }));
+
+    expect(result.current.fetchStatus).toBe("idle");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
 });
