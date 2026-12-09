@@ -18,7 +18,9 @@ import {
   getCustomerById,
   getCustomerHistory,
   getCustomers,
+  isCustomerNotFoundError,
 } from "./customer.api";
+import { AxiosError, AxiosHeaders } from "axios";
 
 const INCOMPLETE_RESPONSE_MESSAGE =
   /El servidor envió datos de clientes incompletos/;
@@ -258,5 +260,26 @@ describe("getCustomerHistory", () => {
     await expect(getCustomerHistory("cus-1")).rejects.toThrow(
       INCOMPLETE_RESPONSE_MESSAGE,
     );
+  });
+});
+
+describe("isCustomerNotFoundError", () => {
+  function buildHttpError(status: number) {
+    return new AxiosError("Request failed", "ERR_BAD_REQUEST", undefined, null, {
+      status,
+      statusText: "",
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+      data: { success: false, message: "Cliente no encontrado" },
+    });
+  }
+
+  it("is true only when the server says the customer does not exist (404)", () => {
+    expect(isCustomerNotFoundError(buildHttpError(404))).toBe(true);
+    expect(isCustomerNotFoundError(buildHttpError(500))).toBe(false);
+    expect(
+      isCustomerNotFoundError(new AxiosError("Network Error", "ERR_NETWORK")),
+    ).toBe(false);
+    expect(isCustomerNotFoundError(new Error("boom"))).toBe(false);
   });
 });

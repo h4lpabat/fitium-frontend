@@ -1,6 +1,11 @@
 import { Link } from "react-router-dom";
 
-import { getCustomerFullName, useCustomerByIdQuery } from "@/features/customers";
+import {
+  getCustomerFullName,
+  isCustomerNotFoundError,
+  useCustomerByIdQuery,
+} from "@/features/customers";
+import { RetryButton } from "@/shared/ui/molecules/retry-button";
 
 type SaleCustomerValueProps = {
   customerId: string | null;
@@ -12,8 +17,8 @@ function MutedText({ text }: { text: string }) {
 
 /**
  * Customer of the sale as a link to their page. Known data stays visible when
- * a later refresh fails; a request paused without network is not shown as
- * loading forever.
+ * a later refresh fails. A customer that no longer exists (404) is told apart
+ * from a failed load (network, server, paused offline), which can be retried.
  */
 function SaleCustomerValue({ customerId }: SaleCustomerValueProps) {
   const customerQuery = useCustomerByIdQuery(customerId);
@@ -39,7 +44,23 @@ function SaleCustomerValue({ customerId }: SaleCustomerValueProps) {
     return <MutedText text="Cargando cliente…" />;
   }
 
-  return <MutedText text="Cliente no disponible" />;
+  if (isCustomerNotFoundError(customerQuery.error)) {
+    return <MutedText text="El cliente ya no existe" />;
+  }
+
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <MutedText text="No pudimos cargar el cliente" />
+      <RetryButton
+        size="sm"
+        variant="outline"
+        aria-label="Reintentar cargar el cliente"
+        onRetry={() => customerQuery.refetch()}
+        isRetrying={customerQuery.isFetching}
+        loadingMessage="Cargando cliente…"
+      />
+    </span>
+  );
 }
 
 export { SaleCustomerValue };

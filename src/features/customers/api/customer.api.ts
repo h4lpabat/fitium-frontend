@@ -1,3 +1,5 @@
+import axios from "axios";
+
 import { getApiErrorMessage, http, type ApiResponse } from "@/shared/api/http";
 import type { Customer } from "@/features/customers/types/customer";
 import type { CustomerHistory } from "@/features/customers/types/customer-history";
@@ -82,6 +84,11 @@ export async function changeStatusCustomer(
   );
 
   return parseCustomerResponse(response.data.data);
+}
+
+/** `true` when the server says the customer does not exist (404). */
+export function isCustomerNotFoundError(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 404;
 }
 
 export function getCustomerErrorMessage(

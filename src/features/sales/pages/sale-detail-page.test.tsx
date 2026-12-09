@@ -24,7 +24,10 @@ vi.mock("@/features/sales/api/sale.api", async (importOriginal) => ({
   getSaleById,
 }));
 
-vi.mock("@/features/customers/api/customer.api", () => ({
+vi.mock("@/features/customers/api/customer.api", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/features/customers/api/customer.api")
+  >()),
   getCustomerById,
 }));
 
@@ -246,15 +249,43 @@ describe("SaleDetailPage - success", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps the sale visible when the customer cannot be loaded", async () => {
-    getCustomerById.mockRejectedValue(new Error("boom"));
+  it("M-3: a customer load failure says so and can be retried, keeping the sale visible", async () => {
+    getCustomerById
+      .mockRejectedValueOnce(buildHttpError(500, "Error interno del servidor"))
+      .mockResolvedValue(customer);
 
-    renderPage();
+    const { user } = renderPage();
 
-    expect(await screen.findByText("Cliente no disponible")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No pudimos cargar el cliente"),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("table", { name: "Líneas de la venta" }),
     ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Reintentar cargar el cliente" }),
+    );
+
+    expect(
+      await screen.findByRole("link", { name: "María López" }),
+    ).toHaveAttribute("href", "/clientes/customer-1");
+    expect(getCustomerById).toHaveBeenCalledTimes(2);
+  });
+
+  it("M-3: a customer that no longer exists is told apart, without a retry", async () => {
+    getCustomerById.mockRejectedValue(
+      buildHttpError(404, "Cliente no encontrado"),
+    );
+
+    renderPage();
+
+    expect(
+      await screen.findByText("El cliente ya no existe"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Reintentar cargar el cliente" }),
+    ).not.toBeInTheDocument();
   });
 
   it("explains empty lines and payments", async () => {
