@@ -2,8 +2,8 @@ import { Wallet } from "lucide-react";
 import { useMemo } from "react";
 
 import { useAuthStore } from "@/features/auth";
-import { useCashRegisterHistoryQuery } from "@/features/cash-register/hooks/use-cash-register-history-query";
-import { useCustomersQuery } from "@/features/customers/hooks/use-customers-query";
+import { useCashRegisterHistoryQuery } from "@/features/cash-register";
+import { useCustomersQuery } from "@/features/customers";
 import { Button } from "@/shared/ui/atoms/button";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { QueryStateView } from "@/shared/ui/organisms/query-state-view";

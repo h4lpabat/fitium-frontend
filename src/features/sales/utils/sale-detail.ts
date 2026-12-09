@@ -1,4 +1,4 @@
-import type { AuthUser } from "@/features/auth/types/auth-session.type";
+import type { AuthUser } from "@/features/auth";
 import { parseApiDate } from "@/shared/utils/date";
 
 import type {

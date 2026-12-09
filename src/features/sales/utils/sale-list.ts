@@ -1,6 +1,5 @@
-import type { AuthUser } from "@/features/auth/types/auth-session.type";
-import type { Customer } from "@/features/customers/types/customer";
-import { getCustomerFullName } from "@/features/customers/utils/customer";
+import type { AuthUser } from "@/features/auth";
+import { getCustomerFullName, type Customer } from "@/features/customers";
 import { parseApiDate } from "@/shared/utils/date";
 
 import type { SaleSummaryOutput } from "../api/sale-response";

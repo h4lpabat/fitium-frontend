@@ -1,7 +1,7 @@
 import { RotateCcw, Search } from "lucide-react";
 import type { FormEvent, RefObject } from "react";
 
-import type { CashRegisterHistoryItem } from "@/features/cash-register/types/cash-register.type";
+import type { CashRegisterHistoryItem } from "@/features/cash-register";
 import { Button } from "@/shared/ui/atoms/button";
 import { Label } from "@/shared/ui/atoms/label";
 import { DatePicker } from "@/shared/ui/organisms/date-picker";

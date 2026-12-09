@@ -1,5 +1,7 @@
-import type { CashRegisterHistoryItem } from "@/features/cash-register/types/cash-register.type";
-import { parseCashRegisterDate } from "@/features/cash-register/utils/cash-register";
+import {
+  parseCashRegisterDate,
+  type CashRegisterHistoryItem,
+} from "@/features/cash-register";
 import { Label } from "@/shared/ui/atoms/label";
 import {
   Select,
