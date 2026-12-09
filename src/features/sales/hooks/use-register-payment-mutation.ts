@@ -1,0 +1,111 @@
+import { useQueryClient } from "@tanstack/react-query";
+
+import { isSessionExpiredError } from "@/shared/api/http";
+import { queryKeys } from "@/shared/api/query-keys";
+import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
+import { formatCurrency } from "@/shared/utils/format";
+
+import {
+  getRegisterPaymentErrorMessage,
+  registerPayment,
+  type RegisterPaymentInput,
+} from "../api/register-payment.api";
+import type { RegisterPaymentOutput } from "../api/register-payment-response";
+import type { SaleDetailOutput } from "../api/sale-response";
+
+type UseRegisterPaymentMutationOptions = {
+  onRegistered: (registeredPayment: RegisterPaymentOutput) => void;
+};
+
+/**
+ * Everything a payment changes on the backend: the sale (balance, status and
+ * payments, in the list and the detail), the customer's history and balance,
+ * and the open register (its totals). Memberships, stock and inventory are
+ * not touched by `RegisterInstallmentPaymentUseCase`.
+ */
+const PAYMENT_AFFECTED_KEYS = [
+  queryKeys.sales.all,
+  queryKeys.customers.all,
+  queryKeys.cashRegisters.all,
+] as const;
+
+/**
+ * Same-shape update of a cached sale detail: the new payment and the balance
+ * and status the server returned. The answer's `sale` is a partial header, so
+ * it is never stored as a sale by itself.
+ */
+function addRegisteredPayment(
+  saleDetail: SaleDetailOutput,
+  { payment, sale }: RegisterPaymentOutput,
+): SaleDetailOutput {
+  return {
+    ...saleDetail,
+    total: sale.total,
+    pendingBalance: sale.pendingBalance,
+    status: sale.status,
+    payments: [
+      ...saleDetail.payments,
+      {
+        id: payment.id,
+        amount: payment.amount,
+        method: payment.method,
+        createdAt: payment.createdAt,
+      },
+    ],
+  };
+}
+
+function getSuccessDescription({ payment, sale }: RegisterPaymentOutput) {
+  const registeredAmount = `Se registró ${formatCurrency(payment.amount)}.`;
+
+  return sale.pendingBalance > 0
+    ? `${registeredAmount} Saldo pendiente: ${formatCurrency(sale.pendingBalance)}.`
+    : `${registeredAmount} La venta quedó pagada.`;
+}
+
+/**
+ * Registers a payment. On success the cached detail (if any) shows it at
+ * once and every affected screen reloads; on a refusal the sale and the open
+ * register are reloaded so the screen shows the current balance and register.
+ */
+export function useRegisterPaymentMutation({
+  onRegistered,
+}: UseRegisterPaymentMutationOptions) {
+  const queryClient = useQueryClient();
+
+  return useToastMutation<RegisterPaymentOutput, RegisterPaymentInput>({
+    mutationFn: (paymentInput) => registerPayment(paymentInput),
+    invalidateKeys: PAYMENT_AFFECTED_KEYS,
+    successToast: (registeredPayment) => ({
+      title: "Abono registrado",
+      description: getSuccessDescription(registeredPayment),
+    }),
+    errorDisplay: "inline",
+    getErrorMessage: getRegisterPaymentErrorMessage,
+    onSuccess: (registeredPayment) => {
+      const saleDetailKey = queryKeys.sales.detail(registeredPayment.sale.id);
+      const cachedSaleDetail =
+        queryClient.getQueryData<SaleDetailOutput>(saleDetailKey);
+
+      if (cachedSaleDetail) {
+        queryClient.setQueryData(
+          saleDetailKey,
+          addRegisteredPayment(cachedSaleDetail, registeredPayment),
+        );
+      }
+      onRegistered(registeredPayment);
+    },
+    onError: (error, { saleId }) => {
+      if (isSessionExpiredError(error)) {
+        return;
+      }
+
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.sales.detail(saleId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.cashRegisters.open(),
+      });
+    },
+  });
+}
