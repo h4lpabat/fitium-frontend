@@ -22,8 +22,10 @@ export const CANCEL_SALE_ERROR_MESSAGES: Record<CancelSaleErrorCode, string> = {
     "La caja en la que se registró esta venta ya se cerró, así que ya no se puede anular. La venta no cambió.",
   SALE_ALREADY_CANCELLED:
     "Esta venta ya estaba anulada. Vuelve al detalle para ver quién la anuló y por qué.",
+  // Backend rule: a still-running membership of this sale has a membership of
+  // another, not cancelled sale chained after it (starting on or after its end).
   SALE_HAS_LATER_MEMBERSHIP:
-    "El cliente compró después otro plan que empieza cuando termina el de esta venta. Anula primero esa venta más reciente.",
+    "El cliente tiene la membresía de otra venta más reciente que empieza después de la de esta venta. Para no dejarlo sin acceso entre medio, anula primero esa venta y después esta.",
   SALE_INVALID_CANCELLATION_REASON:
     "Revisa el motivo: debe tener entre 3 y 255 caracteres y solo texto normal.",
   SALE_NOT_FOUND:
@@ -63,6 +65,27 @@ export function getCancelSaleErrorCode(error: unknown): string | null {
   const code = error.response?.data?.code;
 
   return typeof code === "string" && code ? code : null;
+}
+
+/**
+ * Sale to cancel first after a `SALE_HAS_LATER_MEMBERSHIP` refusal: the
+ * backend sends it in `details.laterSaleId`. `null` for any other error.
+ */
+export function getCancelSaleLaterSaleId(error: unknown): string | null {
+  if (
+    getCancelSaleErrorCode(error) !== "SALE_HAS_LATER_MEMBERSHIP" ||
+    !axios.isAxiosError<ApiResponse<unknown> & { details?: unknown }>(error)
+  ) {
+    return null;
+  }
+
+  const details = error.response?.data?.details;
+  const laterSaleId =
+    typeof details === "object" && details !== null && "laterSaleId" in details
+      ? details.laterSaleId
+      : null;
+
+  return typeof laterSaleId === "string" && laterSaleId ? laterSaleId : null;
 }
 
 export function getCancelSaleErrorMessage(

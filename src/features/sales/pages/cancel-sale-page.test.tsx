@@ -68,13 +68,19 @@ function money(amount: number) {
   return formatCurrency(amount).replace(/\s/g, " ");
 }
 
-function buildHttpError(status: number, code: string) {
+function buildHttpError(status: number, code: string, details?: unknown) {
   return new AxiosError("Request failed", "ERR_BAD_REQUEST", undefined, null, {
     status,
     statusText: "",
     headers: {},
     config: { headers: new AxiosHeaders() },
-    data: { success: false, statusCode: status, code, message: "technical" },
+    data: {
+      success: false,
+      statusCode: status,
+      code,
+      message: "technical",
+      details,
+    },
   });
 }
 
@@ -253,8 +259,14 @@ describe("CancelSalePage", () => {
     expect(within(cancellation).getByText("Venta duplicada")).toBeInTheDocument();
   });
 
-  it("explains a refusal from the server in plain Spanish and stays on the page", async () => {
-    cancelSale.mockRejectedValue(buildHttpError(409, "SALE_HAS_LATER_MEMBERSHIP"));
+  it("explains a refusal from the server in plain Spanish, links the later sale and stays on the page", async () => {
+    cancelSale.mockRejectedValue(
+      buildHttpError(409, "SALE_HAS_LATER_MEMBERSHIP", {
+        saleId: "sale-1",
+        laterSaleId: "sale-9",
+        laterMembershipId: "membership-9",
+      }),
+    );
     const { user } = renderPage();
 
     await user.type(await findReasonField(), "Venta duplicada");
@@ -263,8 +275,11 @@ describe("CancelSalePage", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("No se pudo anular la venta");
     expect(alert).toHaveTextContent(
-      "El cliente compró después otro plan que empieza cuando termina el de esta venta. Anula primero esa venta más reciente.",
+      "El cliente tiene la membresía de otra venta más reciente que empieza después de la de esta venta.",
     );
+    expect(
+      screen.getByRole("link", { name: "Ver la venta más reciente" }),
+    ).toHaveAttribute("href", "/ventas/sale-9");
     expect(await findReasonField()).toHaveValue("Venta duplicada");
   });
 

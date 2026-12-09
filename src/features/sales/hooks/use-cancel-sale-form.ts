@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
+import { getCancelSaleLaterSaleId } from "../api/cancel-sale.api";
 import {
   EMPTY_CANCEL_SALE_FORM_VALUES,
   cancelSaleFormSchema,
@@ -48,6 +49,8 @@ export function useCancelSaleForm(saleId: string) {
     reasonFieldProps: form.register("reason"),
     reasonError: form.formState.errors.reason?.message,
     serverErrorMessage: mutation.errorMessage,
+    /** Sale to cancel first when the backend refused for a later membership. */
+    laterSaleId: mutation.error ? getCancelSaleLaterSaleId(mutation.error) : null,
     isSubmitting,
     handleFormSubmit,
   };

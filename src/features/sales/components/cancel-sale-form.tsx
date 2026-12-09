@@ -27,6 +27,7 @@ function CancelSaleForm({ saleId }: CancelSaleFormProps) {
     reasonFieldProps,
     reasonError,
     serverErrorMessage,
+    laterSaleId,
     isSubmitting,
     handleFormSubmit,
   } = useCancelSaleForm(saleId);
@@ -57,10 +58,19 @@ function CancelSaleForm({ saleId }: CancelSaleFormProps) {
         )}
       </FormField>
 
-      <FormErrorAlert
-        title="No se pudo anular la venta"
-        message={serverErrorMessage ?? undefined}
-      />
+      <div className="space-y-2">
+        <FormErrorAlert
+          title="No se pudo anular la venta"
+          message={serverErrorMessage ?? undefined}
+        />
+        {laterSaleId ? (
+          <Button asChild variant="link" className="px-0">
+            <Link to={`/ventas/${encodeURIComponent(laterSaleId)}`}>
+              Ver la venta más reciente
+            </Link>
+          </Button>
+        ) : null}
+      </div>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button
