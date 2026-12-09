@@ -199,6 +199,9 @@ describe("CustomerDetail - historial", () => {
     expect(
       within(dialog).getAllByText(/45\.000/).length,
     ).toBeGreaterThan(0);
+    expect(
+      within(dialog).getByRole("link", { name: "Registrar abono" }),
+    ).toHaveAttribute("href", "/ventas/sale-2/abono");
 
     await user.click(
       within(dialog).getAllByRole("button", { name: "Cerrar" })[0],
@@ -206,6 +209,24 @@ describe("CustomerDetail - historial", () => {
 
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
     await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it("no ofrece registrar abono en una venta de contado ya pagada", async () => {
+    const { user } = renderDetail();
+    await screen.findByText("Lucía Fernández");
+
+    const triggers = await screen.findAllByRole("button", {
+      name: /Ver detalles de la venta/,
+    });
+    await user.click(triggers[1]);
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Detalle de la venta",
+    });
+    expect(within(dialog).getByText("sale-1")).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("link", { name: "Registrar abono" }),
+    ).not.toBeInTheDocument();
   });
 
   it("edita los datos del cliente y devuelve el foco al botón", async () => {

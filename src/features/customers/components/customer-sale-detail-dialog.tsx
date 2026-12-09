@@ -1,4 +1,7 @@
-import { MoneyAmount } from "@/shared/ui";
+import { Link } from "react-router-dom";
+
+import { canSaleReceivePayment, getRegisterPaymentPath } from "@/features/sales";
+import { Button, MoneyAmount } from "@/shared/ui";
 import { DetailDialog } from "@/shared/ui/organisms/detail-dialog";
 import type { CustomerSale } from "@/features/customers/types/customer-history";
 
@@ -16,7 +19,10 @@ type CustomerSaleDetailDialogProps = {
   fallbackFocus?: () => HTMLElement | null;
 };
 
-/** Detalle de solo lectura de una venta del historial. */
+/**
+ * Read-only detail of a history sale. A sale that still accepts payments
+ * links to the payment screen, which checks the open register.
+ */
 function CustomerSaleDetailDialog({
   sale,
   open,
@@ -82,6 +88,13 @@ function CustomerSaleDetailDialog({
               },
             ]
           : []
+      }
+      action={
+        sale && canSaleReceivePayment(sale) ? (
+          <Button asChild>
+            <Link to={getRegisterPaymentPath(sale.id)}>Registrar abono</Link>
+          </Button>
+        ) : undefined
       }
       returnFocusTo={returnFocusTo}
       fallbackFocus={fallbackFocus}
