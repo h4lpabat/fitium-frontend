@@ -133,6 +133,34 @@ describe("useSalesListFilters", () => {
     expect(result.current.requestFilters.status).toBeUndefined();
   });
 
+  it("«Pendiente de cobrar» also moves to the new Bogota day after midnight when no day was picked", () => {
+    const { result } = renderHook(() => useSalesListFilters());
+
+    // 00:30 of December 8 in Bogota.
+    vi.setSystemTime(new Date("2026-12-08T05:30:00Z"));
+    act(() => result.current.togglePendingOnly());
+
+    expect(result.current.requestFilters).toEqual({
+      startDate: "2026-12-08",
+      endDate: "2026-12-08",
+      status: "PENDING",
+    });
+    expect(result.current.draft.date).toEqual(localDateOf("2026-12-08"));
+  });
+
+  it("«Pendiente de cobrar» keeps a day the user picked, even after midnight", () => {
+    const { result } = renderHook(() => useSalesListFilters());
+
+    act(() => result.current.setDate(localDateOf("2026-12-03")));
+    act(() => {
+      result.current.applyFilters();
+    });
+    vi.setSystemTime(new Date("2026-12-08T05:30:00Z"));
+    act(() => result.current.togglePendingOnly());
+
+    expect(result.current.requestFilters.startDate).toBe("2026-12-03");
+  });
+
   it("shows the previous day of the applied one", () => {
     const { result } = renderHook(() => useSalesListFilters());
 

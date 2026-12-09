@@ -136,12 +136,25 @@ export function useSalesListFilters() {
     filtersHeadingRef.current?.focus();
   }
 
-  /** Quick action: toggles between every sale and the ones still owed. */
+  /**
+   * Quick action: toggles between every sale and the ones still owed. Like
+   * «Filtrar», it follows the current Bogota "today" unless a day was picked.
+   */
   function togglePendingOnly() {
     const nextStatus: SaleListStatusFilter = isPendingOnly ? "all" : "PENDING";
 
-    setDraft((current) => ({ ...current, status: nextStatus }));
-    setApplied((current) => ({ ...current, status: nextStatus }));
+    if (hasPickedDay) {
+      setDraft((current) => ({ ...current, status: nextStatus }));
+      setApplied((current) => ({ ...current, status: nextStatus }));
+      return;
+    }
+
+    const currentBusinessToday = getBusinessCalendarDay();
+    const nextDay = { day: currentBusinessToday, status: nextStatus };
+
+    setBusinessToday(currentBusinessToday);
+    setDraft((current) => ({ ...current, ...nextDay }));
+    setApplied((current) => ({ ...current, ...nextDay }));
   }
 
   /** Empty-state action: the day before the applied one. */
