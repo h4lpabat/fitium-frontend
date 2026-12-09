@@ -63,4 +63,18 @@ describe("queryKeys", () => {
       { startDate: "2026-12-07" },
     ]);
   });
+
+  it("customers: the history and the plain customer never share a cache entry", () => {
+    // The customer page caches a CustomerHistory under `detail`; a plain
+    // Customer (sale detail) must live under another key (audit C-1).
+    expect(queryKeys.customers.detail("c1")).toEqual(["customers", "detail", "c1"]);
+    expect(queryKeys.customers.byId("c1")).toEqual(["customers", "by-id", "c1"]);
+    expect(queryKeys.customers.byId("c1")).not.toEqual(
+      queryKeys.customers.detail("c1"),
+    );
+  });
+
+  it("sales: one detail entry per sale under the sales prefix", () => {
+    expect(queryKeys.sales.detail("s1")).toEqual(["sales", "detail", "s1"]);
+  });
 });

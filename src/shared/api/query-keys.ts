@@ -17,7 +17,10 @@ export const queryKeys = {
   },
   customers: {
     all: ["customers"] as const,
+    /** Customer history (`CustomerHistory`) of the customer page. */
     detail: (id: string) => ["customers", "detail", id] as const,
+    /** Plain customer (`Customer`, `GET /customers/:id`). */
+    byId: (id: string) => ["customers", "by-id", id] as const,
   },
   plans: {
     all: ["plans"] as const,
@@ -55,5 +58,7 @@ export const queryKeys = {
       filters === undefined
         ? SALES_LIST_KEY
         : ([...SALES_LIST_KEY, filters] as const),
+    /** Full sale (`GET /sales/:id`). */
+    detail: (id: string) => [...SALES_ROOT_KEY, "detail", id] as const,
   },
 } as const;
