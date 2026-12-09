@@ -49,14 +49,56 @@ export async function getSales(
   return parseSalesListResponse(response.data.data);
 }
 
+type SalePagesWalk = {
+  sales: SaleSummaryOutput[];
+  /** `false` if the filtered set changed while its pages were walked. */
+  isConsistent: boolean;
+};
+
+/** Walks every page of the filters once, deduplicating by `id`. */
+async function walkSalePages(
+  filters: SaleListRangeFilters,
+): Promise<SalePagesWalk> {
+  const salesById = new Map<string, SaleSummaryOutput>();
+  const reportedTotals = new Set<number>();
+  let page = 1;
+
+  while (true) {
+    const salesPage = await getSales({
+      ...filters,
+      page,
+      pageSize: SALES_LIST_PAGE_SIZE,
+    });
+    reportedTotals.add(salesPage.total);
+    for (const sale of salesPage.items) {
+      salesById.set(sale.id, sale);
+    }
+
+    const lastPage = Math.ceil(salesPage.total / salesPage.pageSize);
+
+    if (salesPage.items.length === 0 || page >= lastPage) {
+      return {
+        sales: [...salesById.values()],
+        isConsistent:
+          reportedTotals.size === 1 && salesById.size === salesPage.total,
+      };
+    }
+
+    page += 1;
+  }
+}
+
 /**
  * Every sale matching the filters. The backend does not return totals for a
  * filter, so its pages are walked to compute them exactly. A date range is
  * mandatory: without it this would download every sale in the database.
  *
- * Pages are offset-based and ordered newest first: a sale made while paging
- * shifts rows, so the same sale can come back twice. They are deduplicated by
- * `id`.
+ * Pages are offset-based and ordered newest first. A sale made while paging
+ * shifts rows down (the same sale comes back twice: deduplicated by `id`); a
+ * sale leaving the filter mid-walk (e.g. a pending sale gets paid) shifts
+ * rows up and one sale is skipped. When the total changes between pages or
+ * the gathered count does not match it, the walk is repeated once (bounded:
+ * at most two walks) and the second result is used.
  */
 export async function getAllSales(
   filters: SaleListRangeFilters,
@@ -66,27 +108,15 @@ export async function getAllSales(
     throw new Error(MISSING_SALES_DATE_RANGE_MESSAGE);
   }
 
-  const salesById = new Map<string, SaleSummaryOutput>();
-  let page = 1;
+  const firstWalk = await walkSalePages(filters);
 
-  while (true) {
-    const salesPage = await getSales({
-      ...filters,
-      page,
-      pageSize: SALES_LIST_PAGE_SIZE,
-    });
-    for (const sale of salesPage.items) {
-      salesById.set(sale.id, sale);
-    }
-
-    const lastPage = Math.ceil(salesPage.total / salesPage.pageSize);
-
-    if (salesPage.items.length === 0 || page >= lastPage) {
-      return [...salesById.values()];
-    }
-
-    page += 1;
+  if (firstWalk.isConsistent) {
+    return firstWalk.sales;
   }
+
+  const secondWalk = await walkSalePages(filters);
+
+  return secondWalk.sales;
 }
 
 export function getSalesListErrorMessage(

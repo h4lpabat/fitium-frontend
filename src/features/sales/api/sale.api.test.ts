@@ -111,12 +111,15 @@ describe("getAllSales", () => {
       { length: 100 },
       (_, index) => `sale-${index + 1}`,
     );
-    // A sale made between both requests pushes sale-100 onto page 2.
+    // A sale made between both requests pushes sale-100 onto page 2. The
+    // count no longer matches the total, so the walk repeats once.
     get
       .mockResolvedValueOnce(buildEnvelope(buildPage(firstPageIds, 1, 101)))
       .mockResolvedValueOnce(
         buildEnvelope(buildPage(["sale-100", "sale-101"], 2, 102)),
-      );
+      )
+      .mockResolvedValueOnce(buildEnvelope(buildPage(firstPageIds, 1, 101)))
+      .mockResolvedValueOnce(buildEnvelope(buildPage(["sale-101"], 2, 101)));
 
     const sales = await getAllSales({
       startDate: "2026-12-06",
@@ -125,6 +128,56 @@ describe("getAllSales", () => {
 
     expect(sales).toHaveLength(101);
     expect(sales.filter((sale) => sale.id === "sale-100")).toHaveLength(1);
+  });
+
+  it("walks once more when a sale leaves the filter mid-walk and another one is skipped", async () => {
+    const firstPageIds = Array.from(
+      { length: 100 },
+      (_, index) => `sale-${index + 1}`,
+    );
+    const pendingAfterPaymentIds = [
+      ...firstPageIds.filter((saleId) => saleId !== "sale-5"),
+      "sale-101",
+    ];
+    // status=PENDING: sale-5 is paid between both requests, sale-101 moves up
+    // onto page 1 and is never fetched; sale-5 would stay listed as pending.
+    get
+      .mockResolvedValueOnce(buildEnvelope(buildPage(firstPageIds, 1, 101)))
+      .mockResolvedValueOnce(buildEnvelope(buildPage([], 2, 100)))
+      .mockResolvedValueOnce(
+        buildEnvelope(buildPage(pendingAfterPaymentIds, 1, 100)),
+      );
+
+    const sales = await getAllSales({
+      startDate: "2026-12-06",
+      endDate: "2026-12-06",
+      status: "PENDING",
+    });
+
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(sales.map((sale) => sale.id)).toContain("sale-101");
+    expect(sales.map((sale) => sale.id)).not.toContain("sale-5");
+    expect(sales).toHaveLength(100);
+  });
+
+  it("repeats the walk at most once, even if the sales keep changing", async () => {
+    // Every page reports a different total: the walk never settles.
+    let reportedTotal = 101;
+    get.mockImplementation(() => {
+      reportedTotal += 1;
+      return Promise.resolve(
+        buildEnvelope(buildPage(["sale-1"], 1, reportedTotal)),
+      );
+    });
+
+    const sales = await getAllSales({
+      startDate: "2026-12-06",
+      endDate: "2026-12-06",
+    });
+
+    expect(sales.length).toBeGreaterThan(0);
+    // Two walks of two pages each (total above 100 means two pages).
+    expect(get).toHaveBeenCalledTimes(4);
   });
 
   it("refuses to run without a date range (never an unbounded query)", async () => {
