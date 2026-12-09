@@ -2,6 +2,7 @@ import { Ban } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Button } from "@/shared/ui/atoms/button";
+import { Skeleton } from "@/shared/ui/atoms/skeleton";
 import { RetryButton } from "@/shared/ui/molecules/retry-button";
 
 import type { SaleDetailOutput } from "../api/sale-response";
@@ -57,8 +58,21 @@ function SaleCancelAction({ sale }: SaleCancelActionProps) {
           </RetryButton>
         </div>
       );
-    case "already-cancelled":
     case "checking":
+      // Same box as the «Anular venta» button: the header does not jump.
+      return (
+        <div
+          role="status"
+          aria-label="Comprobando si se puede anular la venta"
+          className="flex"
+        >
+          <Skeleton
+            aria-hidden="true"
+            className="h-10 w-36 rounded-xl pointer-coarse:h-11"
+          />
+        </div>
+      );
+    case "already-cancelled":
       return null;
   }
 }

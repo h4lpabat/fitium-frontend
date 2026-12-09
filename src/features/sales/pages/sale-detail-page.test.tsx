@@ -104,6 +104,41 @@ describe("SaleDetailPage - cancel action", () => {
     ).toHaveAttribute("href", "/ventas/sale-1/anular");
   });
 
+  it("keeps the action's place with a placeholder while the register is checked", async () => {
+    let resolveOpenRegister: (register: unknown) => void = () => {};
+    getOpenCashRegister.mockReturnValue(
+      new Promise((resolve) => {
+        resolveOpenRegister = resolve;
+      }),
+    );
+
+    renderPage();
+
+    expect(
+      await screen.findByRole("status", {
+        name: "Comprobando si se puede anular la venta",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Anular venta" }),
+    ).not.toBeInTheDocument();
+
+    resolveOpenRegister({
+      id: "cash-1",
+      initialAmount: 100_000,
+      openedAt: "2026-12-01T13:00:00.000Z",
+    });
+
+    expect(
+      await screen.findByRole("link", { name: "Anular venta" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", {
+        name: "Comprobando si se puede anular la venta",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
   it("does not offer it for a cancelled sale nor checks the register", async () => {
     getSaleById.mockResolvedValue(
       parseSaleDetailResponse(buildCancelledSaleDetailPayload()),
