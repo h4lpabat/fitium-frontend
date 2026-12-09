@@ -1,0 +1,63 @@
+import { ArrowLeft } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+
+import { Button } from "@/shared/ui/atoms/button";
+import { PageHeader } from "@/shared/ui/atoms/page-header";
+import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
+
+import { getSaleDetailErrorMessage, isSaleNotFoundError } from "../api/sale.api";
+import { SaleDetailContent } from "../components/sale-detail-content";
+import { SaleDetailLoadingSkeleton } from "../components/sale-detail-loading-skeleton";
+import { SaleNotFoundState } from "../components/sale-not-found-state";
+import { useSaleDetailQuery } from "../hooks/use-sale-detail-query";
+import { getSaleShortNumber } from "../utils/sale-list";
+
+/**
+ * Sale detail (`/ventas/:id`), read only. Registering a payment and
+ * cancelling the sale are not offered yet: their screens are not on main.
+ */
+function SaleDetailPage() {
+  const { id: saleId } = useParams<{ id: string }>();
+  const saleQuery = useSaleDetailQuery(saleId);
+  const isSaleMissing =
+    saleQuery.isError && isSaleNotFoundError(saleQuery.error);
+  const pageTitle = saleId
+    ? `Detalle de venta #${getSaleShortNumber(saleId)}`
+    : "Detalle de venta";
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <Button asChild variant="ghost" size="sm" className="-ml-3">
+          <Link to="/ventas">
+            <ArrowLeft aria-hidden="true" />
+            Volver a ventas
+          </Link>
+        </Button>
+      </div>
+
+      <PageHeader
+        title={pageTitle}
+        description="Consulta los datos, las líneas, los pagos y el saldo de la venta."
+      />
+
+      {isSaleMissing ? (
+        <SaleNotFoundState />
+      ) : (
+        <QueryStateView
+          query={saleQuery}
+          loadingTitle="Cargando la venta"
+          loading={<SaleDetailLoadingSkeleton />}
+          errorTitle="No pudimos cargar la venta"
+          errorFallback="Revisa tu conexión e inténtalo de nuevo."
+          getErrorMessage={getSaleDetailErrorMessage}
+          idle={<SaleNotFoundState />}
+        >
+          {(sale) => <SaleDetailContent sale={sale} />}
+        </QueryStateView>
+      )}
+    </div>
+  );
+}
+
+export { SaleDetailPage };
