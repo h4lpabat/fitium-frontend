@@ -1,3 +1,4 @@
+import { CustomerMembershipStatusBadge } from "@/features/customers";
 import { MembershipDate } from "@/features/memberships";
 import { DetailItem } from "@/shared/ui";
 
@@ -42,18 +43,27 @@ function SaleMembershipsSection({
       {memberships.map((membership) => (
         <dl
           key={membership.id}
-          className="grid gap-4 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-black/[0.03] sm:grid-cols-3 dark:ring-white/[0.04]"
+          className="grid gap-4 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-black/[0.03] sm:grid-cols-2 lg:grid-cols-4 dark:ring-white/[0.04]"
         >
           <DetailItem
             label="Plan"
             value={getSaleMembershipPlanName(saleItems, membership.planId)}
           />
           <DetailItem
+            label="Estado"
+            value={<CustomerMembershipStatusBadge status={membership.status} />}
+          />
+          <DetailItem
             label="Desde"
             value={<MembershipDate value={membership.startDate} />}
           />
           <DetailItem
-            label="Último día con acceso"
+            // A cancelled membership gives no access: its end is only planned.
+            label={
+              membership.status === "CANCELLED"
+                ? "Fin previsto"
+                : "Último día con acceso"
+            }
             value={<MembershipDate value={membership.endDate} isExclusiveEnd />}
           />
         </dl>

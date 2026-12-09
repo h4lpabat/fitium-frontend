@@ -143,6 +143,43 @@ describe("SaleDetailPage - success", () => {
     expect(
       within(memberships).getByText("31 de diciembre de 2026"),
     ).toHaveAttribute("datetime", "2026-12-31");
+    expect(within(memberships).getByText("Estado").nextSibling).toHaveTextContent(
+      "Activa",
+    );
+    expect(
+      within(memberships).getByText("Último día con acceso"),
+    ).toBeInTheDocument();
+  });
+
+  it("M-1: a cancelled membership says so and does not promise access", async () => {
+    getSaleById.mockResolvedValue(
+      parseSaleDetailResponse(
+        buildCancelledSaleDetailPayload({
+          memberships: [
+            {
+              ...buildSaleDetailPayload().memberships[0],
+              status: "CANCELLED",
+            },
+          ],
+        }),
+      ),
+    );
+
+    renderPage();
+
+    const memberships = await screen.findByRole("region", {
+      name: "Membresía de la venta",
+    });
+
+    expect(within(memberships).getByText("Estado").nextSibling).toHaveTextContent(
+      "Cancelada",
+    );
+    expect(
+      within(memberships).queryByText("Último día con acceso"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(memberships).getByText("Fin previsto").nextSibling,
+    ).toHaveTextContent("31 de diciembre de 2026");
   });
 
   it("shows when and why a cancelled sale was cancelled", async () => {
