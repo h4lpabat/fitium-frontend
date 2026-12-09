@@ -112,7 +112,8 @@ export function summarizeSaleListRows(
   );
 }
 
-function getUserFallbackName(userId: string): string {
+/** Name shown for a user other than the session user (no users list exists). */
+export function getSaleUserFallbackName(userId: string): string {
   return `Usuario ${getSaleShortNumber(userId)}`;
 }
 
@@ -133,12 +134,12 @@ export function buildSaleListUserOptions(
 
   for (const sale of sales) {
     if (!userNamesById.has(sale.userId)) {
-      userNamesById.set(sale.userId, getUserFallbackName(sale.userId));
+      userNamesById.set(sale.userId, getSaleUserFallbackName(sale.userId));
     }
   }
 
   if (selectedUserId !== ALL_USERS && !userNamesById.has(selectedUserId)) {
-    userNamesById.set(selectedUserId, getUserFallbackName(selectedUserId));
+    userNamesById.set(selectedUserId, getSaleUserFallbackName(selectedUserId));
   }
 
   return [
