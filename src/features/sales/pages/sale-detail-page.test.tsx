@@ -14,9 +14,19 @@ import {
 } from "../test/sale-detail-fixtures";
 import { SaleDetailPage } from "./sale-detail-page";
 
-const { getSaleById, getCustomerById } = vi.hoisted(() => ({
-  getSaleById: vi.fn(),
-  getCustomerById: vi.fn(),
+const { getSaleById, getCustomerById, getOpenCashRegister } = vi.hoisted(
+  () => ({
+    getSaleById: vi.fn(),
+    getCustomerById: vi.fn(),
+    getOpenCashRegister: vi.fn(),
+  }),
+);
+
+vi.mock("@/features/cash-register/api/cash-register.api", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/features/cash-register/api/cash-register.api")
+  >()),
+  getOpenCashRegister,
 }));
 
 vi.mock("@/features/sales/api/sale.api", async (importOriginal) => ({
@@ -78,6 +88,65 @@ beforeEach(() => {
   });
   getSaleById.mockResolvedValue(buildSale());
   getCustomerById.mockResolvedValue(customer);
+  getOpenCashRegister.mockResolvedValue({
+    id: "cash-1",
+    initialAmount: 100_000,
+    openedAt: "2026-12-01T13:00:00.000Z",
+  });
+});
+
+describe("SaleDetailPage - cancel action", () => {
+  it("offers «Anular venta» while the sale's register is open", async () => {
+    renderPage();
+
+    expect(
+      await screen.findByRole("link", { name: "Anular venta" }),
+    ).toHaveAttribute("href", "/ventas/sale-1/anular");
+  });
+
+  it("does not offer it for a cancelled sale nor checks the register", async () => {
+    getSaleById.mockResolvedValue(
+      parseSaleDetailResponse(buildCancelledSaleDetailPayload()),
+    );
+
+    renderPage();
+
+    await screen.findByRole("region", { name: "Anulación" });
+    expect(
+      screen.queryByRole("link", { name: "Anular venta" }),
+    ).not.toBeInTheDocument();
+    expect(getOpenCashRegister).not.toHaveBeenCalled();
+  });
+
+  it("explains why it cannot be cancelled once its register is closed", async () => {
+    getOpenCashRegister.mockResolvedValue(null);
+
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        "Ya no se puede anular: la caja en la que se registró se cerró.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Anular venta" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says when it could not check the register and lets the user check again", async () => {
+    getOpenCashRegister.mockRejectedValueOnce(new Error("offline"));
+
+    const { user } = renderPage();
+
+    expect(
+      await screen.findByText("No pudimos comprobar si se puede anular."),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Comprobar de nuevo" }));
+
+    expect(
+      await screen.findByRole("link", { name: "Anular venta" }),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("SaleDetailPage - success", () => {
@@ -120,12 +189,10 @@ describe("SaleDetailPage - success", () => {
     expect(
       screen.getByRole("link", { name: "Volver a ventas" }),
     ).toHaveAttribute("href", "/ventas");
-    // Routes not on main yet: no payment or cancellation actions.
+    // Payment route not on main yet: no payment action (cancel is covered
+    // by «SaleDetailPage - cancel action»).
     expect(
       screen.queryByRole("link", { name: /registrar abono/i }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: /anular/i }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: "Anulación" }),

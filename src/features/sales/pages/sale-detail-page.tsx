@@ -6,6 +6,7 @@ import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
 
 import { getSaleDetailErrorMessage, isSaleNotFoundError } from "../api/sale.api";
+import { SaleCancelAction } from "../components/sale-cancel-action";
 import { SaleDetailContent } from "../components/sale-detail-content";
 import { SaleDetailLoadingSkeleton } from "../components/sale-detail-loading-skeleton";
 import { SaleNotFoundState } from "../components/sale-not-found-state";
@@ -13,8 +14,8 @@ import { useSaleDetailQuery } from "../hooks/use-sale-detail-query";
 import { getSaleShortNumber } from "../utils/sale-list";
 
 /**
- * Sale detail (`/ventas/:id`), read only. Registering a payment and
- * cancelling the sale are not offered yet: their screens are not on main.
+ * Sale detail (`/ventas/:id`). Its only action is cancelling the sale
+ * (when allowed); registering a payment is not offered yet.
  */
 function SaleDetailPage() {
   const { id: saleId } = useParams<{ id: string }>();
@@ -41,6 +42,7 @@ function SaleDetailPage() {
       <PageHeader
         title={pageTitle}
         description="Consulta los datos, las líneas, los pagos y el saldo de la venta."
+        action={loadedSale ? <SaleCancelAction sale={loadedSale} /> : null}
       />
 
       {isSaleMissing ? (

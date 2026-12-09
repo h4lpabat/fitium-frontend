@@ -29,6 +29,13 @@ vi.mock("@/features/sales/api/sale.api", async (importOriginal) => ({
   getSaleById,
 }));
 
+vi.mock("@/features/cash-register/api/cash-register.api", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/features/cash-register/api/cash-register.api")
+  >()),
+  getOpenCashRegister: vi.fn().mockResolvedValue(null),
+}));
+
 vi.mock("@/features/customers/api/customer.api", () => ({
   getCustomerById,
   getCustomerHistory,
