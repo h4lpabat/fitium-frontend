@@ -1,16 +1,20 @@
 import { useEffect, useRef } from "react";
 
 import type { SaleCancellationAvailability } from "../utils/sale-cancellation";
+import type { SalePaymentAvailability } from "../utils/sale-payment";
+
+/** Availability of a form screen: `"allowed"` shows the form, `"checking"` a skeleton. */
+type FormScreenAvailability = SaleCancellationAvailability | SalePaymentAvailability;
 
 /**
- * When the cancel form is replaced by another state (e.g. a 409 reloaded the
+ * When the cancel or payment form is replaced by another state (e.g. a 409 reloaded the
  * sale and it was already cancelled, or its register closed), the focused
  * button disappears and focus would fall to `<body>`. This moves it to the
  * heading of the new state. Opening the page directly on a state does not
  * move focus. Returns the ref of the container that holds the state.
  */
 export function useFocusStateAfterFormReplaced(
-  availability: SaleCancellationAvailability,
+  availability: FormScreenAvailability,
 ) {
   const stateContainerRef = useRef<HTMLDivElement>(null);
   const previousAvailabilityRef = useRef(availability);
