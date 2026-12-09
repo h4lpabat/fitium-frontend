@@ -251,6 +251,38 @@ describe("SalesListPage", () => {
     expect(await within(table).findByText("María López")).toBeInTheDocument();
   });
 
+  it("marks the totals busy, like the table, while new filters load", async () => {
+    let resolvePendingSales: (sales: SaleSummaryOutput[]) => void = () => {};
+    getAllSales.mockImplementation((filters: { status?: string }) =>
+      filters.status === "PENDING"
+        ? new Promise<SaleSummaryOutput[]>((resolve) => {
+            resolvePendingSales = resolve;
+          })
+        : Promise.resolve(testSales),
+    );
+
+    const { user } = renderPage();
+
+    await screen.findByRole("table", { name: "Lista de ventas del día" });
+    expect(getTotalsRegion()).toHaveAttribute("aria-busy", "false");
+
+    await user.click(screen.getByRole("button", { name: "Pendiente de cobrar" }));
+
+    // Previous figures are still shown: they must not look current.
+    await waitFor(() =>
+      expect(getTotalsRegion()).toHaveAttribute("aria-busy", "true"),
+    );
+
+    resolvePendingSales(
+      testSales.filter((sale) => sale.status === "PENDING"),
+    );
+
+    await waitFor(() =>
+      expect(getTotalsRegion()).toHaveAttribute("aria-busy", "false"),
+    );
+    expect(within(getTotalsRegion()).getByText(money(20_000))).toBeInTheDocument();
+  });
+
   it("filters by user on the client and by cash register on the server", async () => {
     const { user } = renderPage();
 

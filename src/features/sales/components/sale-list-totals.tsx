@@ -1,6 +1,7 @@
 import { HandCoins, ReceiptText, Wallet } from "lucide-react";
 
 import { StatCard } from "@/shared/ui/atoms/stat-card";
+import { cn } from "@/shared/utils/utils";
 import { formatCurrency } from "@/shared/utils/format";
 
 import type { SaleListTotals as SaleListTotalsValues } from "../utils/sale-list";
@@ -17,6 +18,8 @@ function getCancelledSalesHint(cancelledSalesCount: number): string {
 
 type SaleListTotalsProps = {
   totals: SaleListTotalsValues;
+  /** New filters are loading: the figures shown belong to the previous ones. */
+  isRefreshing: boolean;
 };
 
 /**
@@ -25,11 +28,15 @@ type SaleListTotalsProps = {
  * payment: it is not the cash register total, which adds up the payments
  * received in one register during its shift.
  */
-function SaleListTotals({ totals }: SaleListTotalsProps) {
+function SaleListTotals({ totals, isRefreshing }: SaleListTotalsProps) {
   return (
     <section
       aria-label="Totales del filtro"
-      className="grid gap-4 sm:grid-cols-3"
+      aria-busy={isRefreshing}
+      className={cn(
+        "grid gap-4 transition-opacity sm:grid-cols-3",
+        isRefreshing && "opacity-60",
+      )}
     >
       <StatCard
         label="Ventas válidas"

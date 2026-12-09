@@ -131,7 +131,7 @@ function SalesListPage() {
               onShowPreviousDay={filters.showPreviousDay}
             />
 
-            <SaleListTotals totals={totals} />
+            <SaleListTotals totals={totals} isRefreshing={isRefreshing} />
           </div>
         )}
       </QueryStateView>
