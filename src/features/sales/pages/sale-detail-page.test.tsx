@@ -184,6 +184,65 @@ describe("SaleDetailPage - cancel action", () => {
   });
 });
 
+describe("SaleDetailPage - register payment action", () => {
+  it("offers «Registrar abono» for a pending installments sale while a register is open", async () => {
+    getOpenCashRegister.mockResolvedValue({
+      id: "cash-9",
+      initialAmount: 100_000,
+      openedAt: "2026-12-08T13:00:00.000Z",
+    });
+
+    renderPage();
+
+    expect(
+      await screen.findByRole("link", { name: "Registrar abono" }),
+    ).toHaveAttribute("href", "/ventas/sale-1/abono");
+  });
+
+  it("explains that a register must be open and links to open one", async () => {
+    getOpenCashRegister.mockResolvedValue(null);
+
+    renderPage();
+
+    expect(
+      await screen.findByText("Para registrar un abono, primero abre la caja."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Abrir caja" })).toHaveAttribute(
+      "href",
+      "/abrir",
+    );
+    expect(
+      screen.queryByRole("link", { name: "Registrar abono" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["a cash sale", { paymentType: "CASH", status: "PAID", pendingBalance: 0 }],
+    ["a paid sale", { status: "PAID", pendingBalance: 0 }],
+    [
+      "a cancelled sale",
+      {
+        status: "CANCELLED",
+        cancelledAt: "2026-12-03T14:30:00.000Z",
+        cancelledById: "user-1",
+        cancellationReason: "Venta duplicada",
+      },
+    ],
+  ])("does not offer it for %s", async (_saleKind, overrides) => {
+    getSaleById.mockResolvedValue(buildSale(overrides));
+
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", { name: "Pagos registrados" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Registrar abono" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Para registrar un abono/)).not.toBeInTheDocument();
+  });
+});
+
 describe("SaleDetailPage - success", () => {
   it("shows customer, attendee, register, lines, payments and totals", async () => {
     renderPage();
@@ -224,11 +283,7 @@ describe("SaleDetailPage - success", () => {
     expect(
       screen.getByRole("link", { name: "Volver a ventas" }),
     ).toHaveAttribute("href", "/ventas");
-    // Payment route not on main yet: no payment action (cancel is covered
-    // by «SaleDetailPage - cancel action»).
-    expect(
-      screen.queryByRole("link", { name: /registrar abono/i }),
-    ).not.toBeInTheDocument();
+    // Actions are covered by «cancel action» and «register payment action».
     expect(
       screen.queryByRole("region", { name: "Anulación" }),
     ).not.toBeInTheDocument();

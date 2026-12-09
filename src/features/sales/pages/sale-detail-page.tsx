@@ -10,12 +10,13 @@ import { SaleCancelAction } from "../components/sale-cancel-action";
 import { SaleDetailContent } from "../components/sale-detail-content";
 import { SaleDetailLoadingSkeleton } from "../components/sale-detail-loading-skeleton";
 import { SaleNotFoundState } from "../components/sale-not-found-state";
+import { SaleRegisterPaymentAction } from "../components/sale-register-payment-action";
 import { useSaleDetailQuery } from "../hooks/use-sale-detail-query";
 import { getSaleShortNumber } from "../utils/sale-list";
 
 /**
- * Sale detail (`/ventas/:id`). Its only action is cancelling the sale
- * (when allowed); registering a payment is not offered yet.
+ * Sale detail (`/ventas/:id`). Actions, when the backend would accept them:
+ * registering a payment (main action) and cancelling the sale.
  */
 function SaleDetailPage() {
   const { id: saleId } = useParams<{ id: string }>();
@@ -42,7 +43,14 @@ function SaleDetailPage() {
       <PageHeader
         title={pageTitle}
         description="Consulta los datos, las líneas, los pagos y el saldo de la venta."
-        action={loadedSale ? <SaleCancelAction sale={loadedSale} /> : null}
+        action={
+          loadedSale ? (
+            <>
+              <SaleRegisterPaymentAction sale={loadedSale} />
+              <SaleCancelAction sale={loadedSale} />
+            </>
+          ) : null
+        }
       />
 
       {isSaleMissing ? (
