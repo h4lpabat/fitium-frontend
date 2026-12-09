@@ -283,6 +283,46 @@ describe("SalesListPage", () => {
     expect(within(getTotalsRegion()).getByText(money(20_000))).toBeInTheDocument();
   });
 
+  it("shows that customer names are loading instead of «Cliente no disponible»", async () => {
+    getCustomers.mockReturnValue(new Promise(() => {}));
+
+    renderPage();
+
+    const table = await screen.findByRole("table", {
+      name: "Lista de ventas del día",
+    });
+
+    expect(within(table).getAllByText("Cargando cliente…")).toHaveLength(2);
+    expect(
+      within(table).queryByText("Cliente no disponible"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("warns when the customer names fail to load and lets the user retry", async () => {
+    getCustomers
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockResolvedValue(testCustomers);
+
+    const { user } = renderPage();
+
+    const notice = await screen.findByRole("status", {
+      name: "No pudimos cargar los nombres de los clientes",
+    });
+    // The sales themselves are still listed.
+    expect(
+      screen.getByRole("table", { name: "Lista de ventas del día" }),
+    ).toBeInTheDocument();
+
+    await user.click(within(notice).getByRole("button", { name: "Reintentar" }));
+
+    expect(await screen.findByText("María López")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", {
+        name: "No pudimos cargar los nombres de los clientes",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
   it("filters by user on the client and by cash register on the server", async () => {
     const { user } = renderPage();
 

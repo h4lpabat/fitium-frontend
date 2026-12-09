@@ -11,6 +11,9 @@ export type SaleListRow = SaleSummaryOutput & {
   customerName: string;
 };
 
+/** State of the customers query used to resolve the names. */
+export type CustomerNamesStatus = "loading" | "ready" | "error";
+
 export type SaleListUserOption = {
   id: string;
   name: string;
@@ -50,25 +53,40 @@ export function getSalePaidAmount(sale: SaleSummaryOutput): number {
   return Math.max(0, sale.total - sale.pendingBalance);
 }
 
+function getCustomerName(
+  customerId: string | null,
+  customersById: Map<string, Customer>,
+  customerNamesStatus: CustomerNamesStatus,
+): string {
+  if (!customerId) {
+    return "Sin cliente";
+  }
+
+  const customer = customersById.get(customerId);
+
+  if (customer) {
+    return getCustomerFullName(customer);
+  }
+
+  return customerNamesStatus === "loading"
+    ? "Cargando cliente…"
+    : "Cliente no disponible";
+}
+
 export function buildSaleListRows(
   sales: SaleSummaryOutput[],
   customersById: Map<string, Customer>,
+  customerNamesStatus: CustomerNamesStatus = "ready",
 ): SaleListRow[] {
-  return sales.map((sale) => {
-    const customer = sale.customerId
-      ? customersById.get(sale.customerId)
-      : undefined;
-
-    return {
-      ...sale,
-      createdAtDate: parseApiDate(sale.createdAt),
-      customerName: sale.customerId
-        ? customer
-          ? getCustomerFullName(customer)
-          : "Cliente no disponible"
-        : "Sin cliente",
-    };
-  });
+  return sales.map((sale) => ({
+    ...sale,
+    createdAtDate: parseApiDate(sale.createdAt),
+    customerName: getCustomerName(
+      sale.customerId,
+      customersById,
+      customerNamesStatus,
+    ),
+  }));
 }
 
 export function summarizeSaleListRows(

@@ -100,6 +100,19 @@ describe("sale-list utils", () => {
     );
   });
 
+  it("while the customers load, names say so instead of «Cliente no disponible»", () => {
+    const rows = buildSaleListRows(
+      [buildSale(), buildSale({ id: "sale-2", customerId: null })],
+      new Map(),
+      "loading",
+    );
+
+    expect(rows.map((row) => row.customerName)).toEqual([
+      "Cargando cliente…",
+      "Sin cliente",
+    ]);
+  });
+
   it("builds user options from the session and the users in the sales", () => {
     const options = buildSaleListUserOptions(
       [buildSale(), buildSale({ id: "sale-2", userId: "user-2" })],

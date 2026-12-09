@@ -10,6 +10,7 @@ import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
 
 import { getSalesListErrorMessage } from "../api/sale.api";
 import type { SaleSummaryOutput } from "../api/sale-response";
+import { SaleListCustomersNotice } from "../components/sale-list-customers-notice";
 import { SaleListFilters } from "../components/sale-list-filters";
 import { SaleListLoadingSkeleton } from "../components/sale-list-loading-skeleton";
 import { SaleListTable } from "../components/sale-list-table";
@@ -21,6 +22,7 @@ import {
   buildSaleListRows,
   buildSaleListUserOptions,
   summarizeSaleListRows,
+  type CustomerNamesStatus,
 } from "../utils/sale-list";
 
 /** Stable empty list while the sales are not loaded (loading or error). */
@@ -34,6 +36,11 @@ function SalesListPage() {
   const cashRegistersQuery = useCashRegisterHistoryQuery();
 
   const sales = salesQuery.data ?? NO_SALES;
+  const customerNamesStatus: CustomerNamesStatus = customersQuery.isPending
+    ? "loading"
+    : customersQuery.isError
+      ? "error"
+      : "ready";
   const appliedUserId = filters.applied.userId;
 
   const customersById = useMemo(
@@ -52,8 +59,8 @@ function SalesListPage() {
     [appliedUserId, sales],
   );
   const rows = useMemo(
-    () => buildSaleListRows(visibleSales, customersById),
-    [visibleSales, customersById],
+    () => buildSaleListRows(visibleSales, customersById, customerNamesStatus),
+    [visibleSales, customersById, customerNamesStatus],
   );
   const totals = useMemo(
     () => summarizeSaleListRows(visibleSales),
@@ -122,6 +129,13 @@ function SalesListPage() {
       >
         {(_sales, { isRefreshing }) => (
           <div className="space-y-8">
+            {customerNamesStatus === "error" ? (
+              <SaleListCustomersNotice
+                onRetry={() => customersQuery.refetch()}
+                isRetrying={customersQuery.isFetching}
+              />
+            ) : null}
+
             <SaleListTable
               rows={rows}
               isRefreshing={isRefreshing}
