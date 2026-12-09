@@ -168,6 +168,35 @@ describe("SaleDetailPage - success", () => {
     expect(screen.getByText("Cancelada")).toBeInTheDocument();
   });
 
+  it("I-1: a cancelled sale shows nothing to collect and its payments as excluded from the register", async () => {
+    getSaleById.mockResolvedValue(
+      parseSaleDetailResponse(buildCancelledSaleDetailPayload()),
+    );
+
+    renderPage();
+
+    const totals = await screen.findByRole("region", { name: "Totales" });
+
+    // The backend keeps pendingBalance (50.000) as history: not a debt.
+    expect(within(totals).queryByText(money(50_000))).not.toBeInTheDocument();
+    expect(within(totals).queryByText("Pagado")).not.toBeInTheDocument();
+    expect(
+      within(totals).getByText("Saldo por cobrar").nextSibling,
+    ).toHaveTextContent("Sin saldo: venta anulada");
+    const excludedPayments = within(totals).getByText(
+      "Pagos excluidos de la caja",
+    ).nextSibling as HTMLElement;
+    expect(excludedPayments).toHaveTextContent(money(80_000));
+    expect(
+      within(excludedPayments).getByText(money(80_000)),
+    ).not.toHaveClass("text-success");
+    expect(
+      within(totals).getByText(
+        "Al anular la venta, sus pagos dejan de contar en el efectivo esperado y en el cierre de caja.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("shows «Sin cliente» and does not request a customer for a walk-in sale", async () => {
     getSaleById.mockResolvedValue(buildSale({ customerId: null, memberships: [] }));
 

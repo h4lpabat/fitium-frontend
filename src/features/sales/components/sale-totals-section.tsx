@@ -4,12 +4,71 @@ import type { SaleDetailOutput } from "../api/sale-response";
 import { getSaleRegisteredPaymentsAmount } from "../utils/sale-detail";
 
 type SaleTotalsSectionProps = {
-  sale: Pick<SaleDetailOutput, "total" | "pendingBalance" | "payments">;
+  sale: Pick<
+    SaleDetailOutput,
+    "status" | "total" | "pendingBalance" | "payments"
+  >;
 };
+
+const TOTAL_AMOUNT_CLASS_NAME = "text-lg font-semibold";
+
+function ActiveSaleTotals({ sale }: SaleTotalsSectionProps) {
+  return (
+    <>
+      <DetailItem
+        label="Pagado"
+        value={
+          <MoneyAmount
+            amount={getSaleRegisteredPaymentsAmount(sale.payments)}
+            tone="positive"
+            className={TOTAL_AMOUNT_CLASS_NAME}
+          />
+        }
+      />
+      <DetailItem
+        label="Saldo pendiente"
+        value={
+          <MoneyAmount
+            amount={sale.pendingBalance}
+            tone={sale.pendingBalance > 0 ? "negative" : "positive"}
+            className={TOTAL_AMOUNT_CLASS_NAME}
+          />
+        }
+      />
+    </>
+  );
+}
+
+/**
+ * Cancelled sale: the backend keeps `pendingBalance` and the payments only as
+ * history. Nothing is owed, and the payments no longer count in the cash
+ * register (expected cash, summary, closing). No refund is recorded.
+ */
+function CancelledSaleTotals({ sale }: SaleTotalsSectionProps) {
+  return (
+    <>
+      <DetailItem
+        label="Pagos excluidos de la caja"
+        value={
+          <MoneyAmount
+            amount={getSaleRegisteredPaymentsAmount(sale.payments)}
+            className={`${TOTAL_AMOUNT_CLASS_NAME} text-muted-foreground`}
+          />
+        }
+      />
+      <DetailItem
+        label="Saldo por cobrar"
+        value={
+          <span className="text-muted-foreground">Sin saldo: venta anulada</span>
+        }
+      />
+    </>
+  );
+}
 
 /** Total of the sale, what was paid through its payments and what is owed. */
 function SaleTotalsSection({ sale }: SaleTotalsSectionProps) {
-  const paidAmount = getSaleRegisteredPaymentsAmount(sale.payments);
+  const isCancelled = sale.status === "CANCELLED";
 
   return (
     <section aria-labelledby="sale-totals-heading" className="space-y-3">
@@ -21,7 +80,9 @@ function SaleTotalsSection({ sale }: SaleTotalsSectionProps) {
           Totales
         </h2>
         <p className="text-sm text-muted-foreground">
-          Valor de la venta, lo pagado y lo que queda por cobrar.
+          {isCancelled
+            ? "Al anular la venta, sus pagos dejan de contar en el efectivo esperado y en el cierre de caja."
+            : "Valor de la venta, lo pagado y lo que queda por cobrar."}
         </p>
       </div>
 
@@ -29,29 +90,17 @@ function SaleTotalsSection({ sale }: SaleTotalsSectionProps) {
         <DetailItem
           label="Total"
           value={
-            <MoneyAmount amount={sale.total} className="text-lg font-semibold" />
-          }
-        />
-        <DetailItem
-          label="Pagado"
-          value={
             <MoneyAmount
-              amount={paidAmount}
-              tone="positive"
-              className="text-lg font-semibold"
+              amount={sale.total}
+              className={TOTAL_AMOUNT_CLASS_NAME}
             />
           }
         />
-        <DetailItem
-          label="Saldo pendiente"
-          value={
-            <MoneyAmount
-              amount={sale.pendingBalance}
-              tone={sale.pendingBalance > 0 ? "negative" : "positive"}
-              className="text-lg font-semibold"
-            />
-          }
-        />
+        {isCancelled ? (
+          <CancelledSaleTotals sale={sale} />
+        ) : (
+          <ActiveSaleTotals sale={sale} />
+        )}
       </dl>
     </section>
   );
