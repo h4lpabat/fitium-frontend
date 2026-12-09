@@ -21,8 +21,10 @@ function SaleDetailPage() {
   const saleQuery = useSaleDetailQuery(saleId);
   const isSaleMissing =
     saleQuery.isError && isSaleNotFoundError(saleQuery.error);
-  const pageTitle = saleId
-    ? `Detalle de venta #${getSaleShortNumber(saleId)}`
+  // Only a loaded sale names the title: the raw URL id may not be a sale.
+  const loadedSale = saleQuery.data;
+  const pageTitle = loadedSale
+    ? `Detalle de venta #${getSaleShortNumber(loadedSale.id)}`
     : "Detalle de venta";
 
   return (

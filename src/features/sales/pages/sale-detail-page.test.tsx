@@ -342,6 +342,22 @@ describe("SaleDetailPage - loading, not found and error", () => {
     expect(
       await screen.findByRole("heading", { name: "No encontramos esta venta" }),
     ).toBeInTheDocument();
+    // M-4: the title never echoes an id that is not a real sale.
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Detalle de venta" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/#ABC/)).not.toBeInTheDocument();
+  });
+
+  it("M-4: keeps a generic title while the sale loads", async () => {
+    getSaleById.mockReturnValue(new Promise(() => {}));
+
+    renderPage();
+
+    await screen.findByRole("status", { name: "Cargando la venta" });
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Detalle de venta" }),
+    ).toBeInTheDocument();
   });
 
   it("shows the error with a retry that loads the sale", async () => {
