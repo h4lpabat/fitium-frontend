@@ -25,6 +25,7 @@ import { NotFoundPage } from "@/app/pages/not-found";
 import { Products } from "@/features/products/pages/products-page";
 import { RouteErrorPage } from "@/app/pages/route-error";
 import RoutinesPage from "@/features/placeholders/pages/routines";
+import { CancelSalePage } from "@/features/sales/pages/cancel-sale-page";
 import { SaleDetailPage } from "@/features/sales/pages/sale-detail-page";
 import { SalesListPage } from "@/features/sales/pages/sales-list-page";
 import { MembershipPlanList } from "@/features/membership-plans/pages/membership-plan-list-page";
@@ -51,6 +52,7 @@ const router = createHashRouter([
       { path: "cerrar/:id", element: <CloseCashRegister /> },
       { path: "ventas", element: <SalesListPage /> },
       { path: "ventas/:id", element: <SaleDetailPage /> },
+      { path: "ventas/:id/anular", element: <CancelSalePage /> },
       {
         path: "membresias",
         element: <Navigate to="/membresias/vigentes" replace />,

@@ -6,6 +6,7 @@ export const CANCEL_SALE_REASON_MAX_LENGTH = 255;
 
 /** Characters the backend refuses (`Sale.CONTROL_CHARS`, `INVISIBLE_CHARS`). */
 const NOT_ALLOWED_CHARACTERS_PATTERN =
+  // oxlint-disable-next-line no-control-regex -- matching control characters is the point: same rule as the backend.
   /[\u0000-\u001F\u007F​-‏‪-‮⁦-⁩﻿]/;
 
 /**

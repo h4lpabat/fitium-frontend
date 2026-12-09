@@ -53,10 +53,10 @@ function renderCancelMutation() {
   return { result, queryClient, invalidateQueries, onCancelled };
 }
 
-function invalidatedKeys(invalidateQueries: ReturnType<typeof vi.spyOn>) {
-  return invalidateQueries.mock.calls.map(
-    ([filters]) => (filters as { queryKey: unknown }).queryKey,
-  );
+function invalidatedKeys(
+  invalidateQueries: ReturnType<typeof renderCancelMutation>["invalidateQueries"],
+) {
+  return invalidateQueries.mock.calls.map(([filters]) => filters?.queryKey);
 }
 
 describe("useCancelSaleMutation", () => {
