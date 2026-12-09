@@ -283,6 +283,46 @@ describe("CancelSalePage", () => {
     expect(await findReasonField()).toHaveValue("Venta duplicada");
   });
 
+  it("moves the focus to the new state when the register turned out to be closed (409)", async () => {
+    cancelSale.mockRejectedValue(buildHttpError(409, "SALE_CASH_REGISTER_CLOSED"));
+    const { user } = renderPage();
+
+    await user.type(await findReasonField(), "Venta duplicada");
+    getOpenCashRegister.mockResolvedValue({ ...openRegister, id: "cash-2" });
+    await user.click(screen.getByRole("button", { name: "Anular venta" }));
+
+    const closedHeading = await screen.findByRole("heading", {
+      name: "Ya no se puede anular esta venta",
+    });
+    await waitFor(() => expect(document.activeElement).toBe(closedHeading));
+    expect(closedHeading).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("moves the focus to the new state when the sale was already cancelled (409)", async () => {
+    cancelSale.mockRejectedValue(buildHttpError(409, "SALE_ALREADY_CANCELLED"));
+    const { user } = renderPage();
+
+    await user.type(await findReasonField(), "Venta duplicada");
+    getSaleById.mockResolvedValue(cancelledSale);
+    await user.click(screen.getByRole("button", { name: "Anular venta" }));
+
+    const cancelledHeading = await screen.findByRole("heading", {
+      name: "Esta venta ya está anulada",
+    });
+    await waitFor(() => expect(document.activeElement).toBe(cancelledHeading));
+  });
+
+  it("does not steal the focus when the page opens directly on a state", async () => {
+    getSaleById.mockResolvedValue(cancelledSale);
+
+    renderPage();
+
+    const cancelledHeading = await screen.findByRole("heading", {
+      name: "Esta venta ya está anulada",
+    });
+    expect(document.activeElement).not.toBe(cancelledHeading);
+  });
+
   it("has a way back to the sale that is never the main action", async () => {
     renderPage();
 
