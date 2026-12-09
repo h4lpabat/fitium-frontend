@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildCancelledSaleDetailPayload,
+  buildSaleDetailPayload,
+} from "../test/sale-detail-fixtures";
+import {
+  INCOMPLETE_SALE_DETAIL_RESPONSE_MESSAGE,
   INCOMPLETE_SALES_LIST_RESPONSE_MESSAGE,
+  parseSaleDetailResponse,
   parseSalesListResponse,
 } from "./sale-response";
 
@@ -74,5 +80,79 @@ describe("parseSalesListResponse", () => {
         total: 1,
       }),
     ).toThrowError(INCOMPLETE_SALES_LIST_RESPONSE_MESSAGE);
+  });
+});
+
+describe("parseSaleDetailResponse", () => {
+  it("validates the full sale with its items, payments and memberships", () => {
+    const sale = parseSaleDetailResponse(buildSaleDetailPayload());
+
+    expect(sale).toMatchObject({
+      id: "sale-1",
+      userId: "user-1",
+      total: 130_000,
+      pendingBalance: 50_000,
+      cancelledAt: null,
+      cancellationReason: null,
+    });
+    expect(sale.items).toHaveLength(2);
+    expect(sale.payments.map((payment) => payment.method)).toEqual([
+      "CASH",
+      "CARD",
+    ]);
+    expect(sale.memberships[0]).toMatchObject({
+      startDate: "2026-12-01",
+      endDate: "2027-01-01",
+    });
+  });
+
+  it("keeps when and why a cancelled sale was cancelled", () => {
+    const sale = parseSaleDetailResponse(buildCancelledSaleDetailPayload());
+
+    expect(sale.status).toBe("CANCELLED");
+    expect(sale.cancelledAt).toBe("2026-12-03T14:30:00.000Z");
+    expect(sale.cancelledById).toBe("user-1");
+    expect(sale.cancellationReason).toBe("Cliente pidió la devolución");
+  });
+
+  it("rejects a sale without the cancellation fields instead of guessing", () => {
+    const salePayload: Record<string, unknown> = buildSaleDetailPayload();
+    delete salePayload.cancellationReason;
+
+    expect(() => parseSaleDetailResponse(salePayload)).toThrowError(
+      INCOMPLETE_SALE_DETAIL_RESPONSE_MESSAGE,
+    );
+  });
+
+  it("rejects an unknown payment method", () => {
+    const salePayload = buildSaleDetailPayload({
+      payments: [
+        {
+          id: "payment-1",
+          amount: 10_000,
+          method: "CHEQUE",
+          createdAt: "2026-12-01T15:00:00.000Z",
+        },
+      ],
+    });
+
+    expect(() => parseSaleDetailResponse(salePayload)).toThrowError(
+      INCOMPLETE_SALE_DETAIL_RESPONSE_MESSAGE,
+    );
+  });
+
+  it("rejects a membership day that is not YYYY-MM-DD", () => {
+    const salePayload = buildSaleDetailPayload({
+      memberships: [
+        {
+          ...buildSaleDetailPayload().memberships[0],
+          endDate: "2027-01-01T05:00:00.000Z",
+        },
+      ],
+    });
+
+    expect(() => parseSaleDetailResponse(salePayload)).toThrowError(
+      INCOMPLETE_SALE_DETAIL_RESPONSE_MESSAGE,
+    );
   });
 });

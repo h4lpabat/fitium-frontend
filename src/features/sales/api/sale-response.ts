@@ -34,6 +34,69 @@ const salesListResponseSchema = z.object({
 
 export type SalesListOutput = z.infer<typeof salesListResponseSchema>;
 
+/** Shown by the error state when the sale detail response is malformed. */
+export const INCOMPLETE_SALE_DETAIL_RESPONSE_MESSAGE =
+  "El servidor envió datos incompletos de la venta. Inténtalo de nuevo y, si se repite, avisa al soporte.";
+
+const calendarDaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** Sale line (backend `SaleItemOutput`). */
+const saleItemResponseSchema = z.object({
+  id: z.string().min(1),
+  productId: z.string().nullable(),
+  planId: z.string().nullable(),
+  description: z.string(),
+  quantity: z.number(),
+  unitPrice: z.number(),
+  subtotal: z.number(),
+});
+
+export type SaleItemOutput = z.infer<typeof saleItemResponseSchema>;
+
+/** Payment of the sale (backend `PaymentOutput`). */
+const salePaymentResponseSchema = z.object({
+  id: z.string().min(1),
+  amount: z.number(),
+  method: z.enum(["CASH", "CARD", "TRANSFER"]),
+  createdAt: isoDateTimeSchema.nullable(),
+});
+
+export type SalePaymentOutput = z.infer<typeof salePaymentResponseSchema>;
+
+/** Membership created by the sale (backend `MembershipOutput`). */
+const saleMembershipResponseSchema = z.object({
+  id: z.string().min(1),
+  planId: z.string().min(1),
+  /** Calendar day `YYYY-MM-DD` (inclusive). */
+  startDate: calendarDaySchema,
+  /** Calendar day `YYYY-MM-DD` (exclusive: access ends the day before). */
+  endDate: calendarDaySchema,
+  status: z.enum(["ACTIVE", "EXPIRED", "CANCELLED"]),
+});
+
+export type SaleMembershipOutput = z.infer<typeof saleMembershipResponseSchema>;
+
+/** Full sale (`GET /sales/:id`, backend `SaleDetailOutput`). */
+const saleDetailResponseSchema = saleSummaryResponseSchema.extend({
+  items: z.array(saleItemResponseSchema),
+  payments: z.array(salePaymentResponseSchema),
+  memberships: z.array(saleMembershipResponseSchema),
+});
+
+export type SaleDetailOutput = z.infer<typeof saleDetailResponseSchema>;
+
+export function parseSaleDetailResponse(payload: unknown): SaleDetailOutput {
+  const parsed = saleDetailResponseSchema.safeParse(payload);
+
+  if (!parsed.success) {
+    throw new Error(INCOMPLETE_SALE_DETAIL_RESPONSE_MESSAGE, {
+      cause: parsed.error,
+    });
+  }
+
+  return parsed.data;
+}
+
 export function parseSalesListResponse(payload: unknown): SalesListOutput {
   const parsed = salesListResponseSchema.safeParse(payload);
 

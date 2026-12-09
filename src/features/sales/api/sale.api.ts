@@ -1,8 +1,12 @@
+import axios from "axios";
+
 import { getApiErrorMessage, http, type ApiResponse } from "@/shared/api/http";
 
 import type { SaleStatus } from "../types/sale";
 import {
+  parseSaleDetailResponse,
   parseSalesListResponse,
+  type SaleDetailOutput,
   type SalesListOutput,
   type SaleSummaryOutput,
 } from "./sale-response";
@@ -122,6 +126,44 @@ export async function getAllSales(
   const secondWalk = await walkSalePages(filters, signal);
 
   return secondWalk.sales;
+}
+
+/**
+ * Full sale: header, lines, payments and the memberships it created
+ * (`GET /sales/:id`). The payments come in the same response, read in the
+ * same transaction, so no second request is needed.
+ */
+export async function getSaleById(
+  id: string,
+  signal?: AbortSignal,
+): Promise<SaleDetailOutput> {
+  const response = await http.get<ApiResponse<unknown>>(
+    `/sales/${encodeURIComponent(id)}`,
+    { signal },
+  );
+
+  return parseSaleDetailResponse(response.data.data);
+}
+
+/**
+ * `true` when the sale cannot exist: the backend answers 404 for an unknown
+ * sale and 400 for an id that is not a UUID (the only input of the request).
+ */
+export function isSaleNotFoundError(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) {
+    return false;
+  }
+
+  const status = error.response?.status;
+
+  return status === 404 || status === 400;
+}
+
+export function getSaleDetailErrorMessage(
+  error: unknown,
+  fallback = "No se pudo cargar la venta. Inténtalo de nuevo.",
+): string {
+  return getApiErrorMessage(error, fallback);
 }
 
 export function getSalesListErrorMessage(

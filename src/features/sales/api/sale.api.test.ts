@@ -9,7 +9,18 @@ vi.mock("@/shared/api/http", () => ({
   getApiErrorMessage: (_error: unknown, fallback: string) => fallback,
 }));
 
-import { getAllSales, getSales, getSalesListErrorMessage } from "./sale.api";
+import { AxiosError, AxiosHeaders } from "axios";
+
+import { buildCancelledSaleDetailPayload } from "../test/sale-detail-fixtures";
+import {
+  getAllSales,
+  getSaleById,
+  getSaleDetailErrorMessage,
+  getSales,
+  getSalesListErrorMessage,
+  isSaleNotFoundError,
+} from "./sale.api";
+import { INCOMPLETE_SALE_DETAIL_RESPONSE_MESSAGE } from "./sale-response";
 
 function buildSaleSummaryPayload(id: string) {
   return {
@@ -224,6 +235,62 @@ describe("getSalesListErrorMessage", () => {
   it("falls back to a human message", () => {
     expect(getSalesListErrorMessage(new Error("boom"))).toBe(
       "No se pudieron cargar las ventas. Inténtalo de nuevo.",
+    );
+  });
+});
+
+describe("getSaleById", () => {
+  it("requests GET /sales/:id and validates the full sale", async () => {
+    const controller = new AbortController();
+    get.mockResolvedValue(buildEnvelope(buildCancelledSaleDetailPayload()));
+
+    const sale = await getSaleById("sale-1", controller.signal);
+
+    expect(get).toHaveBeenCalledWith("/sales/sale-1", {
+      signal: controller.signal,
+    });
+    expect(sale.cancellationReason).toBe("Cliente pidió la devolución");
+    expect(sale.items).toHaveLength(2);
+  });
+
+  it("rejects a malformed sale with the incomplete-data message", async () => {
+    get.mockResolvedValue(buildEnvelope({ id: "sale-1" }));
+
+    await expect(getSaleById("sale-1")).rejects.toThrowError(
+      INCOMPLETE_SALE_DETAIL_RESPONSE_MESSAGE,
+    );
+  });
+});
+
+describe("isSaleNotFoundError", () => {
+  function buildHttpError(status: number) {
+    return new AxiosError("Request failed", "ERR_BAD_REQUEST", undefined, null, {
+      status,
+      statusText: "",
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+      data: { success: false, message: "Venta no encontrada" },
+    });
+  }
+
+  it("is true when the sale does not exist (404) or the id is not valid (400)", () => {
+    expect(isSaleNotFoundError(buildHttpError(404))).toBe(true);
+    expect(isSaleNotFoundError(buildHttpError(400))).toBe(true);
+  });
+
+  it("is false for server, network and non-HTTP errors", () => {
+    expect(isSaleNotFoundError(buildHttpError(500))).toBe(false);
+    expect(
+      isSaleNotFoundError(new AxiosError("Network Error", "ERR_NETWORK")),
+    ).toBe(false);
+    expect(isSaleNotFoundError(new Error("boom"))).toBe(false);
+  });
+});
+
+describe("getSaleDetailErrorMessage", () => {
+  it("falls back to a human message", () => {
+    expect(getSaleDetailErrorMessage(new Error("boom"))).toBe(
+      "No se pudo cargar la venta. Inténtalo de nuevo.",
     );
   });
 });
