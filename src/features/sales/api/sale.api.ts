@@ -41,9 +41,11 @@ export type SaleListRangeFilters = Omit<
 /** One page of sale headers (`GET /sales`). */
 export async function getSales(
   filters: SaleListFilters = {},
+  signal?: AbortSignal,
 ): Promise<SalesListOutput> {
   const response = await http.get<ApiResponse<unknown>>("/sales", {
     params: filters,
+    signal,
   });
 
   return parseSalesListResponse(response.data.data);
@@ -58,17 +60,19 @@ type SalePagesWalk = {
 /** Walks every page of the filters once, deduplicating by `id`. */
 async function walkSalePages(
   filters: SaleListRangeFilters,
+  signal?: AbortSignal,
 ): Promise<SalePagesWalk> {
   const salesById = new Map<string, SaleSummaryOutput>();
   const reportedTotals = new Set<number>();
   let page = 1;
 
   while (true) {
-    const salesPage = await getSales({
-      ...filters,
-      page,
-      pageSize: SALES_LIST_PAGE_SIZE,
-    });
+    // A cancelled query (e.g. the user changed day) stops the walk.
+    signal?.throwIfAborted();
+    const salesPage = await getSales(
+      { ...filters, page, pageSize: SALES_LIST_PAGE_SIZE },
+      signal,
+    );
     reportedTotals.add(salesPage.total);
     for (const sale of salesPage.items) {
       salesById.set(sale.id, sale);
@@ -102,19 +106,20 @@ async function walkSalePages(
  */
 export async function getAllSales(
   filters: SaleListRangeFilters,
+  signal?: AbortSignal,
 ): Promise<SaleSummaryOutput[]> {
   if (!filters.startDate || !filters.endDate) {
     // User-visible through the error state: never an unbounded query.
     throw new Error(MISSING_SALES_DATE_RANGE_MESSAGE);
   }
 
-  const firstWalk = await walkSalePages(filters);
+  const firstWalk = await walkSalePages(filters, signal);
 
   if (firstWalk.isConsistent) {
     return firstWalk.sales;
   }
 
-  const secondWalk = await walkSalePages(filters);
+  const secondWalk = await walkSalePages(filters, signal);
 
   return secondWalk.sales;
 }

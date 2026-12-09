@@ -166,7 +166,7 @@ describe("SalesListPage", () => {
       name: "Lista de ventas del día",
     });
 
-    expect(getAllSales).toHaveBeenCalledWith({
+    expect(getAllSales.mock.calls[0][0]).toEqual({
       startDate: BOGOTA_TODAY,
       endDate: BOGOTA_TODAY,
     });
@@ -238,7 +238,7 @@ describe("SalesListPage", () => {
     await waitFor(() =>
       expect(within(table).queryByText("María López")).not.toBeInTheDocument(),
     );
-    expect(getAllSales).toHaveBeenLastCalledWith({
+    expect(getAllSales.mock.lastCall?.[0]).toEqual({
       startDate: BOGOTA_TODAY,
       endDate: BOGOTA_TODAY,
       status: "PENDING",
@@ -270,7 +270,7 @@ describe("SalesListPage", () => {
     await user.click(screen.getByRole("button", { name: "Filtrar" }));
 
     await waitFor(() =>
-      expect(getAllSales).toHaveBeenLastCalledWith({
+      expect(getAllSales.mock.lastCall?.[0]).toEqual({
         startDate: BOGOTA_TODAY,
         endDate: BOGOTA_TODAY,
         cashRegisterId: "cash-1",
@@ -331,7 +331,7 @@ describe("SalesListPage", () => {
     await user.click(screen.getByRole("button", { name: "Ver el día anterior" }));
 
     await waitFor(() =>
-      expect(getAllSales).toHaveBeenLastCalledWith({
+      expect(getAllSales.mock.lastCall?.[0]).toEqual({
         startDate: "2026-12-06",
         endDate: "2026-12-06",
       }),
@@ -363,7 +363,7 @@ describe("SalesListPage", () => {
     );
 
     await waitFor(() =>
-      expect(getAllSales).toHaveBeenLastCalledWith({
+      expect(getAllSales.mock.lastCall?.[0]).toEqual({
         startDate: BOGOTA_TODAY,
         endDate: BOGOTA_TODAY,
       }),

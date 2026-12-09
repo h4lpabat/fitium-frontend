@@ -180,6 +180,36 @@ describe("getAllSales", () => {
     expect(get).toHaveBeenCalledTimes(4);
   });
 
+  it("forwards the abort signal and stops walking pages once aborted", async () => {
+    const abortController = new AbortController();
+    const firstPageIds = Array.from(
+      { length: 100 },
+      (_, index) => `sale-${index + 1}`,
+    );
+    get.mockImplementationOnce(() => {
+      // The user changes day while the first page is on its way.
+      abortController.abort();
+      return Promise.resolve(buildEnvelope(buildPage(firstPageIds, 1, 250)));
+    });
+
+    await expect(
+      getAllSales(
+        { startDate: "2026-12-06", endDate: "2026-12-06" },
+        abortController.signal,
+      ),
+    ).rejects.toThrowError();
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalledWith("/sales", {
+      params: {
+        startDate: "2026-12-06",
+        endDate: "2026-12-06",
+        page: 1,
+        pageSize: 100,
+      },
+      signal: abortController.signal,
+    });
+  });
+
   it("refuses to run without a date range (never an unbounded query)", async () => {
     await expect(
       getAllSales({} as Parameters<typeof getAllSales>[0]),
