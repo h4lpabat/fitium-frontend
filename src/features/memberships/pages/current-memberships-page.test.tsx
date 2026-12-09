@@ -52,6 +52,27 @@ vi.mock(
   },
 );
 
+type TestUser = ReturnType<typeof renderWithProviders>["user"];
+
+/** December 1 of 2026 (a past day for `FAKE_NOW`), picked by its accessible name. */
+async function pickFirstOfDecember(user: TestUser) {
+  await user.click(
+    screen.getByRole("button", { name: /^Fecha de consulta/ }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: "martes, 1 de diciembre de 2026",
+    }),
+  );
+}
+
+async function pickPlan(user: TestUser, planName: string) {
+  await user.click(
+    screen.getByRole("combobox", { name: "Filtrar por plan" }),
+  );
+  await user.click(await screen.findByRole("option", { name: planName }));
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(FAKE_NOW);
@@ -124,9 +145,9 @@ describe("CurrentMembershipsPage", () => {
       ),
     ).toBeInTheDocument();
 
-    // Today or later: only the effective ACTIVE memberships are requested.
+    // The server returns only the memberships covering the queried day.
     expect(getAllMemberships).toHaveBeenCalledTimes(1);
-    expect(getAllMemberships).toHaveBeenCalledWith({ status: "ACTIVE" });
+    expect(getAllMemberships).toHaveBeenCalledWith({ activeOn: "2026-12-07" });
 
     await user.click(
       screen.getByRole("combobox", { name: "Filtrar por plan" }),
@@ -158,7 +179,9 @@ describe("CurrentMembershipsPage", () => {
     expect(
       await screen.findByText("Membresías activas al 08 de diciembre de 2026."),
     ).toBeInTheDocument();
-    expect(getAllMemberships).toHaveBeenLastCalledWith({ status: "ACTIVE" });
+    expect(getAllMemberships).toHaveBeenLastCalledWith({
+      activeOn: "2026-12-08",
+    });
   });
 
   it("while a past date loads, keeps the previous date's rows and never shows a false empty state", async () => {
@@ -167,8 +190,8 @@ describe("CurrentMembershipsPage", () => {
       resolveHistory = resolve;
     });
     getAllMemberships.mockImplementation(
-      (filters: { status?: string }) =>
-        filters.status === "ACTIVE"
+      (filters: { activeOn?: string }) =>
+        filters.activeOn === "2026-12-07"
           ? Promise.resolve([
               buildTestMembership("membership-ana", {
                 startDate: shiftBusinessDays(-3),
@@ -181,21 +204,16 @@ describe("CurrentMembershipsPage", () => {
 
     expect(await screen.findByText("Ana Torres")).toBeInTheDocument();
 
-    await user.click(
-      screen.getByRole("button", { name: /^Fecha de consulta/ }),
-    );
-    const dayButtons = (await screen.findAllByRole("gridcell"))
-      .map((cell) => cell.querySelector("button"))
-      .filter((button): button is HTMLButtonElement => button !== null);
-    const firstOfDecember = dayButtons.find(
-      (button) => button.textContent === "1",
-    );
-    await user.click(firstOfDecember as HTMLButtonElement);
+    await pickFirstOfDecember(user);
     await user.click(screen.getByRole("button", { name: "Consultar" }));
 
     await waitFor(() =>
-      expect(getAllMemberships).toHaveBeenLastCalledWith({}),
+      expect(getAllMemberships).toHaveBeenLastCalledWith({
+        activeOn: "2026-12-01",
+      }),
     );
+    // A new day changes the query key: exactly one request, no extra refetch.
+    expect(getAllMemberships).toHaveBeenCalledTimes(2);
     expect(
       screen.queryByText("No hay membresías vigentes en esa fecha", {
         selector: "[data-slot='empty-title']",
@@ -223,6 +241,102 @@ describe("CurrentMembershipsPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Carol Gómez")).toBeInTheDocument();
     expect(screen.queryByText("Ana Torres")).not.toBeInTheDocument();
+  });
+
+  it("while another day loads, the empty-state way out matches the plan on screen", async () => {
+    let resolveFirstOfDecember: (memberships: Membership[]) => void = () => {};
+    getAllMemberships.mockImplementation((filters: { activeOn?: string }) =>
+      filters.activeOn === "2026-12-07"
+        ? Promise.resolve([])
+        : new Promise<Membership[]>((resolve) => {
+            resolveFirstOfDecember = resolve;
+          }),
+    );
+
+    const { user } = renderWithProviders(<CurrentMembershipsPage />);
+
+    expect(
+      await screen.findByRole("link", { name: "Registrar una venta" }),
+    ).toBeInTheDocument();
+
+    await pickPlan(user, "Anual");
+    await pickFirstOfDecember(user);
+    await user.click(screen.getByRole("button", { name: "Consultar" }));
+
+    await waitFor(() =>
+      expect(getAllMemberships).toHaveBeenLastCalledWith({
+        activeOn: "2026-12-01",
+      }),
+    );
+    // Still today's rows, fetched for every plan: dropping the plan filter
+    // would not help, so the action stays "Registrar una venta".
+    expect(
+      screen.getByRole("link", { name: "Registrar una venta" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Ver todos los planes" }),
+    ).not.toBeInTheDocument();
+
+    await act(async () => {
+      resolveFirstOfDecember([]);
+    });
+
+    expect(
+      await screen.findByRole("button", { name: "Ver todos los planes" }),
+    ).toBeInTheDocument();
+  });
+
+  it("while another day loads, keeps the table page of the rows on screen", async () => {
+    const todaysMemberships = Array.from({ length: 11 }, (_unused, index) =>
+      buildTestMembership(`membership-${index}`),
+    );
+    getAllMemberships.mockImplementation((filters: { activeOn?: string }) =>
+      filters.activeOn === "2026-12-07"
+        ? Promise.resolve(todaysMemberships)
+        : new Promise<Membership[]>(() => {}),
+    );
+
+    const { user } = renderWithProviders(<CurrentMembershipsPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Ir a la página 2" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Ir a la página 2" }),
+    ).toHaveAttribute("aria-current", "page");
+
+    await pickFirstOfDecember(user);
+    await user.click(screen.getByRole("button", { name: "Consultar" }));
+
+    await waitFor(() =>
+      expect(getAllMemberships).toHaveBeenLastCalledWith({
+        activeOn: "2026-12-01",
+      }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Ir a la página 2" }),
+    ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("keeps the selected plan visible in the filters after a query fails", async () => {
+    getAllMemberships.mockImplementation((filters: { activeOn?: string }) =>
+      filters.activeOn === "2026-12-07"
+        ? Promise.resolve([buildTestMembership("membership-ana")])
+        : Promise.reject(new Error("network down")),
+    );
+
+    const { user } = renderWithProviders(<CurrentMembershipsPage />);
+
+    expect(await screen.findByText("Ana Torres")).toBeInTheDocument();
+
+    await pickPlan(user, "Anual");
+    await pickFirstOfDecember(user);
+    await user.click(screen.getByRole("button", { name: "Consultar" }));
+
+    await screen.findByRole("alert");
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por plan" }),
+    ).toHaveTextContent("Anual");
   });
 
   it("muestra un esqueleto mientras carga", async () => {

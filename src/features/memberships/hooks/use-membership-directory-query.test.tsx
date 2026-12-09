@@ -79,6 +79,27 @@ describe("useMembershipDirectoryQuery", () => {
     expect(getAllMemberships).toHaveBeenCalledWith({});
   });
 
+  it("asks the server only for the memberships covering the queried day", async () => {
+    const queryClient = createQueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(
+      () => useMembershipDirectoryQuery({ activeOn: "2026-12-01" }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(getAllMemberships).toHaveBeenCalledWith({ activeOn: "2026-12-01" });
+    expect(
+      queryClient.getQueryData([
+        "memberships",
+        "directory",
+        { activeOn: "2026-12-01" },
+      ]),
+    ).toEqual({ memberships: [], customers: [], plans: [] });
+  });
+
   it("keeps the previous directory on screen while another server filter loads", async () => {
     const queryClient = createQueryClient();
     const wrapper = ({ children }: { children: ReactNode }) => (

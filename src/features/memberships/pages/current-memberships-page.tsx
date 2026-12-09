@@ -13,10 +13,15 @@ import { CurrentMembershipsFilters } from "../components/current-memberships-fil
 import { CurrentMembershipsTable } from "../components/current-memberships-table";
 import { CurrentMembershipsEmptyAction } from "../components/memberships-empty-actions";
 import { MembershipsLoadingSkeleton } from "../components/memberships-loading-skeleton";
-import { useCurrentMembershipFilters } from "../hooks/use-current-membership-filters";
+import {
+  getCurrentMembershipFilterSignature,
+  useCurrentMembershipFilters,
+} from "../hooks/use-current-membership-filters";
+import { useLastKnownValue } from "../hooks/use-last-known-value";
 import { useMembershipDirectoryQuery } from "../hooks/use-membership-directory-query";
 import { useSettledFilters } from "../hooks/use-settled-filters";
 import {
+  ALL_PLANS,
   buildMembershipRows,
   filterCurrentMemberships,
   formatMembershipCalendarDay,
@@ -32,9 +37,18 @@ function CurrentMembershipsPage() {
   const filters = useCurrentMembershipFilters();
   const query = useMembershipDirectoryQuery(filters.requestFilters);
 
+  const plans = useLastKnownValue(query.data?.plans) ?? NO_PLANS;
+
+  // Table controls follow the filters of the rows on screen, not the ones
+  // still loading.
   const shownFilters = useSettledFilters(filters.applied, query);
   const shownDay = localDateToCalendarDay(shownFilters.date);
   const dateLabel = formatMembershipCalendarDay(shownDay) ?? shownDay;
+  const shownFilterSignature = getCurrentMembershipFilterSignature(
+    shownDay,
+    shownFilters.planId,
+  );
+  const isShownPlanFiltered = shownFilters.planId !== ALL_PLANS;
 
   const rows = useMemo(() => {
     if (!query.data) {
@@ -85,7 +99,7 @@ function CurrentMembershipsPage() {
         onDateChange={filters.setDate}
         planId={filters.draft.planId}
         onPlanChange={filters.setPlanId}
-        plans={query.data?.plans ?? NO_PLANS}
+        plans={plans}
         onApply={handleConsult}
       />
 
@@ -106,11 +120,11 @@ function CurrentMembershipsPage() {
           <CurrentMembershipsTable
             rows={rows}
             dateLabel={dateLabel}
-            filterSignature={filters.filterSignature}
+            filterSignature={shownFilterSignature}
             isRefreshing={isRefreshing}
             emptyAction={
               <CurrentMembershipsEmptyAction
-                isPlanFiltered={filters.isPlanFiltered}
+                isPlanFiltered={isShownPlanFiltered}
                 onShowAllPlans={filters.showAllPlans}
               />
             }

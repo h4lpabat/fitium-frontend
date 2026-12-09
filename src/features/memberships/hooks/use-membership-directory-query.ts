@@ -27,9 +27,14 @@ export type MembershipDirectory = {
 
 function toRequestFilters({
   status,
+  activeOn,
 }: MembershipDirectoryFilters): MembershipDirectoryFilters {
-  // The backend uses a strict schema: never send `status=undefined`.
-  return status === undefined ? {} : { status };
+  // The backend uses a strict schema: never send `undefined` keys, and keep
+  // the cache key free of them too.
+  return {
+    ...(status === undefined ? {} : { status }),
+    ...(activeOn === undefined ? {} : { activeOn }),
+  };
 }
 
 /**
@@ -53,8 +58,8 @@ export function useMembershipDirectoryQuery(
       return { memberships, customers, plans };
     },
     staleTime: MEMBERSHIP_DIRECTORY_STALE_TIME_MILLISECONDS,
-    // Changing the queried day between today and the past switches the server
-    // filter: keep the filters and table on screen while it loads.
+    // Changing the queried day switches the server filter: keep the filters
+    // and table on screen while it loads.
     placeholderData: keepPreviousData,
     retry: false,
   });

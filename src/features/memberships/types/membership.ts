@@ -31,7 +31,10 @@ export type ExpiringRange = 3 | 7 | 15 | 30;
 /**
  * Server-side filter of `GET /memberships`. `ACTIVE` is the backend's
  * effective status for today in Bogota (ACTIVE and `endDate` after today).
+ * `activeOn` (`YYYY-MM-DD`) keeps the memberships covering that calendar day
+ * (`startDate <= activeOn < endDate`), excluding cancelled ones.
  */
 export type MembershipDirectoryFilters = {
   status?: "ACTIVE";
+  activeOn?: string;
 };
