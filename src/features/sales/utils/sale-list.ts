@@ -14,6 +14,36 @@ export type SaleListRow = SaleSummaryOutput & {
 /** State of the customers query used to resolve the names. */
 export type CustomerNamesStatus = "loading" | "ready" | "error";
 
+type CustomerNamesQueryState = {
+  hasData: boolean;
+  isPending: boolean;
+  isError: boolean;
+  fetchStatus: "fetching" | "paused" | "idle";
+};
+
+/**
+ * Names are «ready» whenever they are known, even if a later refresh failed
+ * (the notice would contradict the names on screen). Without names, only a
+ * real first request is «loading»: a request paused without network would
+ * otherwise say «Cargando cliente…» forever, so it counts as an error.
+ */
+export function getCustomerNamesStatus({
+  hasData,
+  isPending,
+  isError,
+  fetchStatus,
+}: CustomerNamesQueryState): CustomerNamesStatus {
+  if (hasData) {
+    return "ready";
+  }
+
+  if (isPending && fetchStatus !== "paused" && !isError) {
+    return "loading";
+  }
+
+  return "error";
+}
+
 export type SaleListUserOption = {
   id: string;
   name: string;

@@ -6,6 +6,7 @@ import type { SaleSummaryOutput } from "../api/sale-response";
 import {
   buildSaleListRows,
   buildSaleListUserOptions,
+  getCustomerNamesStatus,
   getSalePaidAmount,
   getSalePaymentTypeLabel,
   getSaleShortNumber,
@@ -111,6 +112,46 @@ describe("sale-list utils", () => {
       "Cargando cliente…",
       "Sin cliente",
     ]);
+  });
+
+  it("customer names status: loading only while really fetching for the first time", () => {
+    const firstFetch = {
+      hasData: false,
+      isPending: true,
+      isError: false,
+      fetchStatus: "fetching",
+    } as const;
+
+    expect(getCustomerNamesStatus(firstFetch)).toBe("loading");
+    // R2: paused without network is not «loading» forever.
+    expect(
+      getCustomerNamesStatus({ ...firstFetch, fetchStatus: "paused" }),
+    ).toBe("error");
+    expect(
+      getCustomerNamesStatus({
+        hasData: false,
+        isPending: false,
+        isError: true,
+        fetchStatus: "idle",
+      }),
+    ).toBe("error");
+    // R1: a failed refresh with names already loaded is not an error.
+    expect(
+      getCustomerNamesStatus({
+        hasData: true,
+        isPending: false,
+        isError: true,
+        fetchStatus: "idle",
+      }),
+    ).toBe("ready");
+    expect(
+      getCustomerNamesStatus({
+        hasData: true,
+        isPending: false,
+        isError: false,
+        fetchStatus: "idle",
+      }),
+    ).toBe("ready");
   });
 
   it("builds user options from the session and the users in the sales", () => {

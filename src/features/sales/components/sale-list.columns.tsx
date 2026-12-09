@@ -1,4 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import { Link } from "react-router-dom";
 
 import { MoneyAmount } from "@/shared/ui";
 import { formatTime } from "@/shared/utils/format";
@@ -22,12 +23,20 @@ const saleListColumns: Array<ColumnDef<ListFeatures, SaleListRow>> = [
     id: "number",
     accessorFn: (row) => getSaleShortNumber(row.id),
     header: "#",
-    // Plain text until the sale detail screen (/ventas/:id) exists.
-    cell: ({ row }) => (
-      <span className="font-medium tabular-nums" title={row.original.id}>
-        #{getSaleShortNumber(row.original.id)}
-      </span>
-    ),
+    cell: ({ row }) => {
+      const saleNumber = `#${getSaleShortNumber(row.original.id)}`;
+
+      return (
+        <Link
+          to={`/ventas/${encodeURIComponent(row.original.id)}`}
+          aria-label={`Ver venta ${saleNumber}`}
+          title={row.original.id}
+          className="inline-flex min-h-11 items-center rounded-sm font-medium tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          {saleNumber}
+        </Link>
+      );
+    },
   },
   {
     id: "createdAt",

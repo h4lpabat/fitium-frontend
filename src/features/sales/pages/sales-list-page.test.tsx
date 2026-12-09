@@ -173,8 +173,13 @@ describe("SalesListPage", () => {
     expect(
       screen.getByRole("button", { name: "Pendiente de cobrar" }),
     ).toHaveAttribute("aria-pressed", "false");
-    // The new-sale and sale-detail screens do not exist yet: no dead links.
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    // The new-sale screen does not exist yet: the only links are the sales'.
+    expect(
+      screen
+        .getAllByRole("link")
+        .map((saleLink) => saleLink.getAttribute("href"))
+        .sort(),
+    ).toEqual(["/ventas/sale-1", "/ventas/sale-2", "/ventas/sale-3"]);
 
     expect(
       screen.getByRole("button", { name: /^Fecha 07 de diciembre de 2026/ }),
@@ -316,6 +321,42 @@ describe("SalesListPage", () => {
     await user.click(within(notice).getByRole("button", { name: "Reintentar" }));
 
     expect(await screen.findByText("María López")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", {
+        name: "No pudimos cargar los nombres de los clientes",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("the «#» of each sale links to its detail", async () => {
+    renderPage();
+
+    const table = await screen.findByRole("table", {
+      name: "Lista de ventas del día",
+    });
+    const saleLink = within(table).getByRole("link", {
+      name: "Ver venta #SALE-1",
+    });
+
+    expect(saleLink).toHaveAttribute("href", "/ventas/sale-1");
+    expect(saleLink).toHaveTextContent("#SALE-1");
+  });
+
+  it("R1: a failed refresh keeps the known customer names and shows no warning", async () => {
+    const { queryClient } = renderPage();
+
+    const table = await screen.findByRole("table", {
+      name: "Lista de ventas del día",
+    });
+    expect(await within(table).findByText("María López")).toBeInTheDocument();
+
+    getCustomers.mockRejectedValue(new Error("network down"));
+    await queryClient.refetchQueries({ queryKey: ["customers"] });
+
+    await waitFor(() =>
+      expect(queryClient.getQueryState(["customers"])?.status).toBe("error"),
+    );
+    expect(within(table).getByText("María López")).toBeInTheDocument();
     expect(
       screen.queryByRole("status", {
         name: "No pudimos cargar los nombres de los clientes",

@@ -21,8 +21,8 @@ import {
   ALL_USERS,
   buildSaleListRows,
   buildSaleListUserOptions,
+  getCustomerNamesStatus,
   summarizeSaleListRows,
-  type CustomerNamesStatus,
 } from "../utils/sale-list";
 
 /** Stable empty list while the sales are not loaded (loading or error). */
@@ -36,11 +36,12 @@ function SalesListPage() {
   const cashRegistersQuery = useCashRegisterHistoryQuery();
 
   const sales = salesQuery.data ?? NO_SALES;
-  const customerNamesStatus: CustomerNamesStatus = customersQuery.isPending
-    ? "loading"
-    : customersQuery.isError
-      ? "error"
-      : "ready";
+  const customerNamesStatus = getCustomerNamesStatus({
+    hasData: customersQuery.data !== undefined,
+    isPending: customersQuery.isPending,
+    isError: customersQuery.isError,
+    fetchStatus: customersQuery.fetchStatus,
+  });
   const appliedUserId = filters.applied.userId;
 
   const customersById = useMemo(
