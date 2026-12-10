@@ -69,6 +69,7 @@ describe("useSaveCustomerMutation", () => {
     act(() => result.current.mutate(formValues));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(onSaved).toHaveBeenCalledWith({ ...existingCustomer, ...formValues });
     expect(createCustomer).toHaveBeenCalledWith(formValues);
     expect(editCustomer).not.toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledWith("Cliente creado", {

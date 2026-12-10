@@ -1,11 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Mail, Phone, UserRound } from "lucide-react";
+import type { FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { FormDialog } from "@/shared/ui/organisms/form-dialog";
-import { FormField } from "@/shared/ui/molecules/form-field";
-import { Input } from "@/shared/ui";
 import { useResetOnOpen } from "@/shared/hooks/use-reset-on-open";
 import { hasChanges } from "@/shared/utils/form/has-changes";
 import { useSaveCustomerMutation } from "@/features/customers/hooks/use-save-customer-mutation";
@@ -19,6 +17,7 @@ import {
   type CustomerFormValues,
 } from "@/features/customers/types/customer-form";
 
+import { CustomerFormFields } from "./customer-form-fields";
 import { focusCustomerListHeading } from "./customer-list-heading";
 
 type CustomerFormDialogProps = {
@@ -30,6 +29,8 @@ type CustomerFormDialogProps = {
   returnFocusTo?: () => HTMLElement | null;
   /** Destino del foco si el disparador ya no existe. */
   fallbackFocus?: () => HTMLElement | null;
+  /** Receives the customer returned by the server after saving. */
+  onSaved?: (savedCustomer: Customer) => void;
 };
 
 function CustomerFormDialog({
@@ -39,6 +40,7 @@ function CustomerFormDialog({
   customer = null,
   returnFocusTo,
   fallbackFocus = focusCustomerListHeading,
+  onSaved,
 }: CustomerFormDialogProps) {
   const copy = CUSTOMER_FORM_COPY[mode];
   const formId = `customer-${mode}-form`;
@@ -65,12 +67,15 @@ function CustomerFormDialog({
   const saveMutation = useSaveCustomerMutation({
     mode,
     customer,
-    onSaved: () => onOpenChange(false),
+    onSaved: (savedCustomer) => {
+      onSaved?.(savedCustomer);
+      onOpenChange(false);
+    },
   });
 
   const isPending = saveMutation.isPending || isSubmitting;
 
-  const handleFormSubmit = handleSubmit((values) => {
+  const submitValues = handleSubmit((values) => {
     if (saveMutation.isPending) {
       return;
     }
@@ -88,6 +93,13 @@ function CustomerFormDialog({
     }
     saveMutation.mutate(values);
   });
+
+  // The dialog may open inside another screen's form (e.g. charging a sale):
+  // its submit event bubbles through the portal and must not submit that one.
+  function handleFormSubmit(submitEvent: FormEvent<HTMLFormElement>) {
+    submitEvent.stopPropagation();
+    void submitValues(submitEvent);
+  }
 
   return (
     <FormDialog
@@ -110,79 +122,12 @@ function CustomerFormDialog({
       returnFocusTo={returnFocusTo}
       fallbackFocus={fallbackFocus}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          id={`${formId}-firstName`}
-          label="Nombre"
-          icon={UserRound}
-          error={errors.firstName?.message}
-        >
-          {(control) => (
-            <Input
-              {...control}
-              type="text"
-              placeholder="Ej. Lucía"
-              readOnly={saveMutation.isPending}
-              autoFocus
-              {...register("firstName")}
-            />
-          )}
-        </FormField>
-
-        <FormField
-          id={`${formId}-lastName`}
-          label="Apellido"
-          icon={UserRound}
-          error={errors.lastName?.message}
-        >
-          {(control) => (
-            <Input
-              {...control}
-              type="text"
-              placeholder="Ej. Fernández"
-              readOnly={saveMutation.isPending}
-              {...register("lastName")}
-            />
-          )}
-        </FormField>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          id={`${formId}-email`}
-          label="Correo (opcional)"
-          icon={Mail}
-          error={errors.email?.message}
-        >
-          {(control) => (
-            <Input
-              {...control}
-              type="email"
-              placeholder="cliente@correo.com"
-              readOnly={saveMutation.isPending}
-              {...register("email")}
-            />
-          )}
-        </FormField>
-
-        <FormField
-          id={`${formId}-phone`}
-          label="Celular (opcional)"
-          icon={Phone}
-          error={errors.phone?.message}
-          help="10 dígitos; puedes usar espacios (ej. 300 123 4567)."
-        >
-          {(control) => (
-            <Input
-              {...control}
-              type="tel"
-              placeholder="Ej. 300 123 4567"
-              readOnly={saveMutation.isPending}
-              {...register("phone")}
-            />
-          )}
-        </FormField>
-      </div>
+      <CustomerFormFields
+        formId={formId}
+        register={register}
+        errors={errors}
+        isReadOnly={saveMutation.isPending}
+      />
     </FormDialog>
   );
 }

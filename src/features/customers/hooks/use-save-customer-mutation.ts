@@ -17,7 +17,7 @@ type UseSaveCustomerMutationOptions = {
   mode: CustomerFormMode;
   /** Cliente a editar (solo en modo `edit`). */
   customer: Customer | null;
-  onSaved: () => void;
+  onSaved: (savedCustomer: Customer) => void;
 };
 
 /** Crea o edita un cliente; el error se muestra dentro del formulario. */
@@ -47,6 +47,6 @@ export function useSaveCustomerMutation({
     errorTitle: copy.errorTitle,
     errorFallback: copy.errorFallback,
     getErrorMessage: getCustomerErrorMessage,
-    onSuccess: () => onSaved(),
+    onSuccess: (savedCustomer) => onSaved(savedCustomer),
   });
 }
