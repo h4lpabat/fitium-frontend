@@ -9,6 +9,8 @@ import {
 
 type SalePaymentAvailabilityResult = {
   availability: SalePaymentAvailability;
+  /** Register a payment would go into now (`null` if none or unknown). */
+  openRegisterId: string | null;
   /** Asks again for the open register (after a failed check). */
   checkAgain: () => Promise<unknown>;
   isCheckingAgain: boolean;
@@ -37,6 +39,7 @@ export function useSalePaymentAvailability(
 
   return {
     availability,
+    openRegisterId: openRegisterQuery.data?.id ?? null,
     checkAgain: () => openRegisterQuery.refetch(),
     isCheckingAgain: openRegisterQuery.isFetching,
   };

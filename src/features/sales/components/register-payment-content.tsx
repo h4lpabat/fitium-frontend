@@ -23,6 +23,7 @@ type RegisterPaymentContentProps = {
 
 type RegisterPaymentStateProps = RegisterPaymentContentProps & {
   availability: SalePaymentAvailability;
+  openRegisterId: string | null;
   checkAgain: () => Promise<unknown>;
   isCheckingAgain: boolean;
 };
@@ -31,6 +32,7 @@ function RegisterPaymentState({
   sale,
   reconciliation,
   availability,
+  openRegisterId,
   checkAgain,
   isCheckingAgain,
 }: RegisterPaymentStateProps) {
@@ -54,6 +56,9 @@ function RegisterPaymentState({
     case "checking":
       return <RegisterPaymentLoadingSkeleton label="Comprobando la caja abierta" />;
     case "allowed":
+      if (!openRegisterId) {
+        return <RegisterPaymentLoadingSkeleton label="Comprobando la caja abierta" />;
+      }
       return (
         <div className="mx-auto w-full max-w-3xl space-y-6">
           <RegisterPaymentBalanceSection sale={sale} />
@@ -61,6 +66,7 @@ function RegisterPaymentState({
             saleId={sale.id}
             pendingBalance={sale.pendingBalance}
             knownPaymentIds={sale.payments.map((payment) => payment.id)}
+            openRegisterId={openRegisterId}
             reconciliation={reconciliation}
           />
           <PaymentHistorySection payments={sale.payments} />
@@ -78,7 +84,7 @@ function RegisterPaymentContent({
   sale,
   reconciliation,
 }: RegisterPaymentContentProps) {
-  const { availability, checkAgain, isCheckingAgain } =
+  const { availability, openRegisterId, checkAgain, isCheckingAgain } =
     useSalePaymentAvailability(sale);
   const stateContainerRef = useFocusStateAfterFormReplaced(availability);
 
@@ -88,6 +94,7 @@ function RegisterPaymentContent({
         sale={sale}
         reconciliation={reconciliation}
         availability={availability}
+        openRegisterId={openRegisterId}
         checkAgain={checkAgain}
         isCheckingAgain={isCheckingAgain}
       />

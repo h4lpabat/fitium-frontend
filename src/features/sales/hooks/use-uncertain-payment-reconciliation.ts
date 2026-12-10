@@ -13,6 +13,9 @@ import {
 
 export type { PaymentAttempt } from "./payment-attempt-store";
 
+/** An attempt as the form describes it; the send time is stamped here. */
+export type NewPaymentAttempt = Omit<PaymentAttempt, "sentAtMilliseconds">;
+
 export type ReconciliationStatus =
   | "idle"
   | "sending"
@@ -26,7 +29,7 @@ export type UncertainPaymentReconciliation = {
   isSubmitLocked: boolean;
   isCheckingAgain: boolean;
   /** Keeps the attempt (payments known before sending) right before sending. */
-  startAttempt: (attempt: PaymentAttempt) => void;
+  startAttempt: (attempt: NewPaymentAttempt) => void;
   checkAgain: () => void;
   /** Forgets a "not registered" answer before a new attempt. */
   resetReconciliation: () => void;
@@ -84,8 +87,11 @@ export function useUncertainPaymentReconciliation(
     status,
     isSubmitLocked: isPaymentInProgress,
     isCheckingAgain: status === "checking",
-    startAttempt: (attempt) => {
-      store.setRecord(saleId, { attempt, status: "sending" });
+    startAttempt: (newAttempt) => {
+      store.setRecord(saleId, {
+        attempt: { ...newAttempt, sentAtMilliseconds: Date.now() },
+        status: "sending",
+      });
     },
     checkAgain: () => {
       if (record?.status === "check-failed") {

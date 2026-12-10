@@ -56,6 +56,10 @@ export type SaleItemOutput = z.infer<typeof saleItemResponseSchema>;
 /** Payment of the sale (backend `PaymentOutput`). */
 const salePaymentResponseSchema = z.object({
   id: z.string().min(1),
+  /** Register the money went into (the open one when it was paid). */
+  cashRegisterId: z.string().min(1),
+  /** User who registered it. */
+  userId: z.string().min(1),
   amount: z.number(),
   method: z.enum(["CASH", "CARD", "TRANSFER"]),
   createdAt: isoDateTimeSchema.nullable(),

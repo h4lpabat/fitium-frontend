@@ -85,7 +85,11 @@ function buildTimeoutError() {
   });
 }
 
-function buildSaleWithNewPayment(amount: number, method: string) {
+function buildSaleWithNewPayment(
+  amount: number,
+  method: string,
+  registeredBy: { userId?: string; cashRegisterId?: string } = {},
+) {
   return buildSale({
     pendingBalance: 50_000 - amount,
     payments: [
@@ -93,8 +97,8 @@ function buildSaleWithNewPayment(amount: number, method: string) {
       {
         id: "payment-3",
         saleId: "sale-1",
-        cashRegisterId: "cash-9",
-        userId: "user-1",
+        cashRegisterId: registeredBy.cashRegisterId ?? "cash-9",
+        userId: registeredBy.userId ?? "user-1",
         amount,
         method,
         createdAt: "2026-12-08T15:00:00.000Z",
@@ -561,6 +565,27 @@ describe("RegisterPaymentPage - uncertain result (timeout after sending)", () =>
       screen.queryByRole("heading", { level: 1, name: "Detalle de venta #SALE-1" }),
     ).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["another user", { userId: "user-2" }],
+    ["another register", { cashRegisterId: "cash-7" }],
+  ])(
+    "does not take a look-alike payment registered by %s as this one",
+    async (_registeredByWhom, registeredBy) => {
+      const { user } = await submitPaymentThatTimesOut();
+      getSaleById.mockResolvedValue(
+        buildSaleWithNewPayment(20_000, "TRANSFER", registeredBy),
+      );
+      await user.click(screen.getByRole("button", { name: "Registrar abono" }));
+      await screen.findByRole("button", { name: "Comprobando…" });
+      await waitPastSettleWindow();
+
+      expect(await screen.findByText(NOT_IN_PAYMENTS_MESSAGE)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { level: 1, name: "Detalle de venta #SALE-1" }),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it("stays locked while the sale cannot be re-read, and lets the user check again", async () => {
     const { user } = await submitPaymentThatTimesOut();

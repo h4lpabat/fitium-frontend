@@ -17,6 +17,7 @@ type RegisterPaymentFormProps = {
   saleId: string;
   pendingBalance: number;
   knownPaymentIds: readonly string[];
+  openRegisterId: string;
   reconciliation: UncertainPaymentReconciliation;
 };
 
@@ -28,6 +29,7 @@ function RegisterPaymentForm({
   saleId,
   pendingBalance,
   knownPaymentIds,
+  openRegisterId,
   reconciliation,
 }: RegisterPaymentFormProps) {
   const {
@@ -43,6 +45,7 @@ function RegisterPaymentForm({
     saleId,
     pendingBalance,
     knownPaymentIds,
+    openRegisterId,
     reconciliation,
   });
   const saleDetailPath = `/ventas/${encodeURIComponent(saleId)}`;

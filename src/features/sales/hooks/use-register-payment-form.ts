@@ -3,6 +3,8 @@ import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
+import { useAuthStore } from "@/features/auth";
+
 import {
   EMPTY_REGISTER_PAYMENT_FORM_VALUES,
   createRegisterPaymentFormSchema,
@@ -10,7 +12,7 @@ import {
 } from "../types/register-payment-form";
 import { useRegisterPaymentMutation } from "./use-register-payment-mutation";
 import type {
-  PaymentAttempt,
+  NewPaymentAttempt,
   UncertainPaymentReconciliation,
 } from "./use-uncertain-payment-reconciliation";
 
@@ -30,6 +32,8 @@ type UseRegisterPaymentFormOptions = {
   pendingBalance: number;
   /** Payments of the sale as last read: the snapshot of an attempt. */
   knownPaymentIds: readonly string[];
+  /** Open register the payment goes into (backend: the open one). */
+  openRegisterId: string;
   reconciliation: UncertainPaymentReconciliation;
 };
 
@@ -59,9 +63,11 @@ export function useRegisterPaymentForm({
   saleId,
   pendingBalance,
   knownPaymentIds,
+  openRegisterId,
   reconciliation,
 }: UseRegisterPaymentFormOptions) {
   const navigate = useNavigate();
+  const currentUserId = useAuthStore((state) => state.user?.id ?? null);
   const resolver = useMemo(
     () => zodResolver(createRegisterPaymentFormSchema(pendingBalance)),
     [pendingBalance],
@@ -81,11 +87,12 @@ export function useRegisterPaymentForm({
       return;
     }
 
-    const paymentAttempt: PaymentAttempt = {
+    const paymentAttempt: NewPaymentAttempt = {
       knownPaymentIds,
       amount: values.amount,
       method: values.method,
-      sentAtMilliseconds: Date.now(),
+      userId: currentUserId,
+      cashRegisterId: openRegisterId,
     };
     reconciliation.startAttempt(paymentAttempt);
     mutation.mutate(

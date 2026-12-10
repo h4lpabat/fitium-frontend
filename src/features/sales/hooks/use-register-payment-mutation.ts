@@ -67,6 +67,8 @@ function addRegisteredPayment(
       ...saleDetail.payments,
       {
         id: payment.id,
+        cashRegisterId: payment.cashRegisterId,
+        userId: payment.userId,
         amount: payment.amount,
         method: payment.method,
         createdAt: payment.createdAt,

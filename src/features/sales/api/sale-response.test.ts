@@ -115,6 +115,29 @@ describe("parseSaleDetailResponse", () => {
     expect(sale.cancellationReason).toBe("Cliente pidió la devolución");
   });
 
+  it("keeps who registered each payment and in which register (backend PaymentOutput)", () => {
+    const sale = parseSaleDetailResponse(buildSaleDetailPayload());
+
+    expect(sale.payments[0]).toMatchObject({
+      id: "payment-1",
+      userId: "user-1",
+      cashRegisterId: "cash-1",
+    });
+  });
+
+  it("rejects a payment without its user or register", () => {
+    const salePayload = buildSaleDetailPayload();
+    const [firstPayment, ...otherPayments] = salePayload.payments;
+    const { userId: _userId, ...paymentWithoutUser } = firstPayment;
+
+    expect(() =>
+      parseSaleDetailResponse({
+        ...salePayload,
+        payments: [paymentWithoutUser, ...otherPayments],
+      }),
+    ).toThrowError(INCOMPLETE_SALE_DETAIL_RESPONSE_MESSAGE);
+  });
+
   it("rejects a sale without the cancellation fields instead of guessing", () => {
     const salePayload: Record<string, unknown> = buildSaleDetailPayload();
     delete salePayload.cancellationReason;

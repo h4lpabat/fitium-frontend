@@ -149,6 +149,8 @@ describe("useRegisterPaymentMutation", () => {
         ...saleBeforePayment.payments,
         {
           id: "payment-3",
+          cashRegisterId: "cash-2",
+          userId: "user-1",
           amount: 20_000,
           method: "TRANSFER",
           createdAt: "2026-12-08T15:00:00.000Z",
@@ -162,6 +164,8 @@ describe("useRegisterPaymentMutation", () => {
     const { result, queryClient } = renderRegisterPaymentMutation();
     const alreadyRefetchedPayment = {
       id: "payment-3",
+      cashRegisterId: "cash-2",
+      userId: "user-1",
       amount: 20_000,
       method: "TRANSFER" as const,
       createdAt: "2026-12-08T15:00:00.000Z",
