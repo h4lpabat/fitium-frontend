@@ -199,6 +199,19 @@ describe("SaleDetailPage - register payment action", () => {
     ).toHaveAttribute("href", "/ventas/sale-1/abono");
   });
 
+  it("shows a single «Comprobar de nuevo» when the register cannot be checked", async () => {
+    getOpenCashRegister.mockRejectedValue(new Error("offline"));
+
+    renderPage();
+
+    expect(
+      await screen.findByText("No pudimos comprobar si se puede anular."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: "Comprobar de nuevo" }),
+    ).toHaveLength(1);
+  });
+
   it("explains that a register must be open and links to open one", async () => {
     getOpenCashRegister.mockResolvedValue(null);
 

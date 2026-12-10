@@ -6,11 +6,10 @@ import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
 
 import { getSaleDetailErrorMessage, isSaleNotFoundError } from "../api/sale.api";
-import { SaleCancelAction } from "../components/sale-cancel-action";
 import { SaleDetailContent } from "../components/sale-detail-content";
+import { SaleDetailHeaderActions } from "../components/sale-detail-header-actions";
 import { SaleDetailLoadingSkeleton } from "../components/sale-detail-loading-skeleton";
 import { SaleNotFoundState } from "../components/sale-not-found-state";
-import { SaleRegisterPaymentAction } from "../components/sale-register-payment-action";
 import { useSaleDetailQuery } from "../hooks/use-sale-detail-query";
 import { getSaleShortNumber } from "../utils/sale-list";
 
@@ -43,14 +42,7 @@ function SaleDetailPage() {
       <PageHeader
         title={pageTitle}
         description="Consulta los datos, las líneas, los pagos y el saldo de la venta."
-        action={
-          loadedSale ? (
-            <>
-              <SaleRegisterPaymentAction sale={loadedSale} />
-              <SaleCancelAction sale={loadedSale} />
-            </>
-          ) : null
-        }
+        action={loadedSale ? <SaleDetailHeaderActions sale={loadedSale} /> : null}
       />
 
       {isSaleMissing ? (

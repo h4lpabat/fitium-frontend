@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { Button } from "@/shared/ui/atoms/button";
 import { Skeleton } from "@/shared/ui/atoms/skeleton";
+import { RetryButton } from "@/shared/ui/molecules/retry-button";
 
 import type { SaleDetailOutput } from "../api/sale-response";
 import { useSalePaymentAvailability } from "../hooks/use-sale-payment-availability";
@@ -10,14 +11,23 @@ import { getRegisterPaymentPath } from "../utils/sale-payment";
 
 type SaleRegisterPaymentActionProps = {
   sale: Pick<SaleDetailOutput, "id" | "paymentType" | "status" | "pendingBalance">;
+  /**
+   * `true` when another header action already shows the failed register
+   * check with its retry (same query): then this one does not repeat it.
+   */
+  hasRegisterCheckRetryNearby: boolean;
 };
 
 /**
  * Main action of the detail of a sale that still owes money: a link to the
  * payment screen while a register is open; without one, how to open it.
  */
-function SaleRegisterPaymentAction({ sale }: SaleRegisterPaymentActionProps) {
-  const { availability } = useSalePaymentAvailability(sale);
+function SaleRegisterPaymentAction({
+  sale,
+  hasRegisterCheckRetryNearby,
+}: SaleRegisterPaymentActionProps) {
+  const { availability, checkAgain, isCheckingAgain } =
+    useSalePaymentAvailability(sale);
 
   switch (availability) {
     case "allowed":
@@ -54,9 +64,23 @@ function SaleRegisterPaymentAction({ sale }: SaleRegisterPaymentActionProps) {
           />
         </div>
       );
-    // A failed register check is already shown with its retry by the cancel
-    // action (a sale that accepts payments is never cancelled): not twice.
     case "check-failed":
+      return hasRegisterCheckRetryNearby ? null : (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-muted-foreground">
+            No pudimos comprobar si se puede registrar un abono.
+          </p>
+          <RetryButton
+            variant="outline"
+            size="sm"
+            onRetry={checkAgain}
+            isRetrying={isCheckingAgain}
+            loadingMessage="Comprobando la caja…"
+          >
+            Comprobar de nuevo
+          </RetryButton>
+        </div>
+      );
     case "not-installments":
     case "cancelled":
     case "paid":
