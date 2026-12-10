@@ -7,9 +7,8 @@ export type PaymentAttempt = {
   knownPaymentIds: readonly string[];
   amount: number;
   method: PaymentMethod;
-  /** Who sends it (`null` if unknown) and the open register it goes into. */
+  /** Who sends it (`null` if unknown). */
   userId: string | null;
-  cashRegisterId: string;
   /** `Date.now()` when it was sent: the server may commit until well after. */
   sentAtMilliseconds: number;
 };

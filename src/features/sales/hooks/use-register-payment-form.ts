@@ -32,8 +32,6 @@ type UseRegisterPaymentFormOptions = {
   pendingBalance: number;
   /** Payments of the sale as last read: the snapshot of an attempt. */
   knownPaymentIds: readonly string[];
-  /** Open register the payment goes into (backend: the open one). */
-  openRegisterId: string;
   reconciliation: UncertainPaymentReconciliation;
 };
 
@@ -63,7 +61,6 @@ export function useRegisterPaymentForm({
   saleId,
   pendingBalance,
   knownPaymentIds,
-  openRegisterId,
   reconciliation,
 }: UseRegisterPaymentFormOptions) {
   const navigate = useNavigate();
@@ -92,7 +89,6 @@ export function useRegisterPaymentForm({
       amount: values.amount,
       method: values.method,
       userId: currentUserId,
-      cashRegisterId: openRegisterId,
     };
     reconciliation.startAttempt(paymentAttempt);
     mutation.mutate(

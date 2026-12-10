@@ -566,26 +566,36 @@ describe("RegisterPaymentPage - uncertain result (timeout after sending)", () =>
     ).not.toBeInTheDocument();
   });
 
-  it.each([
-    ["another user", { userId: "user-2" }],
-    ["another register", { cashRegisterId: "cash-7" }],
-  ])(
-    "does not take a look-alike payment registered by %s as this one",
-    async (_registeredByWhom, registeredBy) => {
-      const { user } = await submitPaymentThatTimesOut();
-      getSaleById.mockResolvedValue(
-        buildSaleWithNewPayment(20_000, "TRANSFER", registeredBy),
-      );
-      await user.click(screen.getByRole("button", { name: "Registrar abono" }));
-      await screen.findByRole("button", { name: "Comprobando…" });
-      await waitPastSettleWindow();
+  it("does not take a look-alike payment registered by another user as this one", async () => {
+    const { user } = await submitPaymentThatTimesOut();
+    getSaleById.mockResolvedValue(
+      buildSaleWithNewPayment(20_000, "TRANSFER", { userId: "user-2" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Registrar abono" }));
+    await screen.findByRole("button", { name: "Comprobando…" });
+    await waitPastSettleWindow();
 
-      expect(await screen.findByText(NOT_IN_PAYMENTS_MESSAGE)).toBeInTheDocument();
-      expect(
-        screen.queryByRole("heading", { level: 1, name: "Detalle de venta #SALE-1" }),
-      ).not.toBeInTheDocument();
-    },
-  );
+    expect(await screen.findByText(NOT_IN_PAYMENTS_MESSAGE)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { level: 1, name: "Detalle de venta #SALE-1" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("counts it as registered even if it went into another register (the one open when it arrived)", async () => {
+    const { user } = await submitPaymentThatTimesOut();
+    getSaleById.mockResolvedValue(
+      buildSaleWithNewPayment(20_000, "TRANSFER", { cashRegisterId: "cash-10" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Registrar abono" }));
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Detalle de venta #SALE-1",
+      }),
+    ).toBeInTheDocument();
+    expect(registerPayment).toHaveBeenCalledTimes(1);
+  });
 
   it("stays locked while the sale cannot be re-read, and lets the user check again", async () => {
     const { user } = await submitPaymentThatTimesOut();

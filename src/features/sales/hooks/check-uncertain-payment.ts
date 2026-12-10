@@ -28,7 +28,8 @@ function isAttemptSaved(sale: SaleDetailOutput, attempt: PaymentAttempt): boolea
       !attempt.knownPaymentIds.includes(payment.id) &&
       payment.amount === attempt.amount &&
       payment.method === attempt.method &&
-      payment.cashRegisterId === attempt.cashRegisterId &&
+      // Not the register: the backend uses whichever is open when the
+      // request arrives (a shift change in between is fine).
       // Another cashier's identical payment must not pass for this one.
       (attempt.userId === null || payment.userId === attempt.userId),
   );
