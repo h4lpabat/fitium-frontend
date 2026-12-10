@@ -1,7 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
+
+import { isUncertainWriteError } from "@/shared/api/http";
 
 import {
   EMPTY_REGISTER_PAYMENT_FORM_VALUES,
@@ -62,7 +64,6 @@ export function useRegisterPaymentForm({
   reconciliation,
 }: UseRegisterPaymentFormOptions) {
   const navigate = useNavigate();
-  const lastAttemptRef = useRef<PaymentAttempt | null>(null);
   const resolver = useMemo(
     () => zodResolver(createRegisterPaymentFormSchema(pendingBalance)),
     [pendingBalance],
@@ -78,11 +79,6 @@ export function useRegisterPaymentForm({
         replace: true,
       });
     },
-    onUncertainResult: () => {
-      if (lastAttemptRef.current) {
-        reconciliation.startReconciliation(lastAttemptRef.current);
-      }
-    },
   });
   const isLocked =
     mutation.isPending || mutation.isSuccess || reconciliation.isSubmitLocked;
@@ -93,13 +89,22 @@ export function useRegisterPaymentForm({
       return;
     }
 
-    lastAttemptRef.current = {
+    const paymentAttempt: PaymentAttempt = {
       knownPaymentIds,
       amount: values.amount,
       method: values.method,
     };
     reconciliation.resetReconciliation();
-    mutation.mutate({ saleId, amount: values.amount, method: values.method });
+    mutation.mutate(
+      { saleId, amount: values.amount, method: values.method },
+      {
+        onError: (error) => {
+          if (isUncertainWriteError(error)) {
+            reconciliation.startReconciliation(paymentAttempt);
+          }
+        },
+      },
+    );
   });
 
   return {

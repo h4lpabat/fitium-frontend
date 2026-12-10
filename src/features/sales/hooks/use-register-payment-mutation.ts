@@ -15,8 +15,6 @@ import type { SaleDetailOutput } from "../api/sale-response";
 
 type UseRegisterPaymentMutationOptions = {
   onRegistered: (registeredPayment: RegisterPaymentOutput) => void;
-  /** The payment was sent but no answer came back: it may be saved. */
-  onUncertainResult?: (paymentInput: RegisterPaymentInput) => void;
 };
 
 /**
@@ -81,7 +79,6 @@ function getSuccessDescription({ payment, sale }: RegisterPaymentOutput) {
  */
 export function useRegisterPaymentMutation({
   onRegistered,
-  onUncertainResult,
 }: UseRegisterPaymentMutationOptions) {
   const queryClient = useQueryClient();
 
@@ -107,18 +104,16 @@ export function useRegisterPaymentMutation({
       }
       onRegistered(registeredPayment);
     },
-    onError: (error, paymentInput) => {
+    onError: (error, { saleId }) => {
       if (isSessionExpiredError(error)) {
         return;
       }
       if (isUncertainWriteError(error)) {
-        // Every key was already invalidated; a new detail refetch here would
-        // cancel the re-read that decides whether the payment was saved.
-        onUncertainResult?.(paymentInput);
+        // Every key was already invalidated. The caller re-reads the sale to
+        // learn whether it was saved; another refetch here would cancel it.
         return;
       }
 
-      const { saleId } = paymentInput;
       void queryClient.invalidateQueries({
         queryKey: queryKeys.sales.detail(saleId),
       });
