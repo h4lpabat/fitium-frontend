@@ -10,6 +10,7 @@ import { RegisterPaymentContent } from "../components/register-payment-content";
 import { RegisterPaymentLoadingSkeleton } from "../components/register-payment-loading-skeleton";
 import { SaleNotFoundState } from "../components/sale-not-found-state";
 import { useSaleDetailQuery } from "../hooks/use-sale-detail-query";
+import { useUncertainPaymentReconciliation } from "../hooks/use-uncertain-payment-reconciliation";
 import { getSaleShortNumber } from "../utils/sale-list";
 
 const LOADING_LABEL = "Cargando la venta";
@@ -22,6 +23,7 @@ const LOADING_LABEL = "Cargando la venta";
 function RegisterPaymentPage() {
   const { id: saleId } = useParams<{ id: string }>();
   const saleQuery = useSaleDetailQuery(saleId);
+  const reconciliation = useUncertainPaymentReconciliation(saleId);
   const isSaleMissing =
     saleQuery.isError && isSaleNotFoundError(saleQuery.error);
   const isBalanceFromServer = saleQuery.isFetchedAfterMount;
@@ -59,10 +61,13 @@ function RegisterPaymentPage() {
           errorFallback="Revisa tu conexión e inténtalo de nuevo."
           getErrorMessage={getSaleDetailErrorMessage}
           idle={<SaleNotFoundState />}
+          // While an uncertain payment is checked the locked form stays, with
+          // its own «check again», instead of a generic load error.
+          keepDataOnError={reconciliation.isSubmitLocked}
         >
           {(sale) =>
             isBalanceFromServer ? (
-              <RegisterPaymentContent sale={sale} />
+              <RegisterPaymentContent sale={sale} reconciliation={reconciliation} />
             ) : (
               <RegisterPaymentLoadingSkeleton label={LOADING_LABEL} />
             )

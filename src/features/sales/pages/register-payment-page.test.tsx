@@ -77,6 +77,32 @@ function buildHttpError(status: number, code: string) {
   });
 }
 
+function buildTimeoutError() {
+  return new AxiosError("timeout of 15000ms exceeded", "ECONNABORTED", {
+    method: "post",
+    url: "/payments",
+    headers: new AxiosHeaders(),
+  });
+}
+
+function buildSaleWithNewPayment(amount: number, method: string) {
+  return buildSale({
+    pendingBalance: 50_000 - amount,
+    payments: [
+      ...buildSaleDetailPayload().payments,
+      {
+        id: "payment-3",
+        saleId: "sale-1",
+        cashRegisterId: "cash-9",
+        userId: "user-1",
+        amount,
+        method,
+        createdAt: "2026-12-08T15:00:00.000Z",
+      },
+    ],
+  });
+}
+
 function buildRegisteredPayment(amount: number): RegisterPaymentOutput {
   return {
     payment: {
@@ -429,5 +455,86 @@ describe("RegisterPaymentPage", () => {
     await user.click(await screen.findByRole("button", { name: "Reintentar" }));
 
     expect(await findAmountField()).toBeInTheDocument();
+  });
+});
+
+describe("RegisterPaymentPage - uncertain result (timeout after sending)", () => {
+  async function submitPaymentThatTimesOut() {
+    registerPayment.mockRejectedValueOnce(buildTimeoutError());
+    const rendered = renderPage();
+
+    await rendered.user.type(await findAmountField(), "20000");
+    await rendered.user.click(screen.getByRole("radio", { name: "Transferencia" }));
+    return rendered;
+  }
+
+  it("re-reads the sale and, if the payment is there, treats it as registered without sending it again", async () => {
+    const { user } = await submitPaymentThatTimesOut();
+    getSaleById.mockResolvedValue(buildSaleWithNewPayment(20_000, "TRANSFER"));
+    await user.click(screen.getByRole("button", { name: "Registrar abono" }));
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Detalle de venta #SALE-1",
+      }),
+    ).toBeInTheDocument();
+    expect(registerPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it("says the payment was not registered, keeps the amount and only sends again when the user clicks", async () => {
+    const { user } = await submitPaymentThatTimesOut();
+    await user.click(screen.getByRole("button", { name: "Registrar abono" }));
+
+    const alert = await screen.findByRole("alert");
+    await waitFor(() =>
+      expect(alert).toHaveTextContent(
+        "El abono no se registró. Puedes intentarlo de nuevo.",
+      ),
+    );
+    expect(await findAmountField()).toHaveValue("20.000");
+    expect(registerPayment).toHaveBeenCalledTimes(1);
+
+    registerPayment.mockResolvedValue(buildRegisteredPayment(20_000));
+    await user.click(screen.getByRole("button", { name: "Registrar abono" }));
+
+    await waitFor(() => expect(registerPayment).toHaveBeenCalledTimes(2));
+  });
+
+  it("does not treat an older payment or a different amount as this one", async () => {
+    const { user } = await submitPaymentThatTimesOut();
+    getSaleById.mockResolvedValue(buildSaleWithNewPayment(15_000, "TRANSFER"));
+    await user.click(screen.getByRole("button", { name: "Registrar abono" }));
+
+    expect(
+      await screen.findByText("El abono no se registró. Puedes intentarlo de nuevo."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { level: 1, name: "Detalle de venta #SALE-1" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("stays locked while the sale cannot be re-read, and lets the user check again", async () => {
+    const { user } = await submitPaymentThatTimesOut();
+    getSaleById.mockRejectedValue(new AxiosError("Network Error", "ERR_NETWORK"));
+    await user.click(screen.getByRole("button", { name: "Registrar abono" }));
+
+    expect(
+      await screen.findByText(
+        "No pudimos comprobar si el abono se registró. Revisa tu conexión y comprueba de nuevo antes de volver a intentarlo.",
+      ),
+    ).toBeInTheDocument();
+    const lockedButton = screen.getByRole("button", { name: "Comprobando…" });
+    expect(lockedButton).toHaveAttribute("aria-disabled", "true");
+    await user.click(lockedButton);
+    expect(registerPayment).toHaveBeenCalledTimes(1);
+
+    getSaleById.mockResolvedValue(pendingSale);
+    await user.click(screen.getByRole("button", { name: "Comprobar de nuevo" }));
+
+    expect(
+      await screen.findByText("El abono no se registró. Puedes intentarlo de nuevo."),
+    ).toBeInTheDocument();
+    expect(registerPayment).toHaveBeenCalledTimes(1);
   });
 });

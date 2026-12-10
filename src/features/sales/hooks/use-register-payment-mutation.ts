@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import { isSessionExpiredError } from "@/shared/api/http";
+import { isSessionExpiredError, isUncertainWriteError } from "@/shared/api/http";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
 import { formatCurrency } from "@/shared/utils/format";
@@ -15,6 +15,8 @@ import type { SaleDetailOutput } from "../api/sale-response";
 
 type UseRegisterPaymentMutationOptions = {
   onRegistered: (registeredPayment: RegisterPaymentOutput) => void;
+  /** The payment was sent but no answer came back: it may be saved. */
+  onUncertainResult?: (paymentInput: RegisterPaymentInput) => void;
 };
 
 /**
@@ -70,6 +72,7 @@ function getSuccessDescription({ payment, sale }: RegisterPaymentOutput) {
  */
 export function useRegisterPaymentMutation({
   onRegistered,
+  onUncertainResult,
 }: UseRegisterPaymentMutationOptions) {
   const queryClient = useQueryClient();
 
@@ -95,11 +98,18 @@ export function useRegisterPaymentMutation({
       }
       onRegistered(registeredPayment);
     },
-    onError: (error, { saleId }) => {
+    onError: (error, paymentInput) => {
       if (isSessionExpiredError(error)) {
         return;
       }
+      if (isUncertainWriteError(error)) {
+        // Every key was already invalidated; a new detail refetch here would
+        // cancel the re-read that decides whether the payment was saved.
+        onUncertainResult?.(paymentInput);
+        return;
+      }
 
+      const { saleId } = paymentInput;
       void queryClient.invalidateQueries({
         queryKey: queryKeys.sales.detail(saleId),
       });

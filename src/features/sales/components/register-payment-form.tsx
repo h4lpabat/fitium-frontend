@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Button } from "@/shared/ui/atoms/button";
+import { RetryButton } from "@/shared/ui/molecules/retry-button";
 import { SubmitButton } from "@/shared/ui/molecules/submit-button";
 import { FormErrorAlert } from "@/shared/ui/organisms/form-error-alert";
 import { NumericField } from "@/shared/ui/organisms/numeric-field";
@@ -9,26 +10,41 @@ import { formatCurrency } from "@/shared/utils/format";
 import { cn } from "@/shared/utils/utils";
 
 import { useRegisterPaymentForm } from "../hooks/use-register-payment-form";
+import type { UncertainPaymentReconciliation } from "../hooks/use-uncertain-payment-reconciliation";
 import { PaymentMethodField } from "./payment-method-field";
 
 type RegisterPaymentFormProps = {
   saleId: string;
   pendingBalance: number;
+  knownPaymentIds: readonly string[];
+  reconciliation: UncertainPaymentReconciliation;
 };
 
 /**
  * Amount + method. The submit button is the only main action; while the
  * request runs (and after it succeeds) it is locked and shows the progress.
  */
-function RegisterPaymentForm({ saleId, pendingBalance }: RegisterPaymentFormProps) {
+function RegisterPaymentForm({
+  saleId,
+  pendingBalance,
+  knownPaymentIds,
+  reconciliation,
+}: RegisterPaymentFormProps) {
   const {
     control,
     methodFieldProps,
     methodError,
     serverErrorMessage,
+    canCheckAgain,
+    isReconciling,
     isSubmitting,
     handleFormSubmit,
-  } = useRegisterPaymentForm({ saleId, pendingBalance });
+  } = useRegisterPaymentForm({
+    saleId,
+    pendingBalance,
+    knownPaymentIds,
+    reconciliation,
+  });
   const saleDetailPath = `/ventas/${encodeURIComponent(saleId)}`;
 
   return (
@@ -55,10 +71,27 @@ function RegisterPaymentForm({ saleId, pendingBalance }: RegisterPaymentFormProp
         isReadOnly={isSubmitting}
       />
 
-      <FormErrorAlert
-        title="No se pudo registrar el abono"
-        message={serverErrorMessage ?? undefined}
-      />
+      <div className="space-y-2">
+        <FormErrorAlert
+          title={
+            isReconciling
+              ? "Comprobando si el abono se registró"
+              : "No se pudo registrar el abono"
+          }
+          message={serverErrorMessage ?? undefined}
+        />
+        {canCheckAgain ? (
+          <RetryButton
+            variant="outline"
+            size="sm"
+            onRetry={reconciliation.checkAgain}
+            isRetrying={reconciliation.isCheckingAgain}
+            loadingMessage="Comprobando el abono…"
+          >
+            Comprobar de nuevo
+          </RetryButton>
+        ) : null}
+      </div>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button
@@ -82,7 +115,7 @@ function RegisterPaymentForm({ saleId, pendingBalance }: RegisterPaymentFormProp
         <SubmitButton
           pending={isSubmitting}
           label="Registrar abono"
-          pendingLabel="Registrando…"
+          pendingLabel={isReconciling ? "Comprobando…" : "Registrando…"}
           icon={Check}
         />
       </div>

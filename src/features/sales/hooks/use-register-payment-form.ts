@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
@@ -9,24 +9,60 @@ import {
   type RegisterPaymentFormValues,
 } from "../types/register-payment-form";
 import { useRegisterPaymentMutation } from "./use-register-payment-mutation";
+import type {
+  PaymentAttempt,
+  UncertainPaymentReconciliation,
+} from "./use-uncertain-payment-reconciliation";
+
+/** Shown once the re-read proved the uncertain payment was not saved. */
+export const PAYMENT_NOT_REGISTERED_MESSAGE =
+  "El abono no se registró. Puedes intentarlo de nuevo.";
+
+const PAYMENT_CHECKING_MESSAGE =
+  "No sabemos todavía si el abono se registró. Estamos revisando los pagos de la venta antes de dejarte intentarlo de nuevo.";
+
+const PAYMENT_CHECK_FAILED_MESSAGE =
+  "No pudimos comprobar si el abono se registró. Revisa tu conexión y comprueba de nuevo antes de volver a intentarlo.";
 
 type UseRegisterPaymentFormOptions = {
   saleId: string;
   /** Balance read from the server: the amount may not go above it. */
   pendingBalance: number;
+  /** Payments of the sale as last read: the snapshot of an attempt. */
+  knownPaymentIds: readonly string[];
+  reconciliation: UncertainPaymentReconciliation;
 };
+
+function getReconciliationMessage(
+  status: UncertainPaymentReconciliation["status"],
+): string | null {
+  switch (status) {
+    case "checking":
+      return PAYMENT_CHECKING_MESSAGE;
+    case "check-failed":
+      return PAYMENT_CHECK_FAILED_MESSAGE;
+    case "not-registered":
+      return PAYMENT_NOT_REGISTERED_MESSAGE;
+    case "idle":
+    case "registered":
+      return null;
+  }
+}
 
 /**
  * Payment form. The amount is checked when leaving the field and re-checked
- * on every change after that (`onTouched`), so the error clears as soon as it
- * is fixed. A registered payment opens the sale detail (replacing this page);
- * after success the form stays locked until it goes away.
+ * on every change after that (`onTouched`). A registered payment opens the
+ * sale detail (replacing this page); after success, and while an uncertain
+ * result is being checked, the form stays locked.
  */
 export function useRegisterPaymentForm({
   saleId,
   pendingBalance,
+  knownPaymentIds,
+  reconciliation,
 }: UseRegisterPaymentFormOptions) {
   const navigate = useNavigate();
+  const lastAttemptRef = useRef<PaymentAttempt | null>(null);
   const resolver = useMemo(
     () => zodResolver(createRegisterPaymentFormSchema(pendingBalance)),
     [pendingBalance],
@@ -42,15 +78,27 @@ export function useRegisterPaymentForm({
         replace: true,
       });
     },
+    onUncertainResult: () => {
+      if (lastAttemptRef.current) {
+        reconciliation.startReconciliation(lastAttemptRef.current);
+      }
+    },
   });
-  const isSubmitting =
-    mutation.isPending || mutation.isSuccess || form.formState.isSubmitting;
+  const isLocked =
+    mutation.isPending || mutation.isSuccess || reconciliation.isSubmitLocked;
+  const isSubmitting = isLocked || form.formState.isSubmitting;
 
   const handleFormSubmit = form.handleSubmit((values) => {
-    if (mutation.isPending || mutation.isSuccess || values.amount === undefined) {
+    if (isLocked || values.amount === undefined) {
       return;
     }
 
+    lastAttemptRef.current = {
+      knownPaymentIds,
+      amount: values.amount,
+      method: values.method,
+    };
+    reconciliation.resetReconciliation();
     mutation.mutate({ saleId, amount: values.amount, method: values.method });
   });
 
@@ -58,7 +106,10 @@ export function useRegisterPaymentForm({
     control: form.control,
     methodFieldProps: form.register("method"),
     methodError: form.formState.errors.method?.message,
-    serverErrorMessage: mutation.errorMessage,
+    serverErrorMessage:
+      getReconciliationMessage(reconciliation.status) ?? mutation.errorMessage,
+    canCheckAgain: reconciliation.status === "check-failed",
+    isReconciling: reconciliation.isSubmitLocked,
     isSubmitting,
     handleFormSubmit,
   };

@@ -1,6 +1,7 @@
 import type { SaleDetailOutput } from "../api/sale-response";
 import { useFocusStateAfterFormReplaced } from "../hooks/use-focus-state-after-form-replaced";
 import { useSalePaymentAvailability } from "../hooks/use-sale-payment-availability";
+import type { UncertainPaymentReconciliation } from "../hooks/use-uncertain-payment-reconciliation";
 import type { SalePaymentAvailability } from "../utils/sale-payment";
 import { PaymentHistorySection } from "./payment-history-section";
 import { RegisterPaymentBalanceSection } from "./register-payment-balance-section";
@@ -16,6 +17,8 @@ import {
 
 type RegisterPaymentContentProps = {
   sale: SaleDetailOutput;
+  /** Lives in the page: it must survive this content being replaced. */
+  reconciliation: UncertainPaymentReconciliation;
 };
 
 type RegisterPaymentStateProps = RegisterPaymentContentProps & {
@@ -26,6 +29,7 @@ type RegisterPaymentStateProps = RegisterPaymentContentProps & {
 
 function RegisterPaymentState({
   sale,
+  reconciliation,
   availability,
   checkAgain,
   isCheckingAgain,
@@ -53,7 +57,12 @@ function RegisterPaymentState({
       return (
         <div className="mx-auto w-full max-w-3xl space-y-6">
           <RegisterPaymentBalanceSection sale={sale} />
-          <RegisterPaymentForm saleId={sale.id} pendingBalance={sale.pendingBalance} />
+          <RegisterPaymentForm
+            saleId={sale.id}
+            pendingBalance={sale.pendingBalance}
+            knownPaymentIds={sale.payments.map((payment) => payment.id)}
+            reconciliation={reconciliation}
+          />
           <PaymentHistorySection payments={sale.payments} />
         </div>
       );
@@ -65,7 +74,10 @@ function RegisterPaymentState({
  * refusal reloads the sale or the register and the form goes away, focus
  * follows to the heading of the new state.
  */
-function RegisterPaymentContent({ sale }: RegisterPaymentContentProps) {
+function RegisterPaymentContent({
+  sale,
+  reconciliation,
+}: RegisterPaymentContentProps) {
   const { availability, checkAgain, isCheckingAgain } =
     useSalePaymentAvailability(sale);
   const stateContainerRef = useFocusStateAfterFormReplaced(availability);
@@ -74,6 +86,7 @@ function RegisterPaymentContent({ sale }: RegisterPaymentContentProps) {
     <div ref={stateContainerRef}>
       <RegisterPaymentState
         sale={sale}
+        reconciliation={reconciliation}
         availability={availability}
         checkAgain={checkAgain}
         isCheckingAgain={isCheckingAgain}
