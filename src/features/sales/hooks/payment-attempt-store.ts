@@ -34,33 +34,58 @@ export type PaymentAttemptRecord = {
 type RegisteredHandler = () => void;
 
 /**
- * Attempts by sale id. Lives outside the pages (one per QueryClient, like the
- * mutation cache), so leaving the payment screen and coming back keeps the
- * lock and resumes the check instead of offering a fresh form.
+ * Root of the attempt records in the query cache. Not under `["sales"]`, so
+ * invalidating sales never touches them. They are client state, kept there
+ * only so `queryClient.clear()` (logout and login) forgets them too.
+ */
+const PAYMENT_ATTEMPTS_ROOT_KEY = ["payment-attempts"] as const;
+
+function getPaymentAttemptKey(saleId: string) {
+  return [...PAYMENT_ATTEMPTS_ROOT_KEY, saleId] as const;
+}
+
+/**
+ * Attempts by sale id. Lives outside the pages, inside the QueryClient, so
+ * leaving the payment screen and coming back keeps the lock and resumes the
+ * check instead of offering a fresh form, while a new session starts clean.
  */
 class PaymentAttemptStore {
-  private readonly recordsBySaleId = new Map<string, PaymentAttemptRecord>();
-  private readonly listeners = new Set<() => void>();
   private readonly registeredHandlersBySaleId = new Map<string, RegisteredHandler>();
+  private readonly queryClient: QueryClient;
+
+  constructor(queryClient: QueryClient) {
+    this.queryClient = queryClient;
+    // No query function and never garbage collected while the session lasts.
+    queryClient.setQueryDefaults(PAYMENT_ATTEMPTS_ROOT_KEY, {
+      gcTime: Number.POSITIVE_INFINITY,
+      staleTime: Number.POSITIVE_INFINITY,
+    });
+  }
 
   getRecord(saleId: string): PaymentAttemptRecord | undefined {
-    return this.recordsBySaleId.get(saleId);
+    return this.queryClient.getQueryData<PaymentAttemptRecord>(
+      getPaymentAttemptKey(saleId),
+    );
   }
 
   setRecord(saleId: string, record: PaymentAttemptRecord | null) {
     if (record) {
-      this.recordsBySaleId.set(saleId, record);
+      this.queryClient.setQueryData(getPaymentAttemptKey(saleId), record);
     } else {
-      this.recordsBySaleId.delete(saleId);
-    }
-    for (const listener of this.listeners) {
-      listener();
+      this.queryClient.removeQueries({
+        queryKey: getPaymentAttemptKey(saleId),
+        exact: true,
+      });
     }
   }
 
+  /** Any change of an attempt, including the whole cache being cleared. */
   subscribe(listener: () => void): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    return this.queryClient.getQueryCache().subscribe((cacheEvent) => {
+      if (cacheEvent.query.queryKey[0] === PAYMENT_ATTEMPTS_ROOT_KEY[0]) {
+        listener();
+      }
+    });
   }
 
   /** The open payment screen of the sale: told when the check finds it saved. */
@@ -83,7 +108,7 @@ export function getPaymentAttemptStore(queryClient: QueryClient): PaymentAttempt
   let store = storesByQueryClient.get(queryClient);
 
   if (!store) {
-    store = new PaymentAttemptStore();
+    store = new PaymentAttemptStore(queryClient);
     storesByQueryClient.set(queryClient, store);
   }
 
