@@ -553,6 +553,20 @@ describe("RegisterPaymentPage - uncertain result (timeout after sending)", () =>
     await waitFor(() => expect(registerPayment).toHaveBeenCalledTimes(2));
   });
 
+  it("forgets the «does not appear» notice as soon as the user edits the payment", async () => {
+    const { user } = await submitPaymentThatTimesOut();
+    await user.click(screen.getByRole("button", { name: "Registrar abono" }));
+    await screen.findByRole("button", { name: "Comprobando…" });
+    await waitPastSettleWindow();
+    await screen.findByText(NOT_IN_PAYMENTS_MESSAGE);
+
+    await user.type(await findAmountField(), "0");
+
+    await waitFor(() =>
+      expect(screen.queryByText(NOT_IN_PAYMENTS_MESSAGE)).not.toBeInTheDocument(),
+    );
+  });
+
   it("does not treat an older payment or a different amount as this one", async () => {
     const { user } = await submitPaymentThatTimesOut();
     getSaleById.mockResolvedValue(buildSaleWithNewPayment(15_000, "TRANSFER"));

@@ -1,5 +1,5 @@
 import { useIsMutating, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { checkUncertainPayment } from "./check-uncertain-payment";
@@ -31,8 +31,8 @@ export type UncertainPaymentReconciliation = {
   /** Keeps the attempt (payments known before sending) right before sending. */
   startAttempt: (attempt: NewPaymentAttempt) => void;
   checkAgain: () => void;
-  /** Forgets a "not registered" answer before a new attempt. */
-  resetReconciliation: () => void;
+  /** Forgets a "does not appear" answer (the user edits the payment). */
+  forgetNotRegistered: () => void;
 };
 
 /** Pending attempt of a sale's payment, shared by every screen. */
@@ -77,8 +77,21 @@ export function useUncertainPaymentReconciliation(
     store.setRegisteredHandler(saleId, () => {
       navigate(`/ventas/${encodeURIComponent(saleId)}`, { replace: true });
     });
-    return () => store.setRegisteredHandler(saleId, null);
+    return () => {
+      store.setRegisteredHandler(saleId, null);
+      // Leaving after seeing «does not appear» closes that answer: it must not
+      // greet every later visit. An unknown outcome is kept (it still locks).
+      if (store.getRecord(saleId)?.status === "not-registered") {
+        store.setRecord(saleId, null);
+      }
+    };
   }, [store, saleId, navigate]);
+
+  const forgetNotRegistered = useCallback(() => {
+    if (store.getRecord(saleId)?.status === "not-registered") {
+      store.setRecord(saleId, null);
+    }
+  }, [store, saleId]);
 
   const status: ReconciliationStatus =
     record?.status ?? (isPaymentInProgress ? "sending" : "idle");
@@ -98,10 +111,6 @@ export function useUncertainPaymentReconciliation(
         void checkUncertainPayment(queryClient, saleId, record.attempt);
       }
     },
-    resetReconciliation: () => {
-      if (record?.status === "not-registered") {
-        store.setRecord(saleId, null);
-      }
-    },
+    forgetNotRegistered,
   };
 }

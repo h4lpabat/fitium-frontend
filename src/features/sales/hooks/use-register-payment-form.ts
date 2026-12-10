@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
@@ -75,6 +75,17 @@ export function useRegisterPaymentForm({
     mode: "onTouched",
   });
   const mutation = useRegisterPaymentMutation({ saleId });
+  const { forgetNotRegistered } = reconciliation;
+
+  useEffect(() => {
+    // Editing the amount or method starts a new payment: the old «does not
+    // appear» notice no longer applies.
+    return form.subscribe({
+      name: ["amount", "method"],
+      formState: { values: true },
+      callback: () => forgetNotRegistered(),
+    });
+  }, [form, forgetNotRegistered]);
   const isLocked =
     mutation.isPending || mutation.isSuccess || reconciliation.isSubmitLocked;
   const isSubmitting = isLocked || form.formState.isSubmitting;

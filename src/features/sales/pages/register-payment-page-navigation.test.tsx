@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 import { Link, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -162,6 +162,29 @@ describe("RegisterPaymentPage - leaving while a payment is being sent", () => {
     await user.click(lockedButton);
 
     expect(registerPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not show the old «does not appear» notice again after leaving and coming back", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      registerPayment.mockRejectedValueOnce(buildTimeoutError());
+      const { user } = renderPageWithMenu();
+
+      await submitTwentyThousandInCash(user);
+      await screen.findByRole("button", { name: "Comprobando…" });
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      const notInPaymentsMessage =
+        "El abono no aparece en los pagos de la venta. Puedes intentarlo de nuevo.";
+      await screen.findByText(notInPaymentsMessage);
+
+      await user.click(screen.getByRole("link", { name: "Detalle desde el menú" }));
+      await user.click(screen.getByRole("link", { name: "Abono desde el menú" }));
+
+      await screen.findByRole("button", { name: "Registrar abono" });
+      expect(screen.queryByText(notInPaymentsMessage)).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("resumes the check of an uncertain payment when coming back to the page", async () => {
