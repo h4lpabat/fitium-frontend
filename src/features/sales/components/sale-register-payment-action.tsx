@@ -7,6 +7,7 @@ import { RetryButton } from "@/shared/ui/molecules/retry-button";
 
 import type { SaleDetailOutput } from "../api/sale-response";
 import { useSalePaymentAvailability } from "../hooks/use-sale-payment-availability";
+import { useIsPaymentInProgress } from "../hooks/use-uncertain-payment-reconciliation";
 import { getRegisterPaymentPath } from "../utils/sale-payment";
 
 type SaleRegisterPaymentActionProps = {
@@ -28,6 +29,21 @@ function SaleRegisterPaymentAction({
 }: SaleRegisterPaymentActionProps) {
   const { availability, checkAgain, isCheckingAgain } =
     useSalePaymentAvailability(sale);
+  const isPaymentInProgress = useIsPaymentInProgress(sale.id);
+
+  if (isPaymentInProgress) {
+    // Never a second payment while the first one's outcome is unknown.
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <p role="status" className="text-sm text-muted-foreground">
+          Registrando un abono…
+        </p>
+        <Button asChild variant="outline" size="sm">
+          <Link to={getRegisterPaymentPath(sale.id)}>Ver el abono</Link>
+        </Button>
+      </div>
+    );
+  }
 
   switch (availability) {
     case "allowed":

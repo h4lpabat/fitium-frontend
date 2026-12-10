@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { Button } from "@/shared/ui/atoms/button";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
+import { cn } from "@/shared/utils/utils";
 
 import { getSaleDetailErrorMessage, isSaleNotFoundError } from "../api/sale.api";
 import { RegisterPaymentContent } from "../components/register-payment-content";
@@ -23,7 +24,8 @@ const LOADING_LABEL = "Cargando la venta";
 function RegisterPaymentPage() {
   const { id: saleId } = useParams<{ id: string }>();
   const saleQuery = useSaleDetailQuery(saleId);
-  const reconciliation = useUncertainPaymentReconciliation(saleId);
+  const reconciliation = useUncertainPaymentReconciliation(saleId ?? "");
+  const isBackLocked = reconciliation.isSubmitLocked;
   const isSaleMissing =
     saleQuery.isError && isSaleNotFoundError(saleQuery.error);
   const isBalanceFromServer = saleQuery.isFetchedAfterMount;
@@ -38,7 +40,18 @@ function RegisterPaymentPage() {
     <div className="space-y-8">
       <div>
         <Button asChild variant="ghost" size="sm" className="-ml-3">
-          <Link to={backPath}>
+          <Link
+            to={backPath}
+            aria-disabled={isBackLocked ? true : undefined}
+            tabIndex={isBackLocked ? -1 : undefined}
+            className={cn(isBackLocked && "pointer-events-none opacity-50")}
+            onClick={(clickEvent) => {
+              // Leaving mid-send must not look like «it did not go through».
+              if (isBackLocked) {
+                clickEvent.preventDefault();
+              }
+            }}
+          >
             <ArrowLeft aria-hidden="true" />
             Volver a la venta
           </Link>

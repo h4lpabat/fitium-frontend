@@ -71,7 +71,7 @@ function renderRegisterPaymentMutation() {
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
   const { result } = renderHook(
-    () => useRegisterPaymentMutation({ onRegistered }),
+    () => useRegisterPaymentMutation({ saleId: "sale-1", onRegistered }),
     { wrapper },
   );
 

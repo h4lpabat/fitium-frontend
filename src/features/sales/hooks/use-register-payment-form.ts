@@ -3,8 +3,6 @@ import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
-import { isUncertainWriteError } from "@/shared/api/http";
-
 import {
   EMPTY_REGISTER_PAYMENT_FORM_VALUES,
   createRegisterPaymentFormSchema,
@@ -46,7 +44,7 @@ function getReconciliationMessage(
     case "not-registered":
       return PAYMENT_NOT_REGISTERED_MESSAGE;
     case "idle":
-    case "registered":
+    case "sending":
       return null;
   }
 }
@@ -73,13 +71,7 @@ export function useRegisterPaymentForm({
     defaultValues: EMPTY_REGISTER_PAYMENT_FORM_VALUES,
     mode: "onTouched",
   });
-  const mutation = useRegisterPaymentMutation({
-    onRegistered: (registeredPayment) => {
-      navigate(`/ventas/${encodeURIComponent(registeredPayment.sale.id)}`, {
-        replace: true,
-      });
-    },
-  });
+  const mutation = useRegisterPaymentMutation({ saleId });
   const isLocked =
     mutation.isPending || mutation.isSuccess || reconciliation.isSubmitLocked;
   const isSubmitting = isLocked || form.formState.isSubmitting;
@@ -94,14 +86,15 @@ export function useRegisterPaymentForm({
       amount: values.amount,
       method: values.method,
     };
-    reconciliation.resetReconciliation();
+    reconciliation.startAttempt(paymentAttempt);
     mutation.mutate(
       { saleId, amount: values.amount, method: values.method },
       {
-        onError: (error) => {
-          if (isUncertainWriteError(error)) {
-            reconciliation.startReconciliation(paymentAttempt);
-          }
+        // Only while this screen is open: never move a user who left.
+        onSuccess: (registeredPayment) => {
+          navigate(`/ventas/${encodeURIComponent(registeredPayment.sale.id)}`, {
+            replace: true,
+          });
         },
       },
     );
@@ -114,7 +107,9 @@ export function useRegisterPaymentForm({
     serverErrorMessage:
       getReconciliationMessage(reconciliation.status) ?? mutation.errorMessage,
     canCheckAgain: reconciliation.status === "check-failed",
-    isReconciling: reconciliation.isSubmitLocked,
+    isReconciling:
+      reconciliation.status === "checking" ||
+      reconciliation.status === "check-failed",
     isSubmitting,
     handleFormSubmit,
   };

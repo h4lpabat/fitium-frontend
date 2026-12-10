@@ -12,9 +12,20 @@ import {
 } from "../api/register-payment.api";
 import type { RegisterPaymentOutput } from "../api/register-payment-response";
 import type { SaleDetailOutput } from "../api/sale-response";
+import { checkUncertainPayment } from "./check-uncertain-payment";
+import {
+  getPaymentAttemptStore,
+  getRegisterPaymentMutationKey,
+} from "./payment-attempt-store";
 
 type UseRegisterPaymentMutationOptions = {
-  onRegistered: (registeredPayment: RegisterPaymentOutput) => void;
+  /** Sale the payments go to: keys the mutation so a lock survives navigation. */
+  saleId: string;
+  /**
+   * Runs even if the screen that sent it is gone: never navigate from here
+   * (use the `mutate` call's own `onSuccess`).
+   */
+  onRegistered?: (registeredPayment: RegisterPaymentOutput) => void;
 };
 
 /**
@@ -76,13 +87,18 @@ function getSuccessDescription({ payment, sale }: RegisterPaymentOutput) {
  * Registers a payment. On success the cached detail (if any) shows it at
  * once and every affected screen reloads; on a refusal the sale and the open
  * register are reloaded so the screen shows the current balance and register.
+ * An uncertain result starts the check of the attempt in the store (kept by
+ * the caller before sending), whether or not the screen is still open.
  */
 export function useRegisterPaymentMutation({
+  saleId,
   onRegistered,
 }: UseRegisterPaymentMutationOptions) {
   const queryClient = useQueryClient();
+  const attemptStore = getPaymentAttemptStore(queryClient);
 
   return useToastMutation<RegisterPaymentOutput, RegisterPaymentInput>({
+    mutationKey: getRegisterPaymentMutationKey(saleId),
     mutationFn: (paymentInput) => registerPayment(paymentInput),
     invalidateKeys: PAYMENT_AFFECTED_KEYS,
     successToast: (registeredPayment) => ({
@@ -102,20 +118,27 @@ export function useRegisterPaymentMutation({
           addRegisteredPayment(cachedSaleDetail, registeredPayment),
         );
       }
-      onRegistered(registeredPayment);
+      attemptStore.setRecord(registeredPayment.sale.id, null);
+      onRegistered?.(registeredPayment);
     },
-    onError: (error, { saleId }) => {
-      if (isSessionExpiredError(error)) {
+    onError: (error, paymentInput) => {
+      const pendingAttempt = attemptStore.getRecord(paymentInput.saleId)?.attempt;
+
+      if (pendingAttempt && isUncertainWriteError(error)) {
+        // Every key was already invalidated; the check re-reads the sale (a
+        // second refetch here would cancel that read).
+        void checkUncertainPayment(queryClient, paymentInput.saleId, pendingAttempt);
         return;
       }
-      if (isUncertainWriteError(error)) {
-        // Every key was already invalidated. The caller re-reads the sale to
-        // learn whether it was saved; another refetch here would cancel it.
+
+      // Any other error is a definite answer: nothing was saved.
+      attemptStore.setRecord(paymentInput.saleId, null);
+      if (isSessionExpiredError(error)) {
         return;
       }
 
       void queryClient.invalidateQueries({
-        queryKey: queryKeys.sales.detail(saleId),
+        queryKey: queryKeys.sales.detail(paymentInput.saleId),
       });
       void queryClient.invalidateQueries({
         queryKey: queryKeys.cashRegisters.open(),

@@ -1,112 +1,101 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
 
-import { queryKeys } from "@/shared/api/query-keys";
-import { formatCurrency } from "@/shared/utils/format";
+import { checkUncertainPayment } from "./check-uncertain-payment";
+import {
+  getPaymentAttemptStore,
+  getRegisterPaymentMutationKey,
+  isPaymentAttemptLocking,
+  type PaymentAttempt,
+  type PaymentAttemptRecord,
+} from "./payment-attempt-store";
 
-import type { PaymentMethod } from "../api/register-payment-response";
-import { getSaleById } from "../api/sale.api";
+export type { PaymentAttempt } from "./payment-attempt-store";
 
-/** What was sent, and which payments the sale had just before sending it. */
-export type PaymentAttempt = {
-  knownPaymentIds: readonly string[];
-  amount: number;
-  method: PaymentMethod;
-};
-
-type ReconciliationState =
-  | { status: "idle" }
-  | { status: "checking"; attempt: PaymentAttempt }
-  | { status: "check-failed"; attempt: PaymentAttempt }
-  | { status: "not-registered" }
-  | { status: "registered" };
-
-export type ReconciliationStatus = ReconciliationState["status"];
+export type ReconciliationStatus =
+  | "idle"
+  | "sending"
+  | "checking"
+  | "check-failed"
+  | "not-registered";
 
 export type UncertainPaymentReconciliation = {
   status: ReconciliationStatus;
   /** `true` while sending again could duplicate the payment. */
   isSubmitLocked: boolean;
   isCheckingAgain: boolean;
-  startReconciliation: (attempt: PaymentAttempt) => void;
+  /** Keeps the attempt (payments known before sending) right before sending. */
+  startAttempt: (attempt: PaymentAttempt) => void;
   checkAgain: () => void;
   /** Forgets a "not registered" answer before a new attempt. */
   resetReconciliation: () => void;
 };
 
-const LOCKED_STATUSES: ReadonlySet<ReconciliationStatus> = new Set([
-  "checking",
-  "check-failed",
-  "registered",
-]);
+/** Pending attempt of a sale's payment, shared by every screen. */
+export function usePaymentAttemptRecord(
+  saleId: string,
+): PaymentAttemptRecord | undefined {
+  const store = getPaymentAttemptStore(useQueryClient());
+
+  return useSyncExternalStore(
+    (listener) => store.subscribe(listener),
+    () => store.getRecord(saleId),
+  );
+}
+
+/** `true` while a payment to the sale is being sent or its outcome is unknown. */
+export function useIsPaymentInProgress(saleId: string): boolean {
+  const record = usePaymentAttemptRecord(saleId);
+  const sendingCount = useIsMutating({
+    mutationKey: getRegisterPaymentMutationKey(saleId),
+  });
+
+  return sendingCount > 0 || isPaymentAttemptLocking(record?.status);
+}
 
 /**
  * After an uncertain result (timeout or connection lost once the payment was
- * sent) the backend may have saved it, and it has no idempotency key. Submit
- * stays locked until the sale is read again from the server: a new payment
- * with the same amount and method means it was saved (same path as success);
- * otherwise sending again is allowed. A failed read keeps it locked.
+ * sent) the backend may have saved it, and it has no idempotency key. The
+ * attempt lives outside this page (see `payment-attempt-store`): while it is
+ * sent or checked, submitting stays locked, also after leaving and coming
+ * back. A payment found saved opens the sale detail (same as a success).
  */
 export function useUncertainPaymentReconciliation(
-  saleId: string | undefined,
+  saleId: string,
 ): UncertainPaymentReconciliation {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [reconciliation, setReconciliation] = useState<ReconciliationState>({
-    status: "idle",
-  });
+  const store = getPaymentAttemptStore(queryClient);
+  const record = usePaymentAttemptRecord(saleId);
+  const isPaymentInProgress = useIsPaymentInProgress(saleId);
 
-  async function reconcile(attempt: PaymentAttempt) {
-    if (!saleId) {
-      return;
-    }
-
-    setReconciliation({ status: "checking", attempt });
-    const saleDetailKey = queryKeys.sales.detail(saleId);
-
-    try {
-      // A read started before the payment committed must not answer for it.
-      await queryClient.cancelQueries({ queryKey: saleDetailKey, exact: true });
-      const sale = await queryClient.fetchQuery({
-        queryKey: saleDetailKey,
-        queryFn: ({ signal }) => getSaleById(saleId, signal),
-        staleTime: 0,
-        retry: false,
-      });
-      const isPaymentSaved = sale.payments.some(
-        (payment) =>
-          !attempt.knownPaymentIds.includes(payment.id) &&
-          payment.amount === attempt.amount &&
-          payment.method === attempt.method,
-      );
-
-      if (!isPaymentSaved) {
-        setReconciliation({ status: "not-registered" });
-        return;
-      }
-
-      setReconciliation({ status: "registered" });
-      toast.success("Abono registrado", {
-        description: `El servidor sí guardó el abono de ${formatCurrency(attempt.amount)}.`,
-      });
+  useEffect(() => {
+    store.setRegisteredHandler(saleId, () => {
       navigate(`/ventas/${encodeURIComponent(saleId)}`, { replace: true });
-    } catch {
-      setReconciliation({ status: "check-failed", attempt });
-    }
-  }
+    });
+    return () => store.setRegisteredHandler(saleId, null);
+  }, [store, saleId, navigate]);
+
+  const status: ReconciliationStatus =
+    record?.status ?? (isPaymentInProgress ? "sending" : "idle");
 
   return {
-    status: reconciliation.status,
-    isSubmitLocked: LOCKED_STATUSES.has(reconciliation.status),
-    isCheckingAgain: reconciliation.status === "checking",
-    startReconciliation: (attempt) => void reconcile(attempt),
+    status,
+    isSubmitLocked: isPaymentInProgress,
+    isCheckingAgain: status === "checking",
+    startAttempt: (attempt) => {
+      store.setRecord(saleId, { attempt, status: "sending" });
+    },
     checkAgain: () => {
-      if (reconciliation.status === "check-failed") {
-        void reconcile(reconciliation.attempt);
+      if (record?.status === "check-failed") {
+        void checkUncertainPayment(queryClient, saleId, record.attempt);
       }
     },
-    resetReconciliation: () => setReconciliation({ status: "idle" }),
+    resetReconciliation: () => {
+      if (record?.status === "not-registered") {
+        store.setRecord(saleId, null);
+      }
+    },
   };
 }
