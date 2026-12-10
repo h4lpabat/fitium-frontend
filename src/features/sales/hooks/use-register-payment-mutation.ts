@@ -40,11 +40,20 @@ function addRegisteredPayment(
   saleDetail: SaleDetailOutput,
   { payment, sale }: RegisterPaymentOutput,
 ): SaleDetailOutput {
-  return {
+  const updatedHeader = {
     ...saleDetail,
     total: sale.total,
     pendingBalance: sale.pendingBalance,
     status: sale.status,
+  };
+
+  // A refetch that landed first may already list it.
+  if (saleDetail.payments.some((cachedPayment) => cachedPayment.id === payment.id)) {
+    return updatedHeader;
+  }
+
+  return {
+    ...updatedHeader,
     payments: [
       ...saleDetail.payments,
       {

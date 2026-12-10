@@ -157,6 +157,32 @@ describe("useRegisterPaymentMutation", () => {
     });
   });
 
+  it("does not add the payment twice when a refetch already brought it", async () => {
+    registerPayment.mockResolvedValue(buildRegisteredPayment(30_000, 20_000));
+    const { result, queryClient } = renderRegisterPaymentMutation();
+    const alreadyRefetchedPayment = {
+      id: "payment-3",
+      amount: 20_000,
+      method: "TRANSFER" as const,
+      createdAt: "2026-12-08T15:00:00.000Z",
+    };
+    queryClient.setQueryData(["sales", "detail", "sale-1"], {
+      ...saleBeforePayment,
+      pendingBalance: 30_000,
+      payments: [...saleBeforePayment.payments, alreadyRefetchedPayment],
+    });
+
+    act(() => result.current.mutate(paymentVariables));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(queryClient.getQueryData(["sales", "detail", "sale-1"])).toEqual({
+      ...saleBeforePayment,
+      pendingBalance: 30_000,
+      status: "PENDING",
+      payments: [...saleBeforePayment.payments, alreadyRefetchedPayment],
+    });
+  });
+
   it("writes nothing under the sale detail when it was not cached", async () => {
     registerPayment.mockResolvedValue(buildRegisteredPayment(30_000, 20_000));
     const { result, queryClient } = renderRegisterPaymentMutation();
