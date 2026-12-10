@@ -1,7 +1,7 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 import { Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuthStore } from "@/features/auth";
 import { createTestQueryClient, renderWithProviders } from "@/shared/test/render";
@@ -458,7 +458,21 @@ describe("RegisterPaymentPage", () => {
   });
 });
 
+const NOT_IN_PAYMENTS_MESSAGE =
+  "El abono no aparece en los pagos de la venta. Puedes intentarlo de nuevo.";
+
+/** The backend may still commit up to ~15 s after the request arrived. */
+const SETTLE_WINDOW_MILLISECONDS = 20_000;
+
 describe("RegisterPaymentPage - uncertain result (timeout after sending)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   async function submitPaymentThatTimesOut() {
     registerPayment.mockRejectedValueOnce(buildTimeoutError());
     const rendered = renderPage();
@@ -466,6 +480,10 @@ describe("RegisterPaymentPage - uncertain result (timeout after sending)", () =>
     await rendered.user.type(await findAmountField(), "20000");
     await rendered.user.click(screen.getByRole("radio", { name: "Transferencia" }));
     return rendered;
+  }
+
+  async function waitPastSettleWindow() {
+    await act(() => vi.advanceTimersByTimeAsync(SETTLE_WINDOW_MILLISECONDS));
   }
 
   it("re-reads the sale and, if the payment is there, treats it as registered without sending it again", async () => {
@@ -482,16 +500,46 @@ describe("RegisterPaymentPage - uncertain result (timeout after sending)", () =>
     expect(registerPayment).toHaveBeenCalledTimes(1);
   });
 
-  it("says the payment was not registered, keeps the amount and only sends again when the user clicks", async () => {
+  it("keeps checking, locked, until the server could still have saved it", async () => {
     const { user } = await submitPaymentThatTimesOut();
     await user.click(screen.getByRole("button", { name: "Registrar abono" }));
 
+    await waitFor(() => expect(getSaleById).toHaveBeenCalled());
+    const lockedButton = await screen.findByRole("button", { name: "Comprobando…" });
+    await act(() => vi.advanceTimersByTimeAsync(SETTLE_WINDOW_MILLISECONDS / 2));
+    expect(screen.queryByText(NOT_IN_PAYMENTS_MESSAGE)).not.toBeInTheDocument();
+    expect(lockedButton).toHaveAttribute("aria-disabled", "true");
+
+    await waitPastSettleWindow();
+
+    expect(await screen.findByText(NOT_IN_PAYMENTS_MESSAGE)).toBeInTheDocument();
+  });
+
+  it("treats a payment that shows up late, within that window, as registered", async () => {
+    const { user } = await submitPaymentThatTimesOut();
+    await user.click(screen.getByRole("button", { name: "Registrar abono" }));
+    await screen.findByRole("button", { name: "Comprobando…" });
+
+    getSaleById.mockResolvedValue(buildSaleWithNewPayment(20_000, "TRANSFER"));
+    await waitPastSettleWindow();
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Detalle de venta #SALE-1",
+      }),
+    ).toBeInTheDocument();
+    expect(registerPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it("says the payment does not appear, keeps the amount and only sends again when the user clicks", async () => {
+    const { user } = await submitPaymentThatTimesOut();
+    await user.click(screen.getByRole("button", { name: "Registrar abono" }));
+    await screen.findByRole("button", { name: "Comprobando…" });
+    await waitPastSettleWindow();
+
     const alert = await screen.findByRole("alert");
-    await waitFor(() =>
-      expect(alert).toHaveTextContent(
-        "El abono no se registró. Puedes intentarlo de nuevo.",
-      ),
-    );
+    await waitFor(() => expect(alert).toHaveTextContent(NOT_IN_PAYMENTS_MESSAGE));
     expect(await findAmountField()).toHaveValue("20.000");
     expect(registerPayment).toHaveBeenCalledTimes(1);
 
@@ -505,10 +553,10 @@ describe("RegisterPaymentPage - uncertain result (timeout after sending)", () =>
     const { user } = await submitPaymentThatTimesOut();
     getSaleById.mockResolvedValue(buildSaleWithNewPayment(15_000, "TRANSFER"));
     await user.click(screen.getByRole("button", { name: "Registrar abono" }));
+    await screen.findByRole("button", { name: "Comprobando…" });
+    await waitPastSettleWindow();
 
-    expect(
-      await screen.findByText("El abono no se registró. Puedes intentarlo de nuevo."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(NOT_IN_PAYMENTS_MESSAGE)).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { level: 1, name: "Detalle de venta #SALE-1" }),
     ).not.toBeInTheDocument();
@@ -531,10 +579,9 @@ describe("RegisterPaymentPage - uncertain result (timeout after sending)", () =>
 
     getSaleById.mockResolvedValue(pendingSale);
     await user.click(screen.getByRole("button", { name: "Comprobar de nuevo" }));
+    await waitPastSettleWindow();
 
-    expect(
-      await screen.findByText("El abono no se registró. Puedes intentarlo de nuevo."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(NOT_IN_PAYMENTS_MESSAGE)).toBeInTheDocument();
     expect(registerPayment).toHaveBeenCalledTimes(1);
   });
 });

@@ -16,7 +16,7 @@ import type {
 
 /** Shown once the re-read proved the uncertain payment was not saved. */
 export const PAYMENT_NOT_REGISTERED_MESSAGE =
-  "El abono no se registró. Puedes intentarlo de nuevo.";
+  "El abono no aparece en los pagos de la venta. Puedes intentarlo de nuevo.";
 
 const PAYMENT_CHECKING_MESSAGE =
   "No sabemos todavía si el abono se registró. Estamos revisando los pagos de la venta antes de dejarte intentarlo de nuevo.";
@@ -85,6 +85,7 @@ export function useRegisterPaymentForm({
       knownPaymentIds,
       amount: values.amount,
       method: values.method,
+      sentAtMilliseconds: Date.now(),
     };
     reconciliation.startAttempt(paymentAttempt);
     mutation.mutate(

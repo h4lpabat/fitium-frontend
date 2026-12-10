@@ -8,6 +8,20 @@ import type { SaleDetailOutput } from "../api/sale-response";
 import { getSaleById } from "../api/sale.api";
 import { getPaymentAttemptStore, type PaymentAttempt } from "./payment-attempt-store";
 
+/**
+ * How long after sending a missing payment can still show up: the backend
+ * transaction waits up to 5 s for a connection and runs up to 10 s
+ * (`unit-of-work.ts`), and the request may arrive late. Only after this the
+ * answer «it is not there» is final.
+ */
+export const UNCERTAIN_PAYMENT_SETTLE_MILLISECONDS = 20_000;
+
+function waitMilliseconds(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+}
+
 function isAttemptSaved(sale: SaleDetailOutput, attempt: PaymentAttempt): boolean {
   return sale.payments.some(
     (payment) =>
@@ -36,8 +50,20 @@ export async function checkUncertainPayment(
     // overwrite this one later. Not `fetchQuery`: it can join that cancelled
     // read and resolve with its reverted (old) data.
     await queryClient.cancelQueries({ queryKey: saleDetailKey, exact: true });
-    const sale = await getSaleById(saleId);
+    let sale = await getSaleById(saleId);
     queryClient.setQueryData(saleDetailKey, sale);
+
+    const remainingSettleMilliseconds =
+      attempt.sentAtMilliseconds + UNCERTAIN_PAYMENT_SETTLE_MILLISECONDS - Date.now();
+
+    if (!isAttemptSaved(sale, attempt) && remainingSettleMilliseconds > 0) {
+      // Too early to say it is missing: read once more when it no longer can
+      // show up (stays «checking», so sending again stays locked).
+      await waitMilliseconds(remainingSettleMilliseconds);
+      await queryClient.cancelQueries({ queryKey: saleDetailKey, exact: true });
+      sale = await getSaleById(saleId);
+      queryClient.setQueryData(saleDetailKey, sale);
+    }
 
     if (!isAttemptSaved(sale, attempt)) {
       store.setRecord(saleId, { attempt, status: "not-registered" });

@@ -7,6 +7,8 @@ export type PaymentAttempt = {
   knownPaymentIds: readonly string[];
   amount: number;
   method: PaymentMethod;
+  /** `Date.now()` when it was sent: the server may commit until well after. */
+  sentAtMilliseconds: number;
 };
 
 /**
