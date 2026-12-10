@@ -1,0 +1,80 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createTestQueryClient } from "@/shared/test/render";
+
+import { OPEN_REGISTER_ID } from "../test/create-sale-fixtures";
+import { getSaleAttemptStore, type SaleAttempt } from "./sale-attempt-store";
+import { useSaleAttempt } from "./use-sale-attempt";
+
+const { checkUncertainSale } = vi.hoisted(() => ({ checkUncertainSale: vi.fn() }));
+
+vi.mock("@/features/sales/hooks/check-uncertain-sale", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./check-uncertain-sale")>()),
+  checkUncertainSale,
+}));
+
+const attempt: SaleAttempt = {
+  request: {
+    paymentType: "CASH",
+    body: { cashRegisterId: OPEN_REGISTER_ID, items: [], paymentMethod: "CASH" },
+  },
+  knownSaleIds: [],
+  userId: "user-1",
+  sentAtMilliseconds: 0,
+  calendarDay: "2026-12-09",
+};
+
+function renderSaleAttempt() {
+  const queryClient = createTestQueryClient();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  const { result } = renderHook(() => useSaleAttempt(), { wrapper });
+
+  return { result, queryClient, store: getSaleAttemptStore(queryClient) };
+}
+
+beforeEach(() => {
+  checkUncertainSale.mockReset();
+});
+
+describe("useSaleAttempt", () => {
+  it("is idle and unlocked without an attempt", () => {
+    const { result } = renderSaleAttempt();
+
+    expect(result.current.status).toBe("idle");
+    expect(result.current.isSubmitLocked).toBe(false);
+  });
+
+  it("locks selling while the outcome is checked, and checks again only after a failed check", () => {
+    const { result, queryClient, store } = renderSaleAttempt();
+
+    act(() => store.setRecord({ status: "checking", attempt }));
+    expect(result.current.isSubmitLocked).toBe(true);
+    act(() => result.current.checkAgain());
+    expect(checkUncertainSale).not.toHaveBeenCalled();
+
+    act(() => store.setRecord({ status: "check-failed", attempt }));
+    expect(result.current.isSubmitLocked).toBe(true);
+    act(() => result.current.checkAgain());
+    expect(checkUncertainSale).toHaveBeenCalledWith(queryClient, attempt);
+  });
+
+  it("exposes the found sale and forgets settled answers on dismiss", () => {
+    const { result, store } = renderSaleAttempt();
+
+    act(() => store.setRecord({ status: "registered", attempt, saleId: "sale-9" }));
+    expect(result.current.registeredSaleId).toBe("sale-9");
+    expect(result.current.isSubmitLocked).toBe(false);
+
+    act(() => result.current.dismiss());
+    expect(store.getRecord()).toBeUndefined();
+
+    act(() => store.setRecord({ status: "checking", attempt }));
+    act(() => result.current.dismiss());
+    expect(store.getRecord()?.status).toBe("checking");
+  });
+});

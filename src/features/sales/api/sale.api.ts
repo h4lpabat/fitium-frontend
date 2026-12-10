@@ -2,7 +2,7 @@ import axios from "axios";
 
 import { getApiErrorMessage, http, type ApiResponse } from "@/shared/api/http";
 
-import type { SaleStatus } from "../types/sale";
+import type { SalePaymentType, SaleStatus } from "../types/sale";
 import {
   parseSaleDetailResponse,
   parseSalesListResponse,
@@ -22,10 +22,12 @@ const SALES_LIST_PAGE_SIZE = 100;
  * Query params accepted by `GET /sales` (backend `FindAllSalesSchema`, a
  * strict object: any other param is rejected with 400). Dates are Bogota
  * calendar days (`YYYY-MM-DD`): `startDate` from 00:00, `endDate` up to 23:59.
- * `customerId` and `paymentType` also exist but the list does not use them.
+ * `customerId` and `paymentType` narrow the check of an uncertain new sale.
  */
 export type SaleListFilters = {
   cashRegisterId?: string;
+  customerId?: string;
+  paymentType?: SalePaymentType;
   status?: SaleStatus;
   startDate?: string;
   endDate?: string;

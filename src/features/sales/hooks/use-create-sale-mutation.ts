@@ -1,0 +1,123 @@
+import { useQueryClient } from "@tanstack/react-query";
+
+import { useAuthStore } from "@/features/auth";
+import { isSessionExpiredError, isUncertainWriteError } from "@/shared/api/http";
+import { queryKeys } from "@/shared/api/query-keys";
+import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
+import { getBusinessCalendarDay } from "@/shared/utils/calendar-day";
+import { formatCurrency } from "@/shared/utils/format";
+
+import {
+  createSale,
+  getCreateSaleErrorMessage,
+  isCatalogChangedSaleError,
+  type CreateSaleRequest,
+} from "../api/create-sale.api";
+import {
+  isInvalidCreatedSaleResponseError,
+  type CreatedSaleOutput,
+} from "../api/create-sale-response";
+import { resetSaleDraft } from "../store/sale-draft-store";
+import { checkUncertainSale, readKnownSaleIds } from "./check-uncertain-sale";
+import { SALE_AFFECTED_KEYS } from "./sale-affected-keys";
+import { CREATE_SALE_MUTATION_KEY, getSaleAttemptStore } from "./sale-attempt-store";
+
+/** Shown when the day's sales could not be read before sending. */
+export const SALE_SNAPSHOT_FAILED_MESSAGE =
+  "No pudimos consultar las ventas del día antes de registrar esta, así que no se registró nada. Revisa tu conexión e inténtalo de nuevo.";
+
+function getSuccessDescription(createdSale: CreatedSaleOutput): string {
+  return createdSale.pendingBalance > 0
+    ? `Total ${formatCurrency(createdSale.total)} · Saldo pendiente ${formatCurrency(createdSale.pendingBalance)}.`
+    : `Total ${formatCurrency(createdSale.total)} cobrado.`;
+}
+
+/**
+ * Registers a sale. The backend has no idempotency key, so before sending
+ * the ids of the day's matching sales are read and kept with the attempt (see
+ * `sale-attempt-store`): if the answer is uncertain (timeout, connection lost
+ * or a malformed 2xx without id) the sale is looked up instead of offered
+ * again, and selling stays locked until the outcome is known. Runs even if
+ * the screen that sent it is gone: never navigate from here.
+ */
+export function useCreateSaleMutation() {
+  const queryClient = useQueryClient();
+  const attemptStore = getSaleAttemptStore(queryClient);
+
+  return useToastMutation<CreatedSaleOutput, CreateSaleRequest>({
+    mutationKey: CREATE_SALE_MUTATION_KEY,
+    mutationFn: async (request) => {
+      const calendarDay = getBusinessCalendarDay();
+      let knownSaleIds: string[];
+
+      try {
+        knownSaleIds = await readKnownSaleIds(request, calendarDay);
+      } catch (snapshotError) {
+        throw new Error(SALE_SNAPSHOT_FAILED_MESSAGE, { cause: snapshotError });
+      }
+
+      attemptStore.setRecord({
+        status: "sending",
+        attempt: {
+          request,
+          knownSaleIds,
+          userId: useAuthStore.getState().user?.id ?? null,
+          sentAtMilliseconds: Date.now(),
+          calendarDay,
+        },
+      });
+
+      return createSale(request);
+    },
+    invalidateKeys: SALE_AFFECTED_KEYS,
+    successToast: (createdSale) => ({
+      title: "Venta registrada",
+      description: getSuccessDescription(createdSale),
+    }),
+    errorDisplay: "inline",
+    getErrorMessage: getCreateSaleErrorMessage,
+    onSuccess: () => {
+      attemptStore.setRecord(null);
+      resetSaleDraft();
+    },
+    onError: (error) => {
+      const pendingAttempt = attemptStore.getRecord()?.attempt;
+
+      if (pendingAttempt && isInvalidCreatedSaleResponseError(error)) {
+        // A 2xx: the sale exists. Never offer to send it again.
+        resetSaleDraft();
+        for (const queryKey of SALE_AFFECTED_KEYS) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
+        if (error.saleId) {
+          attemptStore.setRecord({
+            status: "registered",
+            attempt: pendingAttempt,
+            saleId: error.saleId,
+          });
+        } else {
+          void checkUncertainSale(queryClient, pendingAttempt);
+        }
+        return;
+      }
+
+      if (pendingAttempt && isUncertainWriteError(error)) {
+        // Every key was already invalidated; the check reads the sales.
+        void checkUncertainSale(queryClient, pendingAttempt);
+        return;
+      }
+
+      // Any other error is a definite answer: nothing was saved.
+      attemptStore.setRecord(null);
+      if (isSessionExpiredError(error)) {
+        return;
+      }
+
+      if (isCatalogChangedSaleError(error)) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.plans.all });
+      }
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cashRegisters.open() });
+    },
+  });
+}
