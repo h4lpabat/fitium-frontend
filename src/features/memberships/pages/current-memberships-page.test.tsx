@@ -361,7 +361,7 @@ describe("CurrentMembershipsPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Registrar una venta" }),
-    ).toHaveAttribute("href", "/ventas");
+    ).toHaveAttribute("href", "/ventas/nueva");
   });
 
   it("en el vacío con un plan filtrado permite volver a todos los planes", async () => {

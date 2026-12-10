@@ -173,13 +173,17 @@ describe("SalesListPage", () => {
     expect(
       screen.getByRole("button", { name: "Pendiente de cobrar" }),
     ).toHaveAttribute("aria-pressed", "false");
-    // The new-sale screen does not exist yet: the only links are the sales'.
+    // The primary action of the list opens the new-sale screen.
+    expect(screen.getByRole("link", { name: "Nueva venta" })).toHaveAttribute(
+      "href",
+      "/ventas/nueva",
+    );
     expect(
       screen
         .getAllByRole("link")
         .map((saleLink) => saleLink.getAttribute("href"))
         .sort(),
-    ).toEqual(["/ventas/sale-1", "/ventas/sale-2", "/ventas/sale-3"]);
+    ).toEqual(["/ventas/nueva", "/ventas/sale-1", "/ventas/sale-2", "/ventas/sale-3"]);
 
     expect(
       screen.getByRole("button", { name: /^Fecha 07 de diciembre de 2026/ }),

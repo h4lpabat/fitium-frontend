@@ -1,5 +1,6 @@
-import { Wallet } from "lucide-react";
+import { Plus, Wallet } from "lucide-react";
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 
 import { useAuthStore } from "@/features/auth";
 import { useCashRegisterHistoryQuery } from "@/features/cash-register";
@@ -87,15 +88,23 @@ function SalesListPage() {
         title="Lista de ventas del día"
         description="Consulta las ventas registradas, lo pagado y los saldos pendientes."
         action={
-          <Button
-            type="button"
-            variant={filters.isPendingOnly ? "secondary" : "outline"}
-            aria-pressed={filters.isPendingOnly}
-            onClick={filters.togglePendingOnly}
-          >
-            <Wallet aria-hidden="true" />
-            Pendiente de cobrar
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant={filters.isPendingOnly ? "secondary" : "outline"}
+              aria-pressed={filters.isPendingOnly}
+              onClick={filters.togglePendingOnly}
+            >
+              <Wallet aria-hidden="true" />
+              Pendiente de cobrar
+            </Button>
+            <Button asChild>
+              <Link to="/ventas/nueva">
+                <Plus aria-hidden="true" />
+                Nueva venta
+              </Link>
+            </Button>
+          </div>
         }
       />
 

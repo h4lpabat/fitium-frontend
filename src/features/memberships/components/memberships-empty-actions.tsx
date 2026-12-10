@@ -27,7 +27,7 @@ function CurrentMembershipsEmptyAction({
 
   return (
     <Button asChild variant="outline">
-      <Link to="/ventas">
+      <Link to="/ventas/nueva">
         <ReceiptText aria-hidden="true" />
         Registrar una venta
       </Link>
