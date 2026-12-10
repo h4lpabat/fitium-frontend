@@ -34,7 +34,7 @@ const createdSaleMembershipSchema = z.object({
  * `CreateSaleOutput`): unlike `GET /sales/:id` it has no `userId` and its
  * payments have no id.
  */
-const createdSaleResponseSchema = z.object({
+export const createdSaleResponseSchema = z.object({
   id: z.string().min(1),
   cashRegisterId: z.string().min(1),
   customerId: z.string().nullable(),

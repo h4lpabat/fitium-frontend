@@ -1,0 +1,54 @@
+import { useChargeSaleForm } from "../hooks/use-charge-sale-form";
+import type { SaleAttemptState } from "../hooks/use-sale-attempt";
+import type { SaleCartReview } from "../utils/sale-cart-review";
+import { ChargeSalePaymentSection } from "./charge-sale-payment-section";
+import { ChargeSaleSummary } from "./charge-sale-summary";
+import { SaleCustomerPicker } from "./sale-customer-picker";
+import { SaleMembershipSummary } from "./sale-membership-summary";
+
+type ChargeSaleFormProps = {
+  cashRegisterId: string;
+  review: SaleCartReview;
+  saleAttempt: SaleAttemptState;
+  onUpdateCart: () => void;
+};
+
+/** Customer, payment and summary of the sale; one primary action. */
+function ChargeSaleForm({ cashRegisterId, review, saleAttempt, onUpdateCart }: ChargeSaleFormProps) {
+  const chargeForm = useChargeSaleForm({ cashRegisterId, review, saleAttempt });
+  const planLine = review.currentLines.find((line) => line.entry.kind === "plan") ?? null;
+
+  return (
+    <form
+      onSubmit={chargeForm.handleFormSubmit}
+      noValidate
+      aria-busy={chargeForm.isSubmitting ? true : undefined}
+      className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] xl:grid-cols-[minmax(0,1fr)_25rem]"
+    >
+      <div className="min-w-0 space-y-6">
+        <SaleCustomerPicker
+          selectedCustomer={chargeForm.selectedCustomer}
+          onSelectCustomer={chargeForm.selectCustomer}
+          isRequired={chargeForm.hasPlan}
+          error={chargeForm.form.formState.errors.customerId?.message}
+          isReadOnly={chargeForm.isSubmitting}
+          searchInputRef={chargeForm.customerSearchRef}
+        />
+        {planLine ? (
+          <SaleMembershipSummary planLine={planLine} customer={chargeForm.selectedCustomer} />
+        ) : null}
+        <ChargeSalePaymentSection chargeForm={chargeForm} />
+      </div>
+      <aside className="lg:sticky lg:top-28">
+        <ChargeSaleSummary
+          review={review}
+          chargeForm={chargeForm}
+          saleAttempt={saleAttempt}
+          onUpdateCart={onUpdateCart}
+        />
+      </aside>
+    </form>
+  );
+}
+
+export { ChargeSaleForm };

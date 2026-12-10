@@ -77,4 +77,16 @@ describe("useSaleAttempt", () => {
     act(() => result.current.dismiss());
     expect(store.getRecord()?.status).toBe("checking");
   });
+
+  it("forgets only a «not registered» answer when the sale is edited", () => {
+    const { result, store } = renderSaleAttempt();
+
+    act(() => store.setRecord({ status: "registered", attempt, saleId: "sale-9" }));
+    act(() => result.current.forgetNotRegistered());
+    expect(store.getRecord()?.status).toBe("registered");
+
+    act(() => store.setRecord({ status: "not-registered", attempt }));
+    act(() => result.current.forgetNotRegistered());
+    expect(store.getRecord()).toBeUndefined();
+  });
 });
