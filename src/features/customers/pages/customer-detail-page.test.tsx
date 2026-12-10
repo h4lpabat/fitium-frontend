@@ -211,7 +211,25 @@ describe("CustomerDetail - historial", () => {
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
-  it("no ofrece registrar abono en una venta de contado ya pagada", async () => {
+  it("offers «Registrar abono» in the dialog of a pending installments sale", async () => {
+    const { user } = renderDetail();
+    await screen.findByText("Lucía Fernández");
+
+    const triggers = await screen.findAllByRole("button", {
+      name: /Ver detalles de la venta/,
+    });
+    await user.click(triggers[0]);
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Detalle de la venta",
+    });
+    expect(within(dialog).getByText("sale-2")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("link", { name: "Registrar abono" }),
+    ).toHaveAttribute("href", "/ventas/sale-2/abono");
+  });
+
+  it("does not offer «Registrar abono» for a paid cash sale", async () => {
     const { user } = renderDetail();
     await screen.findByText("Lucía Fernández");
 
