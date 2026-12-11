@@ -50,6 +50,8 @@ export const queryKeys = {
     open: () => OPEN_CASH_REGISTER_KEY,
     history: () => CASH_REGISTER_HISTORY_KEY,
     detail: (id: string) => ["cash-registers", "detail", id] as const,
+    /** Summary + movements of one shift; under `all`, so sales mutations refresh it. */
+    shift: (id: string) => ["cash-registers", "shift", id] as const,
   },
   sales: {
     all: SALES_ROOT_KEY,

@@ -53,6 +53,15 @@ describe("queryKeys", () => {
     ]);
   });
 
+  it("the shift of a register lives under the cash-registers prefix (sales mutations refresh it)", () => {
+    const shiftKey = queryKeys.cashRegisters.shift("register-1");
+
+    expect(shiftKey).toEqual(["cash-registers", "shift", "register-1"]);
+    expect(shiftKey.slice(0, queryKeys.cashRegisters.all.length)).toEqual(
+      queryKeys.cashRegisters.all,
+    );
+  });
+
   it("sales: a stable list prefix and one cache entry per filter", () => {
     expect(queryKeys.sales.all).toEqual(["sales"]);
     expect(queryKeys.sales.list()).toEqual(["sales", "list"]);
