@@ -288,6 +288,54 @@ function storeAttemptSentBeforeReload() {
   simulateSaleAttemptPageReload();
 }
 
+/** A sale with Lucía proved missing (e.g. after a reload and its check). */
+function storeNotRegisteredSaleForLucia() {
+  getSaleAttemptStore().setRecord({
+    status: "not-registered",
+    attempt: {
+      idempotencyKey: "attempt-key-1",
+      request: {
+        paymentType: "CASH",
+        body: {
+          cashRegisterId: OPEN_REGISTER_ID,
+          customerId: CUSTOMER_ID,
+          items: [{ productId: WATER_PRODUCT_ID, quantity: 2 }],
+          paymentMethod: "CASH",
+        },
+      },
+      knownSaleIds: [],
+      userId: "user-1",
+      sentAtMilliseconds: 0,
+      calendarDay: "2026-12-09",
+    },
+  });
+}
+
+describe("ChargeSalePage: key of a sale proved missing (M-9, M-10)", () => {
+  it("re-sending the same sale keeps its key even after picking the customer again", async () => {
+    storeNotRegisteredSaleForLucia();
+    const { user } = renderCharge();
+    expect(await screen.findByText("La venta no se registró")).toBeInTheDocument();
+
+    await user.click(await screen.findByRole("button", { name: "Seleccionar a Lucía Gómez" }));
+    expect(screen.queryByText("La venta no se registró")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Confirmar venta" }));
+
+    await waitFor(() => expect(mocks.createSale).toHaveBeenCalledTimes(1));
+    expect(mocks.createSale.mock.calls[0][1]).toBe("attempt-key-1");
+  });
+
+  it("forgets the missing sale when the cashier leaves the charge screen", async () => {
+    storeNotRegisteredSaleForLucia();
+    const { unmount } = renderCharge();
+    await screen.findByText("La venta no se registró");
+
+    unmount();
+
+    expect(getSaleAttemptStore().getRecord()).toBeUndefined();
+  });
+});
+
 describe("ChargeSalePage: failed refresh of the prices (M-7)", () => {
   it("keeps the form as filled in, blocks charging and offers a retry", async () => {
     const queryClient = createTestQueryClient();

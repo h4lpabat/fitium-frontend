@@ -9,13 +9,19 @@ import type { SaleAttemptState } from "../hooks/use-sale-attempt";
 type ChargeSaleAttemptAlertProps = {
   saleAttempt: SaleAttemptState;
   serverErrorMessage: string | null;
+  /** The cashier edited the sale after «not found»: the notice is outdated. */
+  isNotRegisteredNoticeHidden: boolean;
 };
 
 /**
  * Outcome of the last sale sent: being checked, check failed (with «check
  * again»), proved missing, or the server's refusal.
  */
-function ChargeSaleAttemptAlert({ saleAttempt, serverErrorMessage }: ChargeSaleAttemptAlertProps) {
+function ChargeSaleAttemptAlert({
+  saleAttempt,
+  serverErrorMessage,
+  isNotRegisteredNoticeHidden,
+}: ChargeSaleAttemptAlertProps) {
   switch (saleAttempt.status) {
     case "checking":
       return (
@@ -51,6 +57,9 @@ function ChargeSaleAttemptAlert({ saleAttempt, serverErrorMessage }: ChargeSaleA
         </Alert>
       );
     case "not-registered":
+      if (isNotRegisteredNoticeHidden) {
+        return null;
+      }
       return (
         <FormErrorAlert
           title="La venta no se registró"

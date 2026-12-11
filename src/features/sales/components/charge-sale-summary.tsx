@@ -75,7 +75,11 @@ function ChargeSaleSummary({
           ) : null}
         </CardContent>
         <CardFooter className="flex-col items-stretch gap-3">
-          <ChargeSaleAttemptAlert saleAttempt={saleAttempt} serverErrorMessage={chargeForm.serverErrorMessage} />
+          <ChargeSaleAttemptAlert
+            saleAttempt={saleAttempt}
+            serverErrorMessage={chargeForm.serverErrorMessage}
+            isNotRegisteredNoticeHidden={chargeForm.isNotRegisteredNoticeHidden}
+          />
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <Button asChild variant="outline" className={cn(isSubmitting && "pointer-events-none opacity-50")}>
               <Link

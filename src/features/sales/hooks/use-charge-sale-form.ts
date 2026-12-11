@@ -57,7 +57,7 @@ export function useChargeSaleForm({
   const paymentType = useWatch({ control: form.control, name: "paymentType" });
   const initialPayment = useWatch({ control: form.control, name: "initialPayment" });
   const isInstallments = paymentType === "INSTALLMENTS";
-  const { forgetNotRegistered } = saleAttempt;
+  const [isNotRegisteredNoticeHidden, setIsNotRegisteredNoticeHidden] = useState(false);
 
   useEffect(() => {
     // Back to cash: the written initial payment no longer applies.
@@ -67,15 +67,17 @@ export function useChargeSaleForm({
     }
   }, [form, isInstallments]);
 
-  // Editing the sale starts a new attempt: an old «not found» stops applying.
+  // Editing hides an old «not found» notice. The attempt itself stays while
+  // this screen is open: whether a re-send reuses its key is decided only by
+  // the request content (picking the same customer again keeps it).
   useEffect(
     () =>
       form.subscribe({
         name: ["paymentType", "method", "customerId", "initialPayment"],
         formState: { values: true },
-        callback: () => forgetNotRegistered(),
+        callback: () => setIsNotRegisteredNoticeHidden(true),
       }),
-    [form, forgetNotRegistered],
+    [form],
   );
 
   const isLocked = mutation.isPending || mutation.isSuccess || saleAttempt.isSubmitLocked;
@@ -105,6 +107,7 @@ export function useChargeSaleForm({
         return;
       }
 
+      setIsNotRegisteredNoticeHidden(false);
       const request = buildCreateSaleRequest(
         values,
         cashRegisterId,
@@ -139,6 +142,7 @@ export function useChargeSaleForm({
     isSubmitting: isLocked || form.formState.isSubmitting,
     canSubmit: !hasPendingChanges,
     serverErrorMessage: mutation.errorMessage,
+    isNotRegisteredNoticeHidden,
     handleFormSubmit,
   };
 }
