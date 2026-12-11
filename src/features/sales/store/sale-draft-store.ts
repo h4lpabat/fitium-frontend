@@ -2,6 +2,8 @@ import z from "zod";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import { useAuthStore } from "@/features/auth";
+
 import type { SaleCartLine, SaleCatalogEntry } from "../types/sale-cart";
 import { getSaleEntryMaxQuantity } from "../utils/sale-catalog";
 
@@ -60,6 +62,15 @@ export function normalizePersistedSaleLines(storedLines: unknown): SaleCartLine[
   });
 }
 
+const persistedDraftSchema = z.object({
+  lines: z.unknown(),
+  ownerUserId: z.string().nullable().optional(),
+});
+
+function getCurrentUserId(): string | null {
+  return useAuthStore.getState().user?.id ?? null;
+}
+
 function addEntryToLines(
   lines: SaleCartLine[],
   entry: SaleCatalogEntry,
@@ -101,6 +112,8 @@ function changeLineQuantity(
 
 type SaleDraftState = {
   lines: SaleCartLine[];
+  /** User who built the cart: another user never sees it. */
+  ownerUserId: string | null;
   addEntry: (entry: SaleCatalogEntry) => void;
   increaseQuantity: (entryId: string) => void;
   decreaseQuantity: (entryId: string) => void;
@@ -121,8 +134,12 @@ const useSaleDraftStore = create<SaleDraftState>()(
   persist(
     (set) => ({
       lines: [],
+      ownerUserId: null,
       addEntry: (entry) =>
-        set((state) => ({ lines: addEntryToLines(state.lines, entry) })),
+        set((state) => ({
+          lines: addEntryToLines(state.lines, entry),
+          ownerUserId: getCurrentUserId(),
+        })),
       increaseQuantity: (entryId) =>
         set((state) => ({ lines: changeLineQuantity(state.lines, entryId, 1) })),
       decreaseQuantity: (entryId) =>
@@ -131,28 +148,32 @@ const useSaleDraftStore = create<SaleDraftState>()(
         set((state) => ({
           lines: state.lines.filter((line) => line.entry.id !== entryId),
         })),
-      replaceLines: (lines) => set({ lines: normalizePersistedSaleLines(lines) }),
-      clear: () => set({ lines: [] }),
+      replaceLines: (lines) =>
+        set({ lines: normalizePersistedSaleLines(lines), ownerUserId: getCurrentUserId() }),
+      clear: () => set({ lines: [], ownerUserId: null }),
     }),
     {
       name: SALE_DRAFT_STORAGE_KEY,
       storage: createJSONStorage(() => sessionStorage),
-      partialize: (state) => ({ lines: state.lines }),
+      partialize: (state) => ({ lines: state.lines, ownerUserId: state.ownerUserId }),
       merge: (persistedState, currentState) => {
-        const storedLines =
-          persistedState && typeof persistedState === "object" && "lines" in persistedState
-            ? persistedState.lines
-            : undefined;
+        const parsedState = persistedDraftSchema.safeParse(persistedState);
 
-        return { ...currentState, lines: normalizePersistedSaleLines(storedLines) };
+        return parsedState.success
+          ? {
+              ...currentState,
+              lines: normalizePersistedSaleLines(parsedState.data.lines),
+              ownerUserId: parsedState.data.ownerUserId ?? null,
+            }
+          : currentState;
       },
     },
   ),
 );
 
-/** Empties the draft (cancel, sale registered, between tests). */
+/** Empties the draft (cancel, sale registered, logout, between tests). */
 export function resetSaleDraft() {
-  useSaleDraftStore.setState({ lines: [] });
+  useSaleDraftStore.setState({ lines: [], ownerUserId: null });
 }
 
 export { useSaleDraftStore };

@@ -6,9 +6,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { onUncertainWrite } from "@/shared/api/http";
 import { SessionSync } from "@/features/auth/components/session-sync";
 import { registerAuthSessionBridge } from "@/features/auth/session-bridge";
+import { registerSaleSessionGuard } from "@/features/sales";
 import { Toaster } from "@/shared/ui/atoms/sonner";
 
 registerAuthSessionBridge();
+// The sale cart and its pending sale belong to the user who made them.
+registerSaleSessionGuard();
 
 const queryClient = new QueryClient();
 

@@ -3,3 +3,4 @@ export {
   canSaleReceivePayment,
   getRegisterPaymentPath,
 } from "./utils/sale-payment";
+export { registerSaleSessionGuard } from "./store/sale-session-guard";
