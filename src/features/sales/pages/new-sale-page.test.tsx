@@ -202,4 +202,27 @@ describe("NewSalePage", () => {
     act(() => undefined);
     expect(screen.queryByText("La venta anterior sí quedó registrada")).not.toBeInTheDocument();
   });
+
+  it("says a sale whose answer could not be read was registered, with today's sales at hand", async () => {
+    getSaleAttemptStore().setRecord({
+      status: "registered-unconfirmed",
+      attempt: {
+        request: { paymentType: "CASH", body: { cashRegisterId: OPEN_REGISTER_ID, items: [], paymentMethod: "CASH" } },
+        idempotencyKey: "attempt-key-1",
+        knownSaleIds: [],
+        userId: "user-1",
+        sentAtMilliseconds: 0,
+        calendarDay: "2026-12-09",
+        isAcknowledged: true,
+      },
+    });
+    const { user } = renderNewSale(createTestQueryClient());
+
+    expect(await screen.findByText("La venta anterior quedó registrada")).toBeInTheDocument();
+    expect(screen.getByText(/no pudimos leer la respuesta/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver las ventas de hoy" })).toHaveAttribute("href", "/ventas");
+
+    await user.click(screen.getByRole("button", { name: "Entendido" }));
+    expect(screen.queryByText("La venta anterior quedó registrada")).not.toBeInTheDocument();
+  });
 });

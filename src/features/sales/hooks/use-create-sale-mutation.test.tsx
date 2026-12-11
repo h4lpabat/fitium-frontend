@@ -183,13 +183,31 @@ describe("useCreateSaleMutation", () => {
     expect(checkUncertainSale).not.toHaveBeenCalled();
   });
 
-  it("looks the sale up when a malformed success answer has no readable id", async () => {
+  it("looks the sale up when a malformed success answer has no readable id, knowing it was saved", async () => {
     createSale.mockRejectedValue(new InvalidCreatedSaleResponseError(null, null));
     const { result } = renderCreateSaleMutation();
 
     act(() => result.current.mutate(cashRequest));
 
     await waitFor(() => expect(checkUncertainSale).toHaveBeenCalledTimes(1));
+    expect(checkUncertainSale.mock.calls[0][1]).toMatchObject({ isAcknowledged: true });
+  });
+
+  it("empties only the cart that was sent, not a new one started meanwhile", async () => {
+    let resolveSale: (createdSale: unknown) => void = () => undefined;
+    createSale.mockReturnValue(new Promise((resolve) => { resolveSale = resolve; }));
+    const { result } = renderCreateSaleMutation();
+
+    act(() => result.current.mutate(cashRequest));
+    await waitFor(() => expect(createSale).toHaveBeenCalledTimes(1));
+    act(() => {
+      resetSaleDraft();
+      useSaleDraftStore.getState().addEntry(buildProductEntry());
+    });
+    resolveSale(parseCreatedSaleResponse(buildCreatedSalePayload()));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(useSaleDraftStore.getState().lines).toHaveLength(1);
   });
 
   it("forgets the attempt after a refusal and reloads the catalog when it changed", async () => {

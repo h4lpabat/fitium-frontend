@@ -17,7 +17,7 @@ export type SaleAttemptState = {
   registeredSaleId: string | null;
   /** Reads the sales again after a failed check. */
   checkAgain: () => void;
-  /** Forgets a settled answer («not registered» or «registered»). */
+  /** Forgets a settled answer («not registered» or either «registered»). */
   dismiss: () => void;
   /** Forgets only a «not registered» answer (the user edits the sale). */
   forgetNotRegistered: () => void;
@@ -49,7 +49,11 @@ export function useSaleAttempt(): SaleAttemptState {
   const dismiss = useCallback(() => {
     const currentStatus = store.getRecord()?.status;
 
-    if (currentStatus === "not-registered" || currentStatus === "registered") {
+    if (
+      currentStatus === "not-registered" ||
+      currentStatus === "registered" ||
+      currentStatus === "registered-unconfirmed"
+    ) {
       store.setRecord(null);
     }
   }, [store]);

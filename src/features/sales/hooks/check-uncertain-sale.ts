@@ -6,7 +6,7 @@ import { addCalendarDays } from "@/shared/utils/calendar-day";
 import type { CreateSaleRequest } from "../api/create-sale.api";
 import type { SaleDetailOutput } from "../api/sale-response";
 import { getAllSales, getSaleById, type SaleListRangeFilters } from "../api/sale.api";
-import { resetSaleDraft } from "../store/sale-draft-store";
+import { resetSaleDraftIfSent } from "../store/sale-draft-store";
 import type { SaleCreateLine } from "../types/sale-cart";
 import {
   getSaleAttemptStore,
@@ -162,7 +162,13 @@ export async function checkUncertainSale(
     const remainingSettleMilliseconds =
       attempt.sentAtMilliseconds + UNCERTAIN_SALE_SETTLE_MILLISECONDS - Date.now();
 
-    if (saleId === null && remainingSettleMilliseconds > 0 && isStillCurrentAttempt()) {
+    // After a 2xx it is already saved: no need to wait for it to show up.
+    if (
+      saleId === null &&
+      !attempt.isAcknowledged &&
+      remainingSettleMilliseconds > 0 &&
+      isStillCurrentAttempt()
+    ) {
       // Too early to say it is missing: read once more when it no longer can
       // show up (stays «checking», so selling again stays locked).
       await waitMilliseconds(remainingSettleMilliseconds);
@@ -170,14 +176,17 @@ export async function checkUncertainSale(
     }
 
     if (saleId === null) {
-      settle({ status: "not-registered", attempt });
+      settle({
+        status: attempt.isAcknowledged ? "registered-unconfirmed" : "not-registered",
+        attempt,
+      });
       return;
     }
 
     if (!settle({ status: "registered", attempt, saleId })) {
       return;
     }
-    resetSaleDraft();
+    resetSaleDraftIfSent(attempt.draftId);
     for (const queryKey of SALE_AFFECTED_KEYS) {
       void queryClient.invalidateQueries({ queryKey });
     }

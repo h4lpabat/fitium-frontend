@@ -17,7 +17,7 @@ import {
   isInvalidCreatedSaleResponseError,
   type CreatedSaleOutput,
 } from "../api/create-sale-response";
-import { resetSaleDraft } from "../store/sale-draft-store";
+import { resetSaleDraftIfSent, useSaleDraftStore } from "../store/sale-draft-store";
 import { getRequestSignature } from "../utils/sale-request-signature";
 import { checkUncertainSale, readKnownSaleIds } from "./check-uncertain-sale";
 import { SALE_AFFECTED_KEYS } from "./sale-affected-keys";
@@ -88,6 +88,7 @@ export function useCreateSaleMutation() {
           userId: useAuthStore.getState().user?.id ?? null,
           sentAtMilliseconds: Date.now(),
           calendarDay,
+          draftId: useSaleDraftStore.getState().draftId,
         },
       });
 
@@ -101,15 +102,16 @@ export function useCreateSaleMutation() {
     errorDisplay: "inline",
     getErrorMessage: getCreateSaleErrorMessage,
     onSuccess: () => {
+      const sentDraftId = attemptStore.getRecord()?.attempt.draftId;
       attemptStore.setRecord(null);
-      resetSaleDraft();
+      resetSaleDraftIfSent(sentDraftId);
     },
     onError: (error) => {
       const pendingAttempt = attemptStore.getRecord()?.attempt;
 
       if (pendingAttempt && isInvalidCreatedSaleResponseError(error)) {
         // A 2xx: the sale exists. Never offer to send it again.
-        resetSaleDraft();
+        resetSaleDraftIfSent(pendingAttempt.draftId);
         for (const queryKey of SALE_AFFECTED_KEYS) {
           void queryClient.invalidateQueries({ queryKey });
         }
@@ -120,7 +122,7 @@ export function useCreateSaleMutation() {
             saleId: error.saleId,
           });
         } else {
-          void checkUncertainSale(queryClient, pendingAttempt);
+          void checkUncertainSale(queryClient, { ...pendingAttempt, isAcknowledged: true });
         }
         return;
       }

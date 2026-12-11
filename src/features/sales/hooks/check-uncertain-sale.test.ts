@@ -137,13 +137,14 @@ describe("checkUncertainSale", () => {
     const queryClient = createTestQueryClient();
     getAllSales.mockResolvedValue([buildSummary("old-sale"), buildSummary("new-sale")]);
     getSaleById.mockResolvedValue(buildDetail("new-sale"));
+    const sentAttempt = { ...attempt, draftId: useSaleDraftStore.getState().draftId };
 
-    await checkUncertainSale(queryClient, attempt);
+    await checkUncertainSale(queryClient, sentAttempt);
 
     expect(getSaleById).toHaveBeenCalledWith("new-sale");
     expect(getSaleAttemptStore().getRecord()).toEqual({
       status: "registered",
-      attempt,
+      attempt: sentAttempt,
       saleId: "new-sale",
     });
     expect(useSaleDraftStore.getState().lines).toEqual([]);
@@ -242,5 +243,25 @@ describe("checkUncertainSale", () => {
     await check;
 
     expect(getSaleAttemptStore().getRecord()).toEqual({ status: "sending", attempt: newerAttempt });
+  });
+
+  it("never concludes «not registered» after a success answer it could not read", async () => {
+    getAllSales.mockResolvedValue([]);
+    vi.setSystemTime(SENT_AT + 10 * UNCERTAIN_SALE_SETTLE_MILLISECONDS);
+
+    await checkUncertainSale(createTestQueryClient(), { ...attempt, isAcknowledged: true });
+
+    expect(getSaleAttemptStore().getRecord()?.status).toBe("registered-unconfirmed");
+  });
+
+  it("keeps a new cart the cashier started meanwhile when it finds the sale", async () => {
+    useSaleDraftStore.getState().replaceLines([buildCartLine(buildProductEntry(), 1)]);
+    getAllSales.mockResolvedValue([buildSummary("new-sale")]);
+    getSaleById.mockResolvedValue(buildDetail("new-sale"));
+
+    await checkUncertainSale(createTestQueryClient(), { ...attempt, draftId: "sent-draft" });
+
+    expect(getSaleAttemptStore().getRecord()?.status).toBe("registered");
+    expect(useSaleDraftStore.getState().lines).toHaveLength(1);
   });
 });

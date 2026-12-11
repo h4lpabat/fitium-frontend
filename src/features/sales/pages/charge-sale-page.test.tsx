@@ -282,6 +282,7 @@ function storeAttemptSentBeforeReload() {
       userId: "user-1",
       sentAtMilliseconds: Date.now() - 60_000,
       calendarDay: "2026-12-09",
+      draftId: useSaleDraftStore.getState().draftId,
     },
   });
   simulateSaleAttemptPageReload();
@@ -369,6 +370,18 @@ describe("ChargeSalePage: no duplicate sale", () => {
     expect(await screen.findByRole("heading", { name: "Detalle de venta" })).toBeInTheDocument();
     expect(mocks.createSale).toHaveBeenCalledTimes(1);
     expect(useSaleDraftStore.getState().lines).toEqual([]);
+  });
+
+  it("after a success answer it could not read, never offers to charge again", async () => {
+    mocks.createSale.mockRejectedValue(new InvalidCreatedSaleResponseError(null, null));
+    mocks.getAllSales.mockResolvedValue([]);
+    const { user } = renderCharge();
+
+    await user.click(await findConfirmButton());
+
+    expect(await screen.findByRole("heading", { name: "Nueva venta" }, { timeout: 4_000 })).toBeInTheDocument();
+    expect(getSaleAttemptStore().getRecord()?.status).toBe("registered-unconfirmed");
+    expect(mocks.createSale).toHaveBeenCalledTimes(1);
   });
 
   it("sends once on a double click", async () => {

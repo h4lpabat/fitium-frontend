@@ -102,4 +102,19 @@ describe("normalizePersistedSaleLines", () => {
     expect(normalizePersistedSaleLines(undefined)).toEqual([]);
     expect(normalizePersistedSaleLines({ lines: [] })).toEqual([]);
   });
+
+  it("gives each new cart its own id, kept while it is edited", () => {
+    const { addEntry, increaseQuantity } = useSaleDraftStore.getState();
+    expect(useSaleDraftStore.getState().draftId).toBeNull();
+
+    addEntry(water);
+    const firstDraftId = useSaleDraftStore.getState().draftId;
+    increaseQuantity(water.id);
+    expect(firstDraftId).toEqual(expect.any(String));
+    expect(useSaleDraftStore.getState().draftId).toBe(firstDraftId);
+
+    resetSaleDraft();
+    useSaleDraftStore.getState().addEntry(water);
+    expect(useSaleDraftStore.getState().draftId).not.toBe(firstDraftId);
+  });
 });

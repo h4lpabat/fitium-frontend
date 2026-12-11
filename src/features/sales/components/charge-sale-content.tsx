@@ -40,15 +40,18 @@ function ChargeSaleContent({ cashRegisterId, saleAttempt }: ChargeSaleContentPro
   const cart = useSaleCart();
   const navigate = useNavigate();
   const currentReview = useCurrentSaleCartReview(cart.lines);
-  const { registeredSaleId, dismiss } = saleAttempt;
+  const { registeredSaleId, dismiss, status: attemptStatus } = saleAttempt;
 
   useEffect(() => {
     // The uncertain sale turned out registered: show it instead of the form.
     if (registeredSaleId) {
       dismiss();
       navigate(`/ventas/${encodeURIComponent(registeredSaleId)}`, { replace: true });
+    } else if (attemptStatus === "registered-unconfirmed") {
+      // Saved but not found: the new sale screen explains it (never charge again).
+      navigate("/ventas/nueva", { replace: true });
     }
-  }, [registeredSaleId, dismiss, navigate]);
+  }, [registeredSaleId, attemptStatus, dismiss, navigate]);
 
   if (cart.isEmpty && !saleAttempt.isSubmitLocked) {
     return (

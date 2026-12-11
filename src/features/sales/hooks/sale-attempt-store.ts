@@ -17,6 +17,10 @@ export type SaleAttempt = {
   sentAtMilliseconds: number;
   /** Bogota calendar day when it was sent (`YYYY-MM-DD`). */
   calendarDay: string;
+  /** Cart that was sent: only that one is emptied once the sale is saved. */
+  draftId?: string | null;
+  /** The server answered 2xx (unreadable): the sale exists for sure. */
+  isAcknowledged?: boolean;
 };
 
 /**
@@ -25,14 +29,17 @@ export type SaleAttempt = {
  * - `checking`: no usable answer; the day's sales are being read;
  * - `check-failed`: that read failed (selling again stays locked);
  * - `not-registered`: the read proved it was not saved;
- * - `registered`: it was saved (found, or a malformed 2xx with its id).
+ * - `registered`: it was saved (found, or a malformed 2xx with its id);
+ * - `registered-unconfirmed`: the server said it saved it (unreadable 2xx)
+ *   but it could not be found: it is never offered again as «not saved».
  */
 export type SaleAttemptStatus =
   | "sending"
   | "checking"
   | "check-failed"
   | "not-registered"
-  | "registered";
+  | "registered"
+  | "registered-unconfirmed";
 
 export type SaleAttemptRecord =
   | {

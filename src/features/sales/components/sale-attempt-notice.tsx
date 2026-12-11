@@ -37,6 +37,29 @@ function SaleAttemptNotice({ saleAttempt }: SaleAttemptNoticeProps) {
     );
   }
 
+  if (saleAttempt.status === "registered-unconfirmed") {
+    return (
+      <Alert variant="success">
+        <CircleCheck aria-hidden="true" />
+        <AlertTitle>La venta anterior quedó registrada</AlertTitle>
+        <AlertDescription className="space-y-3">
+          <p>
+            El servidor la guardó, pero no pudimos leer la respuesta. Búscala en las ventas de
+            hoy; no la vuelvas a registrar.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild size="sm">
+              <Link to="/ventas">Ver las ventas de hoy</Link>
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={saleAttempt.dismiss}>
+              Entendido
+            </Button>
+          </div>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
   if (saleAttempt.isSubmitLocked) {
     return (
       <Alert variant="warning">

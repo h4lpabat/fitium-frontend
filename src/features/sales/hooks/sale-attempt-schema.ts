@@ -39,12 +39,20 @@ const saleAttemptSchema = z.object({
   userId: z.string().nullable(),
   sentAtMilliseconds: z.number(),
   calendarDay: z.string(),
+  draftId: z.string().nullable().optional(),
+  isAcknowledged: z.boolean().optional(),
 });
 
 /** Shape of the attempt kept in `sessionStorage` (checked when read back). */
 export const saleAttemptRecordSchema = z.discriminatedUnion("status", [
   z.object({
-    status: z.enum(["sending", "checking", "check-failed", "not-registered"]),
+    status: z.enum([
+      "sending",
+      "checking",
+      "check-failed",
+      "not-registered",
+      "registered-unconfirmed",
+    ]),
     attempt: saleAttemptSchema,
   }),
   z.object({
