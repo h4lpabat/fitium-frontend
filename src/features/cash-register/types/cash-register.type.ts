@@ -1,4 +1,6 @@
 import { queryKeys } from "@/shared/api/query-keys";
+import type { PaymentMethod } from "@/features/sales";
+import type { CashRegisterSummary } from "@/features/cash-register/api/cash-register-summary-response";
 
 export const OPEN_CASH_REGISTER_QUERY_KEY = queryKeys.cashRegisters.open();
 export const CASH_REGISTER_HISTORY_QUERY_KEY = queryKeys.cashRegisters.history();
@@ -24,6 +26,34 @@ export type CashRegisterHistoryRow = CashRegisterHistoryItem & {
 
 export type CashRegisterDetail = CashRegisterHistoryItem & {
   expectedAmount: number | null;
+};
+
+export type { CashRegisterSummary } from "@/features/cash-register/api/cash-register-summary-response";
+
+export type CashRegisterMovementKind =
+  | "CASH_SALE"
+  | "INITIAL_PAYMENT"
+  | "INSTALLMENT_PAYMENT"
+  | "NO_PAYMENT_SALE";
+
+export type CashRegisterMovement = {
+  id: string;
+  kind: CashRegisterMovementKind;
+  saleId: string;
+  occurredAt: string | null;
+  /** Integer COP collected. An installments sale without payment is worth 0. */
+  amount: number;
+  method: PaymentMethod | null;
+  /**
+   * Payment of a cancelled sale: listed for traceability, never added up
+   * (the backend summary, expected cash and close leave it out).
+   */
+  isExcludedFromTotals: boolean;
+};
+
+export type CashRegisterShift = {
+  summary: CashRegisterSummary;
+  movements: CashRegisterMovement[];
 };
 
 export type CloseRegister = {};
