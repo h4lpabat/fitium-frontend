@@ -4,3 +4,10 @@ export {
   getRegisterPaymentPath,
 } from "./utils/sale-payment";
 export { registerSaleSessionGuard } from "./store/sale-session-guard";
+export { getAllSales, type SaleListRangeFilters } from "./api/sale.api";
+export type { SaleSummaryOutput } from "./api/sale-response";
+export { getPayments, type PaymentListFilters } from "./api/payment-list.api";
+export type { PaymentListItemOutput } from "./api/payment-list-response";
+export type { PaymentMethod } from "./api/register-payment-response";
+export { getSalePaymentMethodLabel } from "./utils/sale-detail";
+export { getSaleShortNumber } from "./utils/sale-list";
