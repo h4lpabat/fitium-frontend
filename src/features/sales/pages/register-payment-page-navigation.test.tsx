@@ -172,7 +172,7 @@ describe("RegisterPaymentPage - leaving while a payment is being sent", () => {
 
       await submitTwentyThousandInCash(user);
       await screen.findByRole("button", { name: "Comprobando…" });
-      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
       const notInPaymentsMessage =
         "El abono no aparece en los pagos de la venta. Puedes intentarlo de nuevo.";
       await screen.findByText(notInPaymentsMessage);

@@ -1,11 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestQueryClient } from "@/shared/test/render";
 
 import { parseSaleDetailResponse } from "../api/sale-response";
 import { buildSaleDetailPayload } from "../test/sale-detail-fixtures";
 import { checkUncertainPayment } from "./check-uncertain-payment";
-import type { PaymentAttempt } from "./payment-attempt-store";
+import { getPaymentAttemptStore, type PaymentAttempt } from "./payment-attempt-store";
 import { getPaymentIdempotencyKey } from "./payment-idempotency-keys";
 
 const { getSaleById } = vi.hoisted(() => ({ getSaleById: vi.fn() }));
@@ -46,6 +46,10 @@ beforeEach(() => {
   getSaleById.mockReset();
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("checkUncertainPayment", () => {
   it("spends the payment's key once it finds it saved: a later identical payment is a new one", async () => {
     const attemptKey = getPaymentIdempotencyKey("sale-1", paymentRequest);
@@ -59,5 +63,54 @@ describe("checkUncertainPayment", () => {
     await checkUncertainPayment(createTestQueryClient(), "sale-1", attempt);
 
     expect(getPaymentIdempotencyKey("sale-1", paymentRequest)).not.toBe(attemptKey);
+  });
+
+  it("waits 30 s counted from the failure (not from sending) before saying the payment is missing", async () => {
+    vi.useFakeTimers();
+    const queryClient = createTestQueryClient();
+    const store = getPaymentAttemptStore(queryClient);
+    // Sent long ago: the request itself took a minute to fail.
+    const attempt: PaymentAttempt = {
+      knownPaymentIds: ["payment-1", "payment-2"],
+      ...paymentRequest,
+      sentAtMilliseconds: Date.now() - 60_000,
+    };
+    getSaleById
+      .mockResolvedValueOnce(parseSaleDetailResponse(buildSaleDetailPayload()))
+      .mockResolvedValue(buildSaleWithSavedAttempt());
+
+    const check = checkUncertainPayment(queryClient, "sale-1", attempt);
+    await vi.advanceTimersByTimeAsync(29_000);
+
+    expect(store.getRecord("sale-1")?.status).toBe("checking");
+    expect(getSaleById).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1_000);
+    await check;
+
+    expect(getSaleById).toHaveBeenCalledTimes(2);
+    expect(store.getRecord("sale-1")).toBeUndefined();
+  });
+
+  it("checking again keeps the failure time: once 30 s have passed it answers at once", async () => {
+    vi.useFakeTimers();
+    const queryClient = createTestQueryClient();
+    const store = getPaymentAttemptStore(queryClient);
+    const failedAtMilliseconds = Date.now() - 31_000;
+    const attempt: PaymentAttempt = {
+      knownPaymentIds: ["payment-1", "payment-2"],
+      ...paymentRequest,
+      sentAtMilliseconds: Date.now(),
+      failedAtMilliseconds,
+    };
+    getSaleById.mockResolvedValue(parseSaleDetailResponse(buildSaleDetailPayload()));
+
+    await checkUncertainPayment(queryClient, "sale-1", attempt);
+
+    expect(getSaleById).toHaveBeenCalledTimes(1);
+    expect(store.getRecord("sale-1")).toMatchObject({
+      status: "not-registered",
+      attempt: { failedAtMilliseconds },
+    });
   });
 });

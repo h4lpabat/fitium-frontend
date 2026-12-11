@@ -11,6 +11,8 @@ export type PaymentAttempt = {
   userId: string | null;
   /** `Date.now()` when it was sent: the server may commit until well after. */
   sentAtMilliseconds: number;
+  /** `Date.now()` at the first check (the failure): checking again keeps it. */
+  failedAtMilliseconds?: number;
 };
 
 /**

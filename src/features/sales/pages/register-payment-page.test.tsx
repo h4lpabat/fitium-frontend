@@ -467,7 +467,7 @@ const NOT_IN_PAYMENTS_MESSAGE =
   "El abono no aparece en los pagos de la venta. Puedes intentarlo de nuevo.";
 
 /** The backend may still commit up to ~15 s after the request arrived. */
-const SETTLE_WINDOW_MILLISECONDS = 20_000;
+const SETTLE_WINDOW_MILLISECONDS = 30_000;
 
 describe("RegisterPaymentPage - uncertain result (timeout after sending)", () => {
   beforeEach(() => {

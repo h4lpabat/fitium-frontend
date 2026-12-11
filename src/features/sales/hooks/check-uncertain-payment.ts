@@ -10,12 +10,13 @@ import { getPaymentAttemptStore, type PaymentAttempt } from "./payment-attempt-s
 import { forgetPaymentIdempotencyKey } from "./payment-idempotency-keys";
 
 /**
- * How long after sending a missing payment can still show up: the backend
+ * How long after the failure a missing payment can still show up: the backend
  * transaction waits up to 5 s for a connection and runs up to 10 s
- * (`unit-of-work.ts`), and the request may arrive late. Only after this the
- * answer «it is not there» is final.
+ * (`unit-of-work.ts`), and the request may arrive late. Counted from the
+ * failure, not from sending (the request itself may have taken long), and
+ * the same as for sales. Only after this the answer «it is not there» is final.
  */
-export const UNCERTAIN_PAYMENT_SETTLE_MILLISECONDS = 20_000;
+export const UNCERTAIN_PAYMENT_SETTLE_MILLISECONDS = 30_000;
 
 function waitMilliseconds(milliseconds: number): Promise<void> {
   return new Promise((resolve) => {
@@ -44,8 +45,10 @@ function isAttemptSaved(sale: SaleDetailOutput, attempt: PaymentAttempt): boolea
 export async function checkUncertainPayment(
   queryClient: QueryClient,
   saleId: string,
-  attempt: PaymentAttempt,
+  uncheckedAttempt: PaymentAttempt,
 ): Promise<void> {
+  const failedAtMilliseconds = uncheckedAttempt.failedAtMilliseconds ?? Date.now();
+  const attempt: PaymentAttempt = { ...uncheckedAttempt, failedAtMilliseconds };
   const store = getPaymentAttemptStore(queryClient);
   const saleDetailKey = queryKeys.sales.detail(saleId);
   store.setRecord(saleId, { attempt, status: "checking" });
@@ -59,7 +62,7 @@ export async function checkUncertainPayment(
     queryClient.setQueryData(saleDetailKey, sale);
 
     const remainingSettleMilliseconds =
-      attempt.sentAtMilliseconds + UNCERTAIN_PAYMENT_SETTLE_MILLISECONDS - Date.now();
+      failedAtMilliseconds + UNCERTAIN_PAYMENT_SETTLE_MILLISECONDS - Date.now();
 
     if (!isAttemptSaved(sale, attempt) && remainingSettleMilliseconds > 0) {
       // Too early to say it is missing: read once more when it no longer can
