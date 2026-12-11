@@ -7,6 +7,7 @@ import { formatCurrency } from "@/shared/utils/format";
 import type { SaleDetailOutput } from "../api/sale-response";
 import { getSaleById } from "../api/sale.api";
 import { getPaymentAttemptStore, type PaymentAttempt } from "./payment-attempt-store";
+import { forgetPaymentIdempotencyKey } from "./payment-idempotency-keys";
 
 /**
  * How long after sending a missing payment can still show up: the backend
@@ -75,6 +76,8 @@ export async function checkUncertainPayment(
     }
 
     store.setRecord(saleId, null);
+    // Saved: its key is spent. A later payment of the same amount is new.
+    forgetPaymentIdempotencyKey(saleId);
     toast.success("Abono registrado", {
       description: `El servidor sí guardó el abono de ${formatCurrency(attempt.amount)}.`,
     });

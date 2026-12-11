@@ -11,6 +11,8 @@ import { formatCurrency } from "@/shared/utils/format";
 import type { RegisterPaymentOutput } from "../api/register-payment-response";
 import { parseSaleDetailResponse } from "../api/sale-response";
 import { buildSaleDetailPayload } from "../test/sale-detail-fixtures";
+import { getPaymentAttemptStore } from "./payment-attempt-store";
+import { getPaymentIdempotencyKey } from "./payment-idempotency-keys";
 import { useRegisterPaymentMutation } from "./use-register-payment-mutation";
 
 const { registerPayment } = vi.hoisted(() => ({
@@ -268,5 +270,33 @@ describe("useRegisterPaymentMutation", () => {
         ["cash-registers", "open"],
       ]),
     );
+  });
+
+  it("never reports as new a payment the sale already had (the server replayed an old one)", async () => {
+    const { result, queryClient } = renderRegisterPaymentMutation();
+    getPaymentAttemptStore(queryClient).setRecord("sale-1", {
+      status: "sending",
+      attempt: {
+        knownPaymentIds: ["payment-1", "payment-3"],
+        amount: 20_000,
+        method: "TRANSFER",
+        userId: null,
+        sentAtMilliseconds: Date.now(),
+      },
+    });
+    registerPayment.mockResolvedValue(buildRegisteredPayment(30_000, 20_000));
+
+    act(() => result.current.mutate(paymentVariables));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.errorMessage).toBe(
+      "Ese abono ya estaba registrado; no se registró uno nuevo. Revisa el saldo de la venta.",
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(getPaymentAttemptStore(queryClient).getRecord("sale-1")).toBeUndefined();
+    const [, replayedKey] = registerPayment.mock.calls[0];
+    expect(
+      getPaymentIdempotencyKey("sale-1", { amount: 20_000, method: "TRANSFER", userId: null }),
+    ).not.toBe(replayedKey);
   });
 });

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { checkUncertainPayment } from "./check-uncertain-payment";
+import { forgetPaymentIdempotencyKey } from "./payment-idempotency-keys";
 import {
   getPaymentAttemptStore,
   getRegisterPaymentMutationKey,
@@ -58,11 +59,15 @@ export function useIsPaymentInProgress(saleId: string): boolean {
 }
 
 /**
- * After an uncertain result (timeout or connection lost once the payment was
- * sent) the backend may have saved it, and it has no idempotency key. The
+ * After an uncertain result (timeout, connection lost or gateway error once
+ * the payment was sent) the backend may have saved it. A server with
+ * idempotency keys answers a re-send of the same attempt with that payment;
+ * an older one would save it twice, so the sale is read again first. The
  * attempt lives outside this page (see `payment-attempt-store`): while it is
  * sent or checked, submitting stays locked, also after leaving and coming
  * back. A payment found saved opens the sale detail (same as a success).
+ * Once the outcome is settled the attempt's key is spent: leaving or editing
+ * after «does not appear» makes the next payment a new one.
  */
 export function useUncertainPaymentReconciliation(
   saleId: string,
@@ -83,6 +88,7 @@ export function useUncertainPaymentReconciliation(
       // greet every later visit. An unknown outcome is kept (it still locks).
       if (store.getRecord(saleId)?.status === "not-registered") {
         store.setRecord(saleId, null);
+        forgetPaymentIdempotencyKey(saleId);
       }
     };
   }, [store, saleId, navigate]);
@@ -90,6 +96,7 @@ export function useUncertainPaymentReconciliation(
   const forgetNotRegistered = useCallback(() => {
     if (store.getRecord(saleId)?.status === "not-registered") {
       store.setRecord(saleId, null);
+      forgetPaymentIdempotencyKey(saleId);
     }
   }, [store, saleId]);
 

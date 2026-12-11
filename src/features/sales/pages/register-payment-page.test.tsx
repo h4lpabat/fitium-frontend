@@ -552,6 +552,24 @@ describe("RegisterPaymentPage - uncertain result (timeout after sending)", () =>
     await user.click(screen.getByRole("button", { name: "Registrar abono" }));
 
     await waitFor(() => expect(registerPayment).toHaveBeenCalledTimes(2));
+    // The same unresolved attempt, re-sent at once: same key.
+    expect(registerPayment.mock.calls[1][1]).toBe(registerPayment.mock.calls[0][1]);
+  });
+
+  it("gives a new key to the payment once the user edits it after «does not appear»", async () => {
+    const { user } = await submitPaymentThatTimesOut();
+    await user.click(screen.getByRole("button", { name: "Registrar abono" }));
+    await screen.findByRole("button", { name: "Comprobando…" });
+    await waitPastSettleWindow();
+    await screen.findByText(NOT_IN_PAYMENTS_MESSAGE);
+
+    await user.click(screen.getByRole("radio", { name: "Efectivo" }));
+    await user.click(screen.getByRole("radio", { name: "Transferencia" }));
+    registerPayment.mockResolvedValue(buildRegisteredPayment(20_000));
+    await user.click(screen.getByRole("button", { name: "Registrar abono" }));
+
+    await waitFor(() => expect(registerPayment).toHaveBeenCalledTimes(2));
+    expect(registerPayment.mock.calls[1][1]).not.toBe(registerPayment.mock.calls[0][1]);
   });
 
   it("forgets the «does not appear» notice as soon as the user edits the payment", async () => {

@@ -82,6 +82,21 @@ function addRegisteredPayment(
   };
 }
 
+/** Shown when the server answered with a payment the sale already had. */
+export const REPLAYED_PAYMENT_MESSAGE =
+  "Ese abono ya estaba registrado; no se registró uno nuevo. Revisa el saldo de la venta.";
+
+/**
+ * The server answered with a payment that was already on the sale before
+ * sending (the key of an older payment was replayed): nothing new was saved.
+ */
+class ReplayedPaymentError extends Error {
+  constructor() {
+    super(REPLAYED_PAYMENT_MESSAGE);
+    this.name = "ReplayedPaymentError";
+  }
+}
+
 function getSuccessDescription({ payment, sale }: RegisterPaymentOutput) {
   const registeredAmount = `Se registró ${formatCurrency(payment.amount)}.`;
 
@@ -106,15 +121,25 @@ export function useRegisterPaymentMutation({
 
   return useToastMutation<RegisterPaymentOutput, RegisterPaymentInput>({
     mutationKey: getRegisterPaymentMutationKey(saleId),
-    mutationFn: (paymentInput) =>
-      registerPayment(
+    mutationFn: async (paymentInput) => {
+      const knownPaymentIds =
+        attemptStore.getRecord(paymentInput.saleId)?.attempt.knownPaymentIds ?? [];
+      const registeredPayment = await registerPayment(
         paymentInput,
         getPaymentIdempotencyKey(paymentInput.saleId, {
           amount: paymentInput.amount,
           method: paymentInput.method,
           userId: useAuthStore.getState().user?.id ?? null,
         }),
-      ),
+      );
+
+      // Defense in depth: never report an old payment as the one just made.
+      if (knownPaymentIds.includes(registeredPayment.payment.id)) {
+        throw new ReplayedPaymentError();
+      }
+
+      return registeredPayment;
+    },
     invalidateKeys: PAYMENT_AFFECTED_KEYS,
     successToast: (registeredPayment) => ({
       title: "Abono registrado",
