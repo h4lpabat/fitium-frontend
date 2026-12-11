@@ -272,6 +272,34 @@ describe("useRegisterPaymentMutation", () => {
     );
   });
 
+  it("reports as registered a payment saved by an earlier send of this same attempt (the server replayed it)", async () => {
+    const paymentRequest = { amount: 20_000, method: "TRANSFER" as const, userId: null };
+    // First send of the attempt: the sale had only payment-1.
+    const attemptKey = getPaymentIdempotencyKey("sale-1", paymentRequest, ["payment-1"]);
+    const { result, queryClient } = renderRegisterPaymentMutation();
+    // The retry reads payment-3 (saved by that first send) before sending.
+    getPaymentAttemptStore(queryClient).setRecord("sale-1", {
+      status: "sending",
+      attempt: {
+        knownPaymentIds: ["payment-1", "payment-3"],
+        ...paymentRequest,
+        sentAtMilliseconds: Date.now(),
+      },
+    });
+    registerPayment.mockResolvedValue(buildRegisteredPayment(30_000, 20_000));
+
+    act(() => result.current.mutate(paymentVariables));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(registerPayment).toHaveBeenCalledWith(paymentVariables, attemptKey);
+    expect(toast.success).toHaveBeenCalledWith(
+      "El abono ya había quedado registrado",
+      expect.anything(),
+    );
+    expect(getPaymentAttemptStore(queryClient).getRecord("sale-1")).toBeUndefined();
+    expect(getPaymentIdempotencyKey("sale-1", paymentRequest)).not.toBe(attemptKey);
+  });
+
   it("never reports as new a payment the sale already had (the server replayed an old one)", async () => {
     const { result, queryClient } = renderRegisterPaymentMutation();
     getPaymentAttemptStore(queryClient).setRecord("sale-1", {
@@ -290,7 +318,7 @@ describe("useRegisterPaymentMutation", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.errorMessage).toBe(
-      "Ese abono ya estaba registrado; no se registró uno nuevo. Revisa el saldo de la venta.",
+      "Ese abono ya estaba guardado. Si el cliente está pagando otro abono, regístralo de nuevo.",
     );
     expect(toast.success).not.toHaveBeenCalled();
     expect(getPaymentAttemptStore(queryClient).getRecord("sale-1")).toBeUndefined();

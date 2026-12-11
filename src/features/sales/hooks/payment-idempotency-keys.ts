@@ -9,6 +9,8 @@ const storedPaymentKeySchema = z.object({
   amount: z.number(),
   method: z.enum(PAYMENT_METHODS),
   userId: z.string().nullable(),
+  /** Payments the sale had before the FIRST send of this attempt. */
+  knownPaymentIds: z.array(z.string()).optional(),
 });
 
 type StoredPaymentKey = z.infer<typeof storedPaymentKeySchema>;
@@ -43,7 +45,11 @@ type PaymentKeyRequest = {
  * the same user, reuses it, so a server that already saved it answers with
  * that payment instead of a second one. Anything else gets a new key.
  */
-export function getPaymentIdempotencyKey(saleId: string, paymentRequest: PaymentKeyRequest): string {
+export function getPaymentIdempotencyKey(
+  saleId: string,
+  paymentRequest: PaymentKeyRequest,
+  knownPaymentIds: readonly string[] = [],
+): string {
   const storedKeys = readStoredKeys();
   const storedKey = storedKeys[saleId];
 
@@ -57,8 +63,19 @@ export function getPaymentIdempotencyKey(saleId: string, paymentRequest: Payment
   }
 
   const idempotencyKey = crypto.randomUUID();
-  writeStoredKeys({ ...storedKeys, [saleId]: { idempotencyKey, ...paymentRequest } });
+  writeStoredKeys({
+    ...storedKeys,
+    [saleId]: { idempotencyKey, ...paymentRequest, knownPaymentIds: [...knownPaymentIds] },
+  });
   return idempotencyKey;
+}
+
+/**
+ * Payments the sale had before the first send of the attempt whose key is
+ * stored; `undefined` when none is stored (or it predates this record).
+ */
+export function readFirstSendKnownPaymentIds(saleId: string): string[] | undefined {
+  return readStoredKeys()[saleId]?.knownPaymentIds;
 }
 
 /** The payment got a definite answer (saved or refused): its key is spent. */

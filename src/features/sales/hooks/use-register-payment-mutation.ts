@@ -13,10 +13,12 @@ import {
 } from "../api/register-payment.api";
 import type { RegisterPaymentOutput } from "../api/register-payment-response";
 import type { SaleDetailOutput } from "../api/sale-response";
+import { addRegisteredPayment } from "./add-registered-payment";
 import { checkUncertainPayment } from "./check-uncertain-payment";
 import {
   forgetPaymentIdempotencyKey,
   getPaymentIdempotencyKey,
+  readFirstSendKnownPaymentIds,
 } from "./payment-idempotency-keys";
 import {
   getPaymentAttemptStore,
@@ -45,50 +47,14 @@ const PAYMENT_AFFECTED_KEYS = [
   queryKeys.cashRegisters.all,
 ] as const;
 
-/**
- * Same-shape update of a cached sale detail: the new payment and the balance
- * and status the server returned. The answer's `sale` is a partial header, so
- * it is never stored as a sale by itself.
- */
-function addRegisteredPayment(
-  saleDetail: SaleDetailOutput,
-  { payment, sale }: RegisterPaymentOutput,
-): SaleDetailOutput {
-  const updatedHeader = {
-    ...saleDetail,
-    total: sale.total,
-    pendingBalance: sale.pendingBalance,
-    status: sale.status,
-  };
-
-  // A refetch that landed first may already list it.
-  if (saleDetail.payments.some((cachedPayment) => cachedPayment.id === payment.id)) {
-    return updatedHeader;
-  }
-
-  return {
-    ...updatedHeader,
-    payments: [
-      ...saleDetail.payments,
-      {
-        id: payment.id,
-        cashRegisterId: payment.cashRegisterId,
-        userId: payment.userId,
-        amount: payment.amount,
-        method: payment.method,
-        createdAt: payment.createdAt,
-      },
-    ],
-  };
-}
-
 /** Shown when the server answered with a payment the sale already had. */
 export const REPLAYED_PAYMENT_MESSAGE =
-  "Ese abono ya estaba registrado; no se registró uno nuevo. Revisa el saldo de la venta.";
+  "Ese abono ya estaba guardado. Si el cliente está pagando otro abono, regístralo de nuevo.";
 
 /**
- * The server answered with a payment that was already on the sale before
- * sending (the key of an older payment was replayed): nothing new was saved.
+ * The server answered with a payment that was already on the sale before the
+ * first send of this attempt (the key of an older payment was replayed):
+ * nothing new was saved.
  */
 class ReplayedPaymentError extends Error {
   constructor() {
@@ -96,6 +62,9 @@ class ReplayedPaymentError extends Error {
     this.name = "ReplayedPaymentError";
   }
 }
+
+/** Answers that are this attempt's payment, saved by an earlier send. */
+const paymentsSavedByEarlierSend = new WeakSet<RegisterPaymentOutput>();
 
 function getSuccessDescription({ payment, sale }: RegisterPaymentOutput) {
   const registeredAmount = `Se registró ${formatCurrency(payment.amount)}.`;
@@ -124,25 +93,35 @@ export function useRegisterPaymentMutation({
     mutationFn: async (paymentInput) => {
       const knownPaymentIds =
         attemptStore.getRecord(paymentInput.saleId)?.attempt.knownPaymentIds ?? [];
-      const registeredPayment = await registerPayment(
-        paymentInput,
-        getPaymentIdempotencyKey(paymentInput.saleId, {
+      const idempotencyKey = getPaymentIdempotencyKey(
+        paymentInput.saleId,
+        {
           amount: paymentInput.amount,
           method: paymentInput.method,
           userId: useAuthStore.getState().user?.id ?? null,
-        }),
+        },
+        knownPaymentIds,
       );
+      const firstSendKnownPaymentIds = readFirstSendKnownPaymentIds(paymentInput.saleId);
+      const registeredPayment = await registerPayment(paymentInput, idempotencyKey);
+      const paymentId = registeredPayment.payment.id;
 
-      // Defense in depth: never report an old payment as the one just made.
-      if (knownPaymentIds.includes(registeredPayment.payment.id)) {
-        throw new ReplayedPaymentError();
+      if (knownPaymentIds.includes(paymentId)) {
+        // Not there before the first send: an earlier send of this attempt
+        // saved it. Otherwise it is an older payment: never report it as new.
+        if (!firstSendKnownPaymentIds || firstSendKnownPaymentIds.includes(paymentId)) {
+          throw new ReplayedPaymentError();
+        }
+        paymentsSavedByEarlierSend.add(registeredPayment);
       }
 
       return registeredPayment;
     },
     invalidateKeys: PAYMENT_AFFECTED_KEYS,
     successToast: (registeredPayment) => ({
-      title: "Abono registrado",
+      title: paymentsSavedByEarlierSend.has(registeredPayment)
+        ? "El abono ya había quedado registrado"
+        : "Abono registrado",
       description: getSuccessDescription(registeredPayment),
     }),
     errorDisplay: "inline",
