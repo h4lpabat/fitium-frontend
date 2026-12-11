@@ -1,4 +1,5 @@
 import { ReceiptText } from "lucide-react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 
 import { useDocumentTitle } from "@/shared/hooks/use-document-title";
@@ -17,6 +18,11 @@ function ChargeSalePage() {
   useDocumentTitle("Cobrar venta");
   // Lives in the page: the lock must survive the form being replaced.
   const saleAttempt = useSaleAttempt();
+  const { forgetNotRegistered } = saleAttempt;
+
+  // A sale proved missing is only re-sent (with its key) from this visit:
+  // after leaving, a later identical sale is a new one with a new key.
+  useEffect(() => () => forgetNotRegistered(), [forgetNotRegistered]);
 
   return (
     <div className="space-y-6">

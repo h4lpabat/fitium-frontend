@@ -1,5 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { AxiosError, AxiosHeaders } from "axios";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -279,5 +280,21 @@ describe("useCreateSaleMutation", () => {
     expect(createSale).toHaveBeenCalledTimes(1);
     expect(result.current.errorMessage).toMatch(/ya se usó para otra venta/);
     expect(getSaleAttemptStore().getRecord()).toBeUndefined();
+  });
+
+  it("never reports as new a sale that was already there before sending (the server replayed an old one)", async () => {
+    getAllSales.mockResolvedValue([{ id: CREATED_SALE_ID }]);
+    createSale.mockResolvedValue(parseCreatedSaleResponse(buildCreatedSalePayload()));
+    const { result } = renderCreateSaleMutation();
+
+    act(() => result.current.mutate(cashRequest));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.errorMessage).toBe(
+      "Esa venta ya estaba registrada; no se registró una nueva. Revisa las ventas de hoy.",
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(getSaleAttemptStore().getRecord()).toBeUndefined();
+    expect(useSaleDraftStore.getState().lines).toHaveLength(1);
   });
 });

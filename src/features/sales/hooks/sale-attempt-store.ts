@@ -58,9 +58,10 @@ export const SALE_ATTEMPT_STORAGE_KEY = "fitium:sale-attempt";
 /**
  * The one pending sale of this tab. It is kept in `sessionStorage`, next to
  * the cart draft, so a reload (F5 on a stuck «Registrando…») neither drops
- * the lock nor brings the cart back unlocked. `sessionStorage` is per tab:
- * another tab of the same browser does not see this lock (the server's
- * idempotency key, not this store, protects against that).
+ * the lock nor brings the cart back unlocked. Known limit: `sessionStorage`
+ * is per tab, so another tab of the same browser neither sees this lock nor
+ * shares its key (each tab makes its own). Charging the same sale from two
+ * tabs is not prevented here.
  */
 class SaleAttemptStore {
   private readonly listeners = new Set<() => void>();

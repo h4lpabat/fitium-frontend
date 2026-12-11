@@ -33,11 +33,25 @@ function getSuccessDescription(createdSale: CreatedSaleOutput): string {
     : `Total ${formatCurrency(createdSale.total)} cobrado.`;
 }
 
+/** Shown when the server answered with a sale that existed before sending. */
+export const REPLAYED_SALE_MESSAGE =
+  "Esa venta ya estaba registrada; no se registró una nueva. Revisa las ventas de hoy.";
+
+/** The answer is a sale already listed before sending: nothing new was saved. */
+class ReplayedSaleError extends Error {
+  constructor() {
+    super(REPLAYED_SALE_MESSAGE);
+    this.name = "ReplayedSaleError";
+  }
+}
+
 /**
  * Key of this charge: a re-send of a sale proved missing («not registered»)
  * with exactly the same content keeps the key of that attempt, so if it was
- * saved after all the server answers with it instead of a second sale. Any
- * other sale gets a new key.
+ * saved after all the server answers with it instead of a second sale. Only
+ * the content decides (picking the same customer again keeps the key). The
+ * «not registered» record is forgotten when the cashier leaves the charge
+ * screen, so a later identical sale gets a new key.
  */
 function getAttemptIdempotencyKey(request: CreateSaleRequest): string {
   const previousRecord = getSaleAttemptStore().getRecord();
@@ -53,12 +67,14 @@ function getAttemptIdempotencyKey(request: CreateSaleRequest): string {
 }
 
 /**
- * Registers a sale. The backend has no idempotency key, so before sending
- * the ids of the day's matching sales are read and kept with the attempt (see
- * `sale-attempt-store`): if the answer is uncertain (timeout, connection lost
- * or a malformed 2xx without id) the sale is looked up instead of offered
- * again, and selling stays locked until the outcome is known. Runs even if
- * the screen that sent it is gone: never navigate from here.
+ * Registers a sale with the attempt's `Idempotency-Key`. Servers without the
+ * key would save a re-send twice, so before sending the ids of the day's
+ * matching sales are read and kept with the attempt (see
+ * `sale-attempt-store`): if the answer is uncertain (timeout, connection
+ * lost, gateway error or a malformed 2xx without id) the sale is looked up
+ * instead of offered again, and selling stays locked until the outcome is
+ * known. An answer with a sale already in that list is a replay, never a new
+ * sale. Runs even if the screen that sent it is gone: never navigate from here.
  */
 export function useCreateSaleMutation() {
   const queryClient = useQueryClient();
@@ -92,7 +108,14 @@ export function useCreateSaleMutation() {
         },
       });
 
-      return createSale(request, idempotencyKey);
+      const createdSale = await createSale(request, idempotencyKey);
+
+      // Defense in depth: never report an old sale as the one just made.
+      if (knownSaleIds.includes(createdSale.id)) {
+        throw new ReplayedSaleError();
+      }
+
+      return createdSale;
     },
     invalidateKeys: SALE_AFFECTED_KEYS,
     successToast: (createdSale) => ({
