@@ -8,7 +8,11 @@ import type { SaleDetailOutput } from "../api/sale-response";
 import { getAllSales, getSaleById, type SaleListRangeFilters } from "../api/sale.api";
 import { resetSaleDraft } from "../store/sale-draft-store";
 import type { SaleCreateLine } from "../types/sale-cart";
-import { getSaleAttemptStore, type SaleAttempt } from "./sale-attempt-store";
+import {
+  getSaleAttemptStore,
+  type SaleAttempt,
+  type SaleAttemptRecord,
+} from "./sale-attempt-store";
 import { SALE_AFFECTED_KEYS } from "./sale-affected-keys";
 
 /**
@@ -137,12 +141,28 @@ export async function checkUncertainSale(
   const store = getSaleAttemptStore();
   store.setRecord({ status: "checking", attempt });
 
+  /**
+   * Writes the outcome only if the stored attempt is still this one: after a
+   * logout and another user's login, or a newer sale, it is not ours.
+   */
+  function isStillCurrentAttempt(): boolean {
+    return store.getRecord()?.attempt.idempotencyKey === attempt.idempotencyKey;
+  }
+
+  function settle(record: SaleAttemptRecord): boolean {
+    if (!isStillCurrentAttempt()) {
+      return false;
+    }
+    store.setRecord(record);
+    return true;
+  }
+
   try {
     let saleId = await findAttemptSaleId(attempt);
     const remainingSettleMilliseconds =
       attempt.sentAtMilliseconds + UNCERTAIN_SALE_SETTLE_MILLISECONDS - Date.now();
 
-    if (saleId === null && remainingSettleMilliseconds > 0) {
+    if (saleId === null && remainingSettleMilliseconds > 0 && isStillCurrentAttempt()) {
       // Too early to say it is missing: read once more when it no longer can
       // show up (stays «checking», so selling again stays locked).
       await waitMilliseconds(remainingSettleMilliseconds);
@@ -150,12 +170,14 @@ export async function checkUncertainSale(
     }
 
     if (saleId === null) {
-      store.setRecord({ status: "not-registered", attempt });
+      settle({ status: "not-registered", attempt });
       return;
     }
 
+    if (!settle({ status: "registered", attempt, saleId })) {
+      return;
+    }
     resetSaleDraft();
-    store.setRecord({ status: "registered", attempt, saleId });
     for (const queryKey of SALE_AFFECTED_KEYS) {
       void queryClient.invalidateQueries({ queryKey });
     }
@@ -163,6 +185,6 @@ export async function checkUncertainSale(
       description: "El servidor sí guardó la venta. No la vuelvas a registrar.",
     });
   } catch {
-    store.setRecord({ status: "check-failed", attempt });
+    settle({ status: "check-failed", attempt });
   }
 }

@@ -16,7 +16,11 @@ import {
   checkUncertainSale,
   getSaleAttemptListFilters,
 } from "./check-uncertain-sale";
-import { getSaleAttemptStore, type SaleAttempt } from "./sale-attempt-store";
+import {
+  getSaleAttemptStore,
+  simulateSaleAttemptPageReload,
+  type SaleAttempt,
+} from "./sale-attempt-store";
 
 const { getAllSales, getSaleById } = vi.hoisted(() => ({
   getAllSales: vi.fn(),
@@ -29,8 +33,10 @@ vi.mock("@/features/sales/api/sale.api", async (importOriginal) => ({
   getSaleById,
 }));
 
+const { toastSuccess } = vi.hoisted(() => ({ toastSuccess: vi.fn() }));
+
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+  toast: { success: toastSuccess, error: vi.fn(), warning: vi.fn() },
 }));
 
 const SENT_AT = Date.UTC(2026, 11, 9, 15, 0, 0);
@@ -103,7 +109,10 @@ beforeEach(() => {
   vi.setSystemTime(SENT_AT + 1_000);
   getAllSales.mockReset();
   getSaleById.mockReset();
+  toastSuccess.mockReset();
   resetSaleDraft();
+  sessionStorage.clear();
+  simulateSaleAttemptPageReload();
 });
 
 afterEach(() => {
@@ -204,5 +213,34 @@ describe("checkUncertainSale", () => {
     await checkUncertainSale(queryClient, attempt);
 
     expect(getSaleAttemptStore().getRecord()?.status).toBe("check-failed");
+  });
+
+  it("writes nothing once its attempt was discarded meanwhile (another user logged in)", async () => {
+    useSaleDraftStore.getState().replaceLines([buildCartLine(buildProductEntry(), 2)]);
+    let resolveSales: (sales: unknown) => void = () => undefined;
+    getAllSales.mockReturnValue(new Promise((resolve) => { resolveSales = resolve; }));
+    getSaleById.mockResolvedValue(buildDetail("new-sale"));
+
+    const check = checkUncertainSale(createTestQueryClient(), attempt);
+    getSaleAttemptStore().setRecord(null);
+    resolveSales([buildSummary("new-sale")]);
+    await check;
+
+    expect(getSaleAttemptStore().getRecord()).toBeUndefined();
+    expect(useSaleDraftStore.getState().lines).toHaveLength(1);
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("does not overwrite a newer attempt with its own outcome", async () => {
+    let rejectSales: (error: Error) => void = () => undefined;
+    getAllSales.mockReturnValue(new Promise((_resolve, reject) => { rejectSales = reject; }));
+    const newerAttempt: SaleAttempt = { ...attempt, idempotencyKey: "attempt-key-2" };
+
+    const check = checkUncertainSale(createTestQueryClient(), attempt);
+    getSaleAttemptStore().setRecord({ status: "sending", attempt: newerAttempt });
+    rejectSales(new Error("offline"));
+    await check;
+
+    expect(getSaleAttemptStore().getRecord()).toEqual({ status: "sending", attempt: newerAttempt });
   });
 });
