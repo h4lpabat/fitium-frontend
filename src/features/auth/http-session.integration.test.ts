@@ -445,6 +445,44 @@ describe("cliente http: refresh de sesión", () => {
   });
 });
 
+describe("cliente http: gateway caído en un cobro (M-5)", () => {
+  it.each([
+    ["/sales/cash", 502],
+    ["/sales/installments", 503],
+    ["/payments", 504],
+  ] as const)(
+    "POST %s con %i: no se sabe si se guardó (el backend pudo guardarlo antes de que el proxy se rindiera)",
+    async (url, status) => {
+      adapter.mockImplementation((config) => respond(config, status, "<html>Bad Gateway</html>"));
+      const listener = vi.fn();
+      const unsubscribe = httpModule.onUncertainWrite(listener);
+
+      const error = await httpModule.http.post(url, {}).catch((e) => e);
+      unsubscribe();
+
+      expect(httpModule.isUncertainWriteError(error)).toBe(true);
+      expect(httpModule.getApiErrorMessage(error)).toBe(UNCERTAIN_WRITE_MESSAGE);
+      expect(listener).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    ["post", "/inventory-movements/entry", 503],
+    ["post", "/sales/cash", 500],
+    ["get", "/sales", 503],
+    ["post", "/sales/abc/cancel", 502],
+  ] as const)(
+    "%s %s con %i sigue siendo una respuesta definitiva",
+    async (method, url, status) => {
+      adapter.mockImplementation((config) => respond(config, status, {}));
+
+      const error = await httpModule.http.request({ method, url }).catch((e) => e);
+
+      expect(httpModule.isUncertainWriteError(error)).toBe(false);
+    },
+  );
+});
+
 describe("helpers de errores de escritura y conexión", () => {
   it("OFFLINE_MESSAGE es el texto que devuelve getApiErrorMessage sin respuesta", async () => {
     adapter.mockImplementation((config) =>

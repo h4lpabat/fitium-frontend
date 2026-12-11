@@ -84,21 +84,49 @@ function isTimeoutError(error: AxiosError): boolean {
   return error.code === "ECONNABORTED" || error.code === "ETIMEDOUT";
 }
 
+/** Gateway answers: the proxy gave up, the backend may have committed. */
+const GATEWAY_FAILURE_STATUSES = new Set([502, 503, 504]);
+
+/**
+ * Money writes whose gateway failure is treated as uncertain (they carry an
+ * idempotency key, so the caller can re-send them safely). Other writes keep
+ * a gateway failure as a definite error.
+ */
+const GATEWAY_UNCERTAIN_WRITE_PATHS = ["/sales/cash", "/sales/installments", "/payments"];
+
+function isGatewayUncertainWrite(error: AxiosError, method: string): boolean {
+  const path = error.config?.url?.split(/[?#]/)[0];
+  const status = error.response?.status;
+
+  return Boolean(
+    method === "post" &&
+      status !== undefined &&
+      GATEWAY_FAILURE_STATUSES.has(status) &&
+      path &&
+      GATEWAY_UNCERTAIN_WRITE_PATHS.some(
+        (uncertainPath) => path === uncertainPath || path.endsWith(uncertainPath),
+      ),
+  );
+}
+
 /**
  * A write that failed without a response (timeout or connection lost after
  * sending) may have been saved on the server: retrying it blindly can
- * duplicate data (e.g. an inventory entry).
+ * duplicate data (e.g. an inventory entry). So may a sale or a payment that a
+ * gateway answered with 502, 503 or 504.
  */
 function isUncertainAxiosWrite(error: AxiosError): boolean {
   const method = error.config?.method?.toLowerCase();
 
-  return Boolean(
-    !error.response &&
-      method &&
-      WRITE_METHODS.has(method) &&
-      !isSessionAuthEndpoint(error.config?.url) &&
-      (isTimeoutError(error) || error.code === "ERR_NETWORK"),
-  );
+  if (!method || !WRITE_METHODS.has(method) || isSessionAuthEndpoint(error.config?.url)) {
+    return false;
+  }
+
+  if (error.response) {
+    return isGatewayUncertainWrite(error, method);
+  }
+
+  return isTimeoutError(error) || error.code === "ERR_NETWORK";
 }
 
 /** `true` if the error is a write that may have been saved without us knowing. */
@@ -142,14 +170,15 @@ export function getApiErrorMessage(
   fallback = "No se pudo completar la operación. Inténtalo de nuevo.",
 ): string {
   if (axios.isAxiosError<ApiResponse<unknown>>(error)) {
+    // First: a gateway page may carry a message that hides the uncertainty.
+    if (isUncertainAxiosWrite(error)) {
+      return UNCERTAIN_WRITE_MESSAGE;
+    }
+
     const message = error.response?.data?.message;
 
     if (typeof message === "string" && message.trim()) {
       return message;
-    }
-
-    if (isUncertainAxiosWrite(error)) {
-      return UNCERTAIN_WRITE_MESSAGE;
     }
 
     // Network and timeout errors carry no backend response. Axios's technical
