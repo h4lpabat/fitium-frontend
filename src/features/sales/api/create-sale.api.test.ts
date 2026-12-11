@@ -26,6 +26,8 @@ import {
 import { InvalidCreatedSaleResponseError } from "./create-sale-response";
 
 const postMock = post;
+const IDEMPOTENCY_KEY = "5d1f7c2e-8b3a-4f6d-9e0c-1a2b3c4d5e6f";
+const idempotencyHeaders = { headers: { "Idempotency-Key": IDEMPOTENCY_KEY } };
 const saleLines = [{ productId: WATER_PRODUCT_ID, quantity: 2 }];
 
 function buildHttpError(status: number, code: string) {
@@ -54,14 +56,19 @@ describe("createSale", () => {
         items: saleLines,
         paymentMethod: "CASH",
       },
-    });
+    }, IDEMPOTENCY_KEY);
 
-    expect(postMock).toHaveBeenCalledWith("/sales/cash", {
-      cashRegisterId: OPEN_REGISTER_ID,
-      customerId: CUSTOMER_ID,
-      items: saleLines,
-      paymentMethod: "CASH",
-    });
+    // The attempt's key: a retry with the same key returns the same sale.
+    expect(postMock).toHaveBeenCalledWith(
+      "/sales/cash",
+      {
+        cashRegisterId: OPEN_REGISTER_ID,
+        customerId: CUSTOMER_ID,
+        items: saleLines,
+        paymentMethod: "CASH",
+      },
+      idempotencyHeaders,
+    );
     expect(createdSale.id).toBe(CREATED_SALE_ID);
     expect(createdSale.memberships[0].endDate).toBe("2027-01-09");
   });
@@ -84,9 +91,9 @@ describe("createSale", () => {
       items: saleLines,
       initialPayment: { amount: 50_000, method: "TRANSFER" as const },
     };
-    const createdSale = await createSale({ paymentType: "INSTALLMENTS", body });
+    const createdSale = await createSale({ paymentType: "INSTALLMENTS", body }, IDEMPOTENCY_KEY);
 
-    expect(postMock).toHaveBeenCalledWith("/sales/installments", body);
+    expect(postMock).toHaveBeenCalledWith("/sales/installments", body, idempotencyHeaders);
     expect(createdSale.pendingBalance).toBe(36_000);
   });
 
@@ -98,7 +105,7 @@ describe("createSale", () => {
     const failure = await createSale({
       paymentType: "CASH",
       body: { cashRegisterId: OPEN_REGISTER_ID, items: saleLines, paymentMethod: "CASH" },
-    }).catch((error: unknown) => error);
+    }, IDEMPOTENCY_KEY).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(InvalidCreatedSaleResponseError);
     expect((failure as InvalidCreatedSaleResponseError).saleId).toBe(CREATED_SALE_ID);
@@ -110,7 +117,7 @@ describe("createSale", () => {
     const failure = await createSale({
       paymentType: "CASH",
       body: { cashRegisterId: OPEN_REGISTER_ID, items: saleLines, paymentMethod: "CASH" },
-    }).catch((error: unknown) => error);
+    }, IDEMPOTENCY_KEY).catch((error: unknown) => error);
 
     expect((failure as InvalidCreatedSaleResponseError).saleId).toBeNull();
   });
@@ -130,6 +137,9 @@ describe("create sale errors", () => {
     expect(
       getCreateSaleErrorMessage(buildHttpError(400, "SALE_INITIAL_PAYMENT_NOT_LESS_THAN_TOTAL")),
     ).toMatch(/menor que el total/i);
+    expect(getCreateSaleErrorMessage(buildHttpError(409, "IDEMPOTENCY_KEY_REUSED"))).toBe(
+      "Este cobro ya se usó para otra venta distinta, así que no se registró nada nuevo. Revisa las ventas de hoy antes de volver a cobrar.",
+    );
     expect(getCreateSaleErrorCode(buildHttpError(409, "SALE_CUSTOMER_INACTIVE"))).toBe(
       "SALE_CUSTOMER_INACTIVE",
     );

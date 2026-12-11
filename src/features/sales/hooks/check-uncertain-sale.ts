@@ -134,7 +134,7 @@ export async function checkUncertainSale(
   queryClient: QueryClient,
   attempt: SaleAttempt,
 ): Promise<void> {
-  const store = getSaleAttemptStore(queryClient);
+  const store = getSaleAttemptStore();
   store.setRecord({ status: "checking", attempt });
 
   try {

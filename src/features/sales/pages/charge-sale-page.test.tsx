@@ -9,7 +9,7 @@ import { createTestQueryClient, renderWithProviders } from "@/shared/test/render
 import { formatCurrency } from "@/shared/utils/format";
 
 import { InvalidCreatedSaleResponseError, parseCreatedSaleResponse } from "../api/create-sale-response";
-import { getSaleAttemptStore } from "../hooks/sale-attempt-store";
+import { getSaleAttemptStore, simulateSaleAttemptPageReload } from "../hooks/sale-attempt-store";
 import { resetSaleDraft, useSaleDraftStore } from "../store/sale-draft-store";
 import { CREATED_SALE_ID, CUSTOMER_ID, OPEN_REGISTER_ID, buildCreatedSalePayload } from "../test/create-sale-fixtures";
 import {
@@ -107,6 +107,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   resetSaleDraft();
   sessionStorage.clear();
+  simulateSaleAttemptPageReload();
   useAuthStore.setState({ user: { id: "user-1", name: "Caja" } });
   useSaleDraftStore.getState().replaceLines([buildCartLine(water, 2)]);
   mocks.getOpenCashRegister.mockResolvedValue(openRegister);
@@ -170,7 +171,7 @@ describe("ChargeSalePage: charging", () => {
     expect(mocks.createSale).toHaveBeenCalledWith({
       paymentType: "CASH",
       body: { cashRegisterId: OPEN_REGISTER_ID, items: [{ productId: WATER_PRODUCT_ID, quantity: 2 }], paymentMethod: "CASH" },
-    });
+    }, expect.any(String));
     expect(screen.getByRole("heading", { name: /Confirmación/ })).toHaveTextContent('"expectedTotal":6000');
     expect(useSaleDraftStore.getState().lines).toEqual([]);
   });
@@ -192,7 +193,7 @@ describe("ChargeSalePage: charging", () => {
       expect(mocks.createSale).toHaveBeenCalledWith({
         paymentType: "CASH",
         body: { cashRegisterId: OPEN_REGISTER_ID, customerId: CUSTOMER_ID, items: [{ planId: MONTHLY_PLAN_ID, quantity: 1 }], paymentMethod: "CARD" },
-      }),
+      }, expect.any(String)),
     );
   });
 
@@ -220,7 +221,7 @@ describe("ChargeSalePage: charging", () => {
           items: [{ productId: WATER_PRODUCT_ID, quantity: 2 }],
           initialPayment: { amount: 2_000, method: "CASH" },
         },
-      }),
+      }, expect.any(String)),
     );
   });
 
@@ -263,6 +264,63 @@ describe("ChargeSalePage: charging", () => {
   });
 });
 
+/** A sale left `sending` by the page before a reload (F5 on «Registrando…»). */
+function storeAttemptSentBeforeReload() {
+  getSaleAttemptStore().setRecord({
+    status: "sending",
+    attempt: {
+      idempotencyKey: "attempt-key-1",
+      request: {
+        paymentType: "CASH",
+        body: {
+          cashRegisterId: OPEN_REGISTER_ID,
+          items: [{ productId: WATER_PRODUCT_ID, quantity: 2 }],
+          paymentMethod: "CASH",
+        },
+      },
+      knownSaleIds: [],
+      userId: "user-1",
+      sentAtMilliseconds: Date.now() - 60_000,
+      calendarDay: "2026-12-09",
+    },
+  });
+  simulateSaleAttemptPageReload();
+}
+
+describe("ChargeSalePage: reload while sending (I-1)", () => {
+  it("stays locked, checks again and opens the sale it finds, emptying the cart", async () => {
+    storeAttemptSentBeforeReload();
+    let resolveSales: (sales: unknown) => void = () => undefined;
+    mocks.getAllSales.mockReturnValue(new Promise((resolve) => { resolveSales = resolve; }));
+    mocks.getSaleById.mockResolvedValue({
+      id: "found-sale",
+      items: [{ productId: WATER_PRODUCT_ID, planId: null, quantity: 2 }],
+      payments: [{ amount: 6_000, method: "CASH" }],
+    });
+    renderCharge(createTestQueryClient());
+
+    expect(await screen.findByText("Comprobando si la venta se registró")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Confirmar venta|Comprobando/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    resolveSales([{ id: "found-sale", userId: "user-1", customerId: null }]);
+
+    expect(await screen.findByRole("heading", { name: "Detalle de venta" })).toBeInTheDocument();
+    expect(useSaleDraftStore.getState().lines).toEqual([]);
+    expect(mocks.createSale).not.toHaveBeenCalled();
+  });
+
+  it("unlocks charging, keeping the cart, once the check proves it was not saved", async () => {
+    storeAttemptSentBeforeReload();
+    renderCharge(createTestQueryClient());
+
+    expect(await screen.findByText("La venta no se registró")).toBeInTheDocument();
+    expect(await findConfirmButton()).not.toHaveAttribute("aria-disabled");
+    expect(useSaleDraftStore.getState().lines).toHaveLength(1);
+  });
+});
+
 describe("ChargeSalePage: no duplicate sale", () => {
   it("locks charging after a timeout and opens the sale once the check finds it", async () => {
     mocks.createSale.mockRejectedValue(buildTimeoutError());
@@ -284,10 +342,11 @@ describe("ChargeSalePage: no duplicate sale", () => {
 
   it("keeps the lock after leaving and coming back while the outcome is unknown", async () => {
     const queryClient = createTestQueryClient();
-    getSaleAttemptStore(queryClient).setRecord({
+    getSaleAttemptStore().setRecord({
       status: "check-failed",
       attempt: {
         request: { paymentType: "CASH", body: { cashRegisterId: OPEN_REGISTER_ID, items: [], paymentMethod: "CASH" } },
+        idempotencyKey: "attempt-key-1",
         knownSaleIds: [], userId: "user-1", sentAtMilliseconds: 0, calendarDay: "2026-12-09",
       },
     });

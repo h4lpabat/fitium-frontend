@@ -45,6 +45,7 @@ const attempt: SaleAttempt = {
       initialPayment: { amount: 2_000, method: "CASH" },
     },
   },
+  idempotencyKey: "attempt-key-1",
   knownSaleIds: ["old-sale"],
   userId: "user-1",
   sentAtMilliseconds: SENT_AT,
@@ -131,7 +132,7 @@ describe("checkUncertainSale", () => {
     await checkUncertainSale(queryClient, attempt);
 
     expect(getSaleById).toHaveBeenCalledWith("new-sale");
-    expect(getSaleAttemptStore(queryClient).getRecord()).toEqual({
+    expect(getSaleAttemptStore().getRecord()).toEqual({
       status: "registered",
       attempt,
       saleId: "new-sale",
@@ -168,7 +169,7 @@ describe("checkUncertainSale", () => {
 
     expect(getAllSales).toHaveBeenCalledTimes(2);
     expect(getSaleById).not.toHaveBeenCalledWith("other-user-sale");
-    expect(getSaleAttemptStore(queryClient).getRecord()?.status).toBe("not-registered");
+    expect(getSaleAttemptStore().getRecord()?.status).toBe("not-registered");
   });
 
   it("does not take a sale without the same initial payment for this one", async () => {
@@ -193,7 +194,7 @@ describe("checkUncertainSale", () => {
 
     await checkUncertainSale(queryClient, attempt);
 
-    expect(getSaleAttemptStore(queryClient).getRecord()?.status).toBe("not-registered");
+    expect(getSaleAttemptStore().getRecord()?.status).toBe("not-registered");
   });
 
   it("stays locked (check-failed) when the sales cannot be read", async () => {
@@ -202,6 +203,6 @@ describe("checkUncertainSale", () => {
 
     await checkUncertainSale(queryClient, attempt);
 
-    expect(getSaleAttemptStore(queryClient).getRecord()?.status).toBe("check-failed");
+    expect(getSaleAttemptStore().getRecord()?.status).toBe("check-failed");
   });
 });

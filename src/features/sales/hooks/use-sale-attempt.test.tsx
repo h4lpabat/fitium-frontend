@@ -6,7 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestQueryClient } from "@/shared/test/render";
 
 import { OPEN_REGISTER_ID } from "../test/create-sale-fixtures";
-import { getSaleAttemptStore, type SaleAttempt } from "./sale-attempt-store";
+import {
+  getSaleAttemptStore,
+  simulateSaleAttemptPageReload,
+  type SaleAttempt,
+} from "./sale-attempt-store";
 import { useSaleAttempt } from "./use-sale-attempt";
 
 const { checkUncertainSale } = vi.hoisted(() => ({ checkUncertainSale: vi.fn() }));
@@ -21,6 +25,7 @@ const attempt: SaleAttempt = {
     paymentType: "CASH",
     body: { cashRegisterId: OPEN_REGISTER_ID, items: [], paymentMethod: "CASH" },
   },
+  idempotencyKey: "attempt-key-1",
   knownSaleIds: [],
   userId: "user-1",
   sentAtMilliseconds: 0,
@@ -34,11 +39,13 @@ function renderSaleAttempt() {
   );
   const { result } = renderHook(() => useSaleAttempt(), { wrapper });
 
-  return { result, queryClient, store: getSaleAttemptStore(queryClient) };
+  return { result, queryClient, store: getSaleAttemptStore() };
 }
 
 beforeEach(() => {
   checkUncertainSale.mockReset();
+  sessionStorage.clear();
+  simulateSaleAttemptPageReload();
 });
 
 describe("useSaleAttempt", () => {
@@ -88,5 +95,39 @@ describe("useSaleAttempt", () => {
     act(() => store.setRecord({ status: "not-registered", attempt }));
     act(() => result.current.forgetNotRegistered());
     expect(store.getRecord()).toBeUndefined();
+  });
+
+  it("resumes once the check of a sale a previous page load left unsettled (reload while sending)", () => {
+    getSaleAttemptStore().setRecord({ status: "sending", attempt });
+    simulateSaleAttemptPageReload();
+
+    const { result, queryClient } = renderSaleAttempt();
+    renderSaleAttempt();
+
+    expect(result.current.isSubmitLocked).toBe(true);
+    expect(checkUncertainSale).toHaveBeenCalledTimes(1);
+    expect(checkUncertainSale).toHaveBeenCalledWith(queryClient, attempt);
+  });
+
+  it("does not check a sale this page is still sending", () => {
+    getSaleAttemptStore().setRecord({ status: "sending", attempt });
+
+    renderSaleAttempt();
+
+    expect(checkUncertainSale).not.toHaveBeenCalled();
+  });
+
+  it("asks before leaving the page while the sale's outcome is unknown", () => {
+    const { result } = renderSaleAttempt();
+    const idleUnload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(idleUnload);
+    expect(idleUnload.defaultPrevented).toBe(false);
+
+    act(() => getSaleAttemptStore().setRecord({ status: "sending", attempt }));
+    expect(result.current.isSubmitLocked).toBe(true);
+    const lockedUnload = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(lockedUnload);
+
+    expect(lockedUnload.defaultPrevented).toBe(true);
   });
 });

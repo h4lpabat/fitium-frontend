@@ -18,6 +18,7 @@ import {
   type CreatedSaleOutput,
 } from "../api/create-sale-response";
 import { resetSaleDraft } from "../store/sale-draft-store";
+import { getRequestSignature } from "../utils/sale-request-signature";
 import { checkUncertainSale, readKnownSaleIds } from "./check-uncertain-sale";
 import { SALE_AFFECTED_KEYS } from "./sale-affected-keys";
 import { CREATE_SALE_MUTATION_KEY, getSaleAttemptStore } from "./sale-attempt-store";
@@ -33,6 +34,25 @@ function getSuccessDescription(createdSale: CreatedSaleOutput): string {
 }
 
 /**
+ * Key of this charge: a re-send of a sale proved missing («not registered»)
+ * with exactly the same content keeps the key of that attempt, so if it was
+ * saved after all the server answers with it instead of a second sale. Any
+ * other sale gets a new key.
+ */
+function getAttemptIdempotencyKey(request: CreateSaleRequest): string {
+  const previousRecord = getSaleAttemptStore().getRecord();
+
+  if (
+    previousRecord?.status === "not-registered" &&
+    getRequestSignature(previousRecord.attempt.request) === getRequestSignature(request)
+  ) {
+    return previousRecord.attempt.idempotencyKey;
+  }
+
+  return crypto.randomUUID();
+}
+
+/**
  * Registers a sale. The backend has no idempotency key, so before sending
  * the ids of the day's matching sales are read and kept with the attempt (see
  * `sale-attempt-store`): if the answer is uncertain (timeout, connection lost
@@ -42,7 +62,7 @@ function getSuccessDescription(createdSale: CreatedSaleOutput): string {
  */
 export function useCreateSaleMutation() {
   const queryClient = useQueryClient();
-  const attemptStore = getSaleAttemptStore(queryClient);
+  const attemptStore = getSaleAttemptStore();
 
   return useToastMutation<CreatedSaleOutput, CreateSaleRequest>({
     mutationKey: CREATE_SALE_MUTATION_KEY,
@@ -56,9 +76,13 @@ export function useCreateSaleMutation() {
         throw new Error(SALE_SNAPSHOT_FAILED_MESSAGE, { cause: snapshotError });
       }
 
+      const idempotencyKey = getAttemptIdempotencyKey(request);
+
+      // Stored before sending: a reload mid-request finds it and stays locked.
       attemptStore.setRecord({
         status: "sending",
         attempt: {
+          idempotencyKey,
           request,
           knownSaleIds,
           userId: useAuthStore.getState().user?.id ?? null,
@@ -67,7 +91,7 @@ export function useCreateSaleMutation() {
         },
       });
 
-      return createSale(request);
+      return createSale(request, idempotencyKey);
     },
     invalidateKeys: SALE_AFFECTED_KEYS,
     successToast: (createdSale) => ({

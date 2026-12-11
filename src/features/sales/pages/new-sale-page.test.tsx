@@ -181,11 +181,12 @@ describe("NewSalePage", () => {
 
   it("tells when the previous uncertain sale turned out registered", async () => {
     const queryClient = createTestQueryClient();
-    getSaleAttemptStore(queryClient).setRecord({
+    getSaleAttemptStore().setRecord({
       status: "registered",
       saleId: "sale-found",
       attempt: {
         request: { paymentType: "CASH", body: { cashRegisterId: OPEN_REGISTER_ID, items: [], paymentMethod: "CASH" } },
+        idempotencyKey: "attempt-key-1",
         knownSaleIds: [],
         userId: "user-1",
         sentAtMilliseconds: 0,

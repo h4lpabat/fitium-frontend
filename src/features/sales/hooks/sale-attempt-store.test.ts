@@ -1,17 +1,18 @@
-import { describe, expect, it, vi } from "vitest";
-
-import { createTestQueryClient } from "@/shared/test/render";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OPEN_REGISTER_ID } from "../test/create-sale-fixtures";
 import {
+  SALE_ATTEMPT_STORAGE_KEY,
   getSaleAttemptStore,
   isSaleAttemptLocking,
+  simulateSaleAttemptPageReload,
   type SaleAttemptRecord,
 } from "./sale-attempt-store";
 
 const checkingRecord: SaleAttemptRecord = {
   status: "checking",
   attempt: {
+    idempotencyKey: "5d1f7c2e-8b3a-4f6d-9e0c-1a2b3c4d5e6f",
     request: {
       paymentType: "CASH",
       body: { cashRegisterId: OPEN_REGISTER_ID, items: [], paymentMethod: "CASH" },
@@ -23,9 +24,14 @@ const checkingRecord: SaleAttemptRecord = {
   },
 };
 
+beforeEach(() => {
+  sessionStorage.clear();
+  simulateSaleAttemptPageReload();
+});
+
 describe("sale attempt store", () => {
   it("keeps the pending sale attempt and tells its subscribers", () => {
-    const store = getSaleAttemptStore(createTestQueryClient());
+    const store = getSaleAttemptStore();
     const listener = vi.fn();
     store.subscribe(listener);
 
@@ -35,13 +41,42 @@ describe("sale attempt store", () => {
     expect(listener).toHaveBeenCalled();
   });
 
-  it("is forgotten when the session's data is cleared (logout and login)", () => {
-    const queryClient = createTestQueryClient();
-    getSaleAttemptStore(queryClient).setRecord(checkingRecord);
+  it("survives a reload of the tab (kept in sessionStorage with its key)", () => {
+    getSaleAttemptStore().setRecord(checkingRecord);
 
-    queryClient.clear();
+    simulateSaleAttemptPageReload();
 
-    expect(getSaleAttemptStore(queryClient).getRecord()).toBeUndefined();
+    expect(getSaleAttemptStore().getRecord()).toEqual(checkingRecord);
+    expect(sessionStorage.getItem(SALE_ATTEMPT_STORAGE_KEY)).toContain(
+      checkingRecord.attempt.idempotencyKey,
+    );
+  });
+
+  it("ignores a damaged stored attempt", () => {
+    sessionStorage.setItem(SALE_ATTEMPT_STORAGE_KEY, JSON.stringify({ status: "checking" }));
+
+    expect(getSaleAttemptStore().getRecord()).toBeUndefined();
+  });
+
+  it("hands over once an attempt left unsettled by a previous page load, never one of this page", () => {
+    const store = getSaleAttemptStore();
+    store.setRecord(checkingRecord);
+    expect(store.takeOrphanedAttempt()).toBeNull();
+
+    simulateSaleAttemptPageReload();
+
+    expect(getSaleAttemptStore().takeOrphanedAttempt()).toEqual(checkingRecord.attempt);
+    expect(getSaleAttemptStore().takeOrphanedAttempt()).toBeNull();
+  });
+
+  it("forgets the attempt when cleared", () => {
+    const store = getSaleAttemptStore();
+    store.setRecord(checkingRecord);
+
+    store.setRecord(null);
+
+    expect(store.getRecord()).toBeUndefined();
+    expect(sessionStorage.getItem(SALE_ATTEMPT_STORAGE_KEY)).toBeNull();
   });
 
   it("locks a new sale only while its outcome is unknown", () => {

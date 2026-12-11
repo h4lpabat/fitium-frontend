@@ -23,7 +23,11 @@ import {
   buildCartLine,
   buildProductEntry,
 } from "../test/sale-cart-fixtures";
-import { getSaleAttemptStore } from "./sale-attempt-store";
+import {
+  getSaleAttemptStore,
+  simulateSaleAttemptPageReload,
+  type SaleAttempt,
+} from "./sale-attempt-store";
 import { useCreateSaleMutation } from "./use-create-sale-mutation";
 
 const { createSale, getAllSales, checkUncertainSale } = vi.hoisted(() => ({
@@ -81,8 +85,23 @@ function renderCreateSaleMutation() {
   return { result, queryClient, invalidateQueries };
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function buildStoredAttempt(request: CreateSaleRequest): SaleAttempt {
+  return {
+    idempotencyKey: "attempt-key-1",
+    request,
+    knownSaleIds: [],
+    userId: "user-1",
+    sentAtMilliseconds: 0,
+    calendarDay: "2026-12-09",
+  };
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionStorage.clear();
+  simulateSaleAttemptPageReload();
   resetSaleDraft();
   useSaleDraftStore.getState().replaceLines([buildCartLine(buildProductEntry(), 2)]);
   useAuthStore.setState({ user: { id: "user-1", name: "Caja" } });
@@ -92,7 +111,7 @@ beforeEach(() => {
 describe("useCreateSaleMutation", () => {
   it("reads the day's sales before sending, then registers, empties the cart and refreshes every affected screen", async () => {
     createSale.mockResolvedValue(parseCreatedSaleResponse(buildCreatedSalePayload()));
-    const { result, queryClient, invalidateQueries } = renderCreateSaleMutation();
+    const { result, invalidateQueries } = renderCreateSaleMutation();
 
     act(() => result.current.mutate(cashRequest));
 
@@ -100,9 +119,9 @@ describe("useCreateSaleMutation", () => {
     expect(getAllSales.mock.invocationCallOrder[0]).toBeLessThan(
       createSale.mock.invocationCallOrder[0],
     );
-    expect(createSale).toHaveBeenCalledWith(cashRequest);
+    expect(createSale).toHaveBeenCalledWith(cashRequest, expect.stringMatching(UUID_PATTERN));
     expect(useSaleDraftStore.getState().lines).toEqual([]);
-    expect(getSaleAttemptStore(queryClient).getRecord()).toBeUndefined();
+    expect(getSaleAttemptStore().getRecord()).toBeUndefined();
     for (const queryKey of [
       ["sales"],
       ["products"],
@@ -117,14 +136,14 @@ describe("useCreateSaleMutation", () => {
 
   it("sends nothing if the day's sales cannot be read first (nothing to compare an uncertain answer with)", async () => {
     getAllSales.mockRejectedValue(new Error("offline"));
-    const { result, queryClient } = renderCreateSaleMutation();
+    const { result } = renderCreateSaleMutation();
 
     act(() => result.current.mutate(cashRequest));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(createSale).not.toHaveBeenCalled();
     expect(result.current.errorMessage).toMatch(/no se registró nada/i);
-    expect(getSaleAttemptStore(queryClient).getRecord()).toBeUndefined();
+    expect(getSaleAttemptStore().getRecord()).toBeUndefined();
   });
 
   it("starts the check of an uncertain sale (timeout after sending) and keeps the attempt", async () => {
@@ -150,12 +169,12 @@ describe("useCreateSaleMutation", () => {
 
   it("treats a malformed success answer with an id as registered: cart emptied, never re-sent", async () => {
     createSale.mockRejectedValue(new InvalidCreatedSaleResponseError(CREATED_SALE_ID, null));
-    const { result, queryClient, invalidateQueries } = renderCreateSaleMutation();
+    const { result, invalidateQueries } = renderCreateSaleMutation();
 
     act(() => result.current.mutate(cashRequest));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(getSaleAttemptStore(queryClient).getRecord()).toMatchObject({
+    expect(getSaleAttemptStore().getRecord()).toMatchObject({
       status: "registered",
       saleId: CREATED_SALE_ID,
     });
@@ -175,15 +194,72 @@ describe("useCreateSaleMutation", () => {
 
   it("forgets the attempt after a refusal and reloads the catalog when it changed", async () => {
     createSale.mockRejectedValue(buildHttpError(409, "INVENTORY_INSUFFICIENT_STOCK"));
-    const { result, queryClient, invalidateQueries } = renderCreateSaleMutation();
+    const { result, invalidateQueries } = renderCreateSaleMutation();
 
     act(() => result.current.mutate(cashRequest));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(getSaleAttemptStore(queryClient).getRecord()).toBeUndefined();
+    expect(getSaleAttemptStore().getRecord()).toBeUndefined();
     expect(result.current.errorMessage).toMatch(/no alcanza el stock/i);
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["products"] });
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["plans"] });
     expect(useSaleDraftStore.getState().lines).toHaveLength(1);
+  });
+
+  it("keeps the attempt and its key in the tab's storage before sending", async () => {
+    createSale.mockImplementation(async (_request: CreateSaleRequest, idempotencyKey: string) => {
+      // A reload during the request must find the attempt with this key.
+      expect(getSaleAttemptStore().getRecord()).toMatchObject({
+        status: "sending",
+        attempt: { idempotencyKey, request: cashRequest },
+      });
+      expect(sessionStorage.getItem("fitium:sale-attempt")).toContain(idempotencyKey);
+      return parseCreatedSaleResponse(buildCreatedSalePayload());
+    });
+    const { result } = renderCreateSaleMutation();
+
+    act(() => result.current.mutate(cashRequest));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  });
+
+  it("re-sends the same sale with the same key (the server answers with the sale already saved)", async () => {
+    getSaleAttemptStore().setRecord({ status: "not-registered", attempt: buildStoredAttempt(cashRequest) });
+    createSale.mockResolvedValue(parseCreatedSaleResponse(buildCreatedSalePayload()));
+    const { result } = renderCreateSaleMutation();
+
+    act(() => result.current.mutate(structuredClone(cashRequest)));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(createSale).toHaveBeenCalledWith(cashRequest, "attempt-key-1");
+  });
+
+  it("uses a new key for a different sale", async () => {
+    const otherRequest: CreateSaleRequest = {
+      ...cashRequest,
+      body: { ...cashRequest.body, paymentMethod: "CARD" },
+    };
+    getSaleAttemptStore().setRecord({ status: "not-registered", attempt: buildStoredAttempt(otherRequest) });
+    createSale.mockResolvedValue(parseCreatedSaleResponse(buildCreatedSalePayload()));
+    const { result } = renderCreateSaleMutation();
+
+    act(() => result.current.mutate(cashRequest));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const [, usedKey] = createSale.mock.calls[0];
+    expect(usedKey).toMatch(UUID_PATTERN);
+    expect(usedKey).not.toBe("attempt-key-1");
+  });
+
+  it("explains a reused key and never re-sends on its own", async () => {
+    createSale.mockRejectedValue(buildHttpError(409, "IDEMPOTENCY_KEY_REUSED"));
+    const { result } = renderCreateSaleMutation();
+
+    act(() => result.current.mutate(cashRequest));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(createSale).toHaveBeenCalledTimes(1);
+    expect(result.current.errorMessage).toMatch(/ya se usó para otra venta/);
+    expect(getSaleAttemptStore().getRecord()).toBeUndefined();
   });
 });

@@ -44,6 +44,8 @@ export const CREATE_SALE_ERROR_MESSAGES = {
     "Una venta con plan necesita un cliente. Selecciónalo e inténtalo de nuevo.",
   SALE_INVALID_ITEMS:
     "El carrito tiene líneas no válidas. Vuelve a la venta, revísalo e inténtalo de nuevo.",
+  IDEMPOTENCY_KEY_REUSED:
+    "Este cobro ya se usó para otra venta distinta, así que no se registró nada nuevo. Revisa las ventas de hoy antes de volver a cobrar.",
 } as const;
 
 export type CreateSaleErrorCode = keyof typeof CREATE_SALE_ERROR_MESSAGES;
@@ -64,16 +66,24 @@ function isCreateSaleErrorCode(code: string): code is CreateSaleErrorCode {
   return Object.hasOwn(CREATE_SALE_ERROR_MESSAGES, code);
 }
 
+/** Header of the attempt's key: same key and payload → the original sale. */
+export const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
+
 /**
  * Registers the sale in the given open register. Only ids, quantities, the
  * customer and the payment are sent: the server computes total and balance
- * with its current prices.
+ * with its current prices. `idempotencyKey` identifies the charge attempt:
+ * re-sending the same attempt with the same key returns the sale already
+ * registered instead of a second one (an older server ignores the header).
  */
 export async function createSale(
   request: CreateSaleRequest,
+  idempotencyKey: string,
 ): Promise<CreatedSaleOutput> {
   const path = request.paymentType === "CASH" ? "/sales/cash" : "/sales/installments";
-  const response = await http.post<ApiResponse<unknown>>(path, request.body);
+  const response = await http.post<ApiResponse<unknown>>(path, request.body, {
+    headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
+  });
 
   return parseCreatedSaleResponse(response.data?.data);
 }
