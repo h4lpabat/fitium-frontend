@@ -1,19 +1,16 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { addCalendarDays } from "@/shared/utils/calendar-day";
-
-import type { CreateSaleRequest } from "../api/create-sale.api";
-import type { SaleDetailOutput } from "../api/sale-response";
-import { getAllSales, getSaleById, type SaleListRangeFilters } from "../api/sale.api";
 import { resetSaleDraftIfSent } from "../store/sale-draft-store";
-import type { SaleCreateLine } from "../types/sale-cart";
+import { findAttemptSaleId } from "./find-attempt-sale";
 import {
   getSaleAttemptStore,
   type SaleAttempt,
   type SaleAttemptRecord,
 } from "./sale-attempt-store";
 import { SALE_AFFECTED_KEYS } from "./sale-affected-keys";
+
+export { getSaleAttemptListFilters, readKnownSaleIds } from "./find-attempt-sale";
 
 /**
  * How long after sending a missing sale can still show up: the backend
@@ -27,106 +24,6 @@ function waitMilliseconds(milliseconds: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, milliseconds);
   });
-}
-
-/**
- * Filters of `GET /sales` that must contain the attempt: same register,
- * payment type and customer, from the day it was sent to the next one (a
- * sale sent just before midnight may commit after it).
- */
-export function getSaleAttemptListFilters(
-  request: CreateSaleRequest,
-  calendarDay: string,
-): SaleListRangeFilters {
-  const { cashRegisterId, customerId } = request.body;
-
-  return {
-    cashRegisterId,
-    paymentType: request.paymentType,
-    ...(customerId ? { customerId } : {}),
-    startDate: calendarDay,
-    endDate: addCalendarDays(calendarDay, 1) ?? calendarDay,
-  };
-}
-
-/** Ids of the sales matching the attempt's filters right before sending. */
-export async function readKnownSaleIds(
-  request: CreateSaleRequest,
-  calendarDay: string,
-): Promise<string[]> {
-  const sales = await getAllSales(getSaleAttemptListFilters(request, calendarDay));
-
-  return sales.map((sale) => sale.id);
-}
-
-function toLineKeys(lines: readonly SaleCreateLine[]): string {
-  return lines
-    .map((line) =>
-      "productId" in line
-        ? `product:${line.productId.toLowerCase()}:${line.quantity}`
-        : `plan:${line.planId.toLowerCase()}:1`,
-    )
-    .sort()
-    .join("|");
-}
-
-function hasSameLines(sale: SaleDetailOutput, request: CreateSaleRequest): boolean {
-  const saleLines = sale.items.flatMap<SaleCreateLine>((saleLine) => {
-    if (saleLine.productId) {
-      return [{ productId: saleLine.productId, quantity: saleLine.quantity }];
-    }
-    return saleLine.planId ? [{ planId: saleLine.planId, quantity: 1 }] : [];
-  });
-
-  return toLineKeys(saleLines) === toLineKeys(request.body.items);
-}
-
-function hasSamePayment(sale: SaleDetailOutput, request: CreateSaleRequest): boolean {
-  if (request.paymentType === "CASH") {
-    return sale.payments.some(
-      (payment) => payment.method === request.body.paymentMethod,
-    );
-  }
-
-  const initialPayment = request.body.initialPayment;
-
-  return (
-    initialPayment === undefined ||
-    sale.payments.some(
-      (payment) =>
-        payment.amount === initialPayment.amount &&
-        payment.method === initialPayment.method,
-    )
-  );
-}
-
-/**
- * The sale created by the attempt, if it exists: a sale that was not there
- * before sending, made by the same user for the same customer, with the same
- * lines and payment. Returns its id or `null`.
- */
-async function findAttemptSaleId(attempt: SaleAttempt): Promise<string | null> {
-  const { request } = attempt;
-  const sales = await getAllSales(
-    getSaleAttemptListFilters(request, attempt.calendarDay),
-  );
-  const expectedCustomerId = request.body.customerId?.toLowerCase() ?? null;
-  const candidates = sales.filter(
-    (sale) =>
-      !attempt.knownSaleIds.includes(sale.id) &&
-      (attempt.userId === null || sale.userId === attempt.userId) &&
-      (sale.customerId?.toLowerCase() ?? null) === expectedCustomerId,
-  );
-
-  for (const candidate of candidates) {
-    const sale = await getSaleById(candidate.id);
-
-    if (hasSameLines(sale, request) && hasSamePayment(sale, request)) {
-      return sale.id;
-    }
-  }
-
-  return null;
 }
 
 /**
