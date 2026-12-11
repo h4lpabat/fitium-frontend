@@ -53,7 +53,7 @@ vi.mock("@/features/sales/hooks/check-uncertain-sale", async (importOriginal) =>
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
 }));
 
 const cashRequest: CreateSaleRequest = {
@@ -282,19 +282,21 @@ describe("useCreateSaleMutation", () => {
     expect(getSaleAttemptStore().getRecord()).toBeUndefined();
   });
 
-  it("never reports as new a sale that was already there before sending (the server replayed an old one)", async () => {
+  it("treats a sale the server replayed (already listed before sending) as this sale, registered: cart emptied, never sent again", async () => {
     getAllSales.mockResolvedValue([{ id: CREATED_SALE_ID }]);
     createSale.mockResolvedValue(parseCreatedSaleResponse(buildCreatedSalePayload()));
-    const { result } = renderCreateSaleMutation();
+    const { result, invalidateQueries } = renderCreateSaleMutation();
 
     act(() => result.current.mutate(cashRequest));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(result.current.errorMessage).toBe(
-      "Esa venta ya estaba registrada; no se registró una nueva. Revisa las ventas de hoy.",
-    );
+    expect(getSaleAttemptStore().getRecord()).toMatchObject({
+      status: "registered",
+      saleId: CREATED_SALE_ID,
+    });
+    expect(useSaleDraftStore.getState().lines).toEqual([]);
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["sales"] });
     expect(toast.success).not.toHaveBeenCalled();
-    expect(getSaleAttemptStore().getRecord()).toBeUndefined();
-    expect(useSaleDraftStore.getState().lines).toHaveLength(1);
+    expect(toast.info).toHaveBeenCalledWith("Esta venta ya estaba registrada", expect.anything());
   });
 });

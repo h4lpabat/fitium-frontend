@@ -461,6 +461,17 @@ describe("ChargeSalePage: no duplicate sale", () => {
     expect(mocks.createSale).toHaveBeenCalledTimes(1);
   });
 
+  it("opens the sale when the server answers with one it already had: never charged again", async () => {
+    mocks.getAllSales.mockResolvedValue([{ id: CREATED_SALE_ID, userId: "user-1", customerId: null }]);
+    const { user } = renderCharge();
+
+    await user.click(await findConfirmButton());
+
+    expect(await screen.findByRole("heading", { name: "Detalle de venta" })).toBeInTheDocument();
+    expect(mocks.createSale).toHaveBeenCalledTimes(1);
+    expect(useSaleDraftStore.getState().lines).toEqual([]);
+  });
+
   it("sends once on a double click", async () => {
     let resolveSale: (value: unknown) => void = () => undefined;
     mocks.createSale.mockReturnValue(new Promise((resolve) => { resolveSale = resolve; }));

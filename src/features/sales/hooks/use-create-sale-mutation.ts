@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { useAuthStore } from "@/features/auth";
 import { isSessionExpiredError, isUncertainWriteError } from "@/shared/api/http";
@@ -34,14 +35,20 @@ function getSuccessDescription(createdSale: CreatedSaleOutput): string {
 }
 
 /** Shown when the server answered with a sale that existed before sending. */
-export const REPLAYED_SALE_MESSAGE =
-  "Esa venta ya estaba registrada; no se registró una nueva. Revisa las ventas de hoy.";
+export const REPLAYED_SALE_MESSAGE = "Esta venta ya estaba registrada";
 
-/** The answer is a sale already listed before sending: nothing new was saved. */
+/**
+ * The answer is a sale already listed before sending. The key is only
+ * reused for the same request of the same attempt, so it is THIS sale, saved
+ * by an earlier send: registered, never to be sent again.
+ */
 class ReplayedSaleError extends Error {
-  constructor() {
+  readonly saleId: string;
+
+  constructor(saleId: string) {
     super(REPLAYED_SALE_MESSAGE);
     this.name = "ReplayedSaleError";
+    this.saleId = saleId;
   }
 }
 
@@ -112,7 +119,7 @@ export function useCreateSaleMutation() {
 
       // Defense in depth: never report an old sale as the one just made.
       if (knownSaleIds.includes(createdSale.id)) {
-        throw new ReplayedSaleError();
+        throw new ReplayedSaleError(createdSale.id);
       }
 
       return createdSale;
@@ -131,6 +138,18 @@ export function useCreateSaleMutation() {
     },
     onError: (error) => {
       const pendingAttempt = attemptStore.getRecord()?.attempt;
+
+      if (pendingAttempt && error instanceof ReplayedSaleError) {
+        resetSaleDraftIfSent(pendingAttempt.draftId);
+        for (const queryKey of SALE_AFFECTED_KEYS) {
+          void queryClient.invalidateQueries({ queryKey });
+        }
+        attemptStore.setRecord({ status: "registered", attempt: pendingAttempt, saleId: error.saleId });
+        toast.info(REPLAYED_SALE_MESSAGE, {
+          description: "Se guardó en un envío anterior. No la vuelvas a cobrar.",
+        });
+        return;
+      }
 
       if (pendingAttempt && isInvalidCreatedSaleResponseError(error)) {
         // A 2xx: the sale exists. Never offer to send it again.
