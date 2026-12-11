@@ -92,9 +92,56 @@ const paymentVariables = {
   method: "TRANSFER",
 } as const;
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function buildPaymentTimeout() {
+  return new AxiosError("timeout", "ECONNABORTED", {
+    method: "post",
+    url: "/payments",
+    headers: new AxiosHeaders(),
+  });
+}
+
 describe("useRegisterPaymentMutation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
+  });
+
+  it("sends each payment with its own key and re-sends the same payment with the same key, even after a reload", async () => {
+    registerPayment.mockRejectedValueOnce(buildPaymentTimeout());
+    const firstPage = renderRegisterPaymentMutation();
+    act(() => firstPage.result.current.mutate(paymentVariables));
+    await waitFor(() => expect(firstPage.result.current.isError).toBe(true));
+    const [, firstKey] = registerPayment.mock.calls[0];
+    expect(firstKey).toMatch(UUID_PATTERN);
+
+    // New page load (new QueryClient): the same payment keeps its key.
+    registerPayment.mockResolvedValue(buildRegisteredPayment(30_000, 20_000));
+    const reloadedPage = renderRegisterPaymentMutation();
+    act(() => reloadedPage.result.current.mutate(paymentVariables));
+    await waitFor(() => expect(reloadedPage.result.current.isSuccess).toBe(true));
+    expect(registerPayment.mock.calls[1]).toEqual([paymentVariables, firstKey]);
+
+    // Saved: the next payment, even of the same amount, is a new one.
+    const nextPage = renderRegisterPaymentMutation();
+    act(() => nextPage.result.current.mutate(paymentVariables));
+    await waitFor(() => expect(nextPage.result.current.isSuccess).toBe(true));
+    expect(registerPayment.mock.calls[2][1]).not.toBe(firstKey);
+  });
+
+  it("uses a new key when the amount or the method changes", async () => {
+    registerPayment.mockRejectedValueOnce(buildPaymentTimeout());
+    const { result } = renderRegisterPaymentMutation();
+    act(() => result.current.mutate(paymentVariables));
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    registerPayment.mockResolvedValue(buildRegisteredPayment(25_000, 25_000));
+    act(() => result.current.mutate({ ...paymentVariables, amount: 25_000 }));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(registerPayment.mock.calls[1][1]).toMatch(UUID_PATTERN);
+    expect(registerPayment.mock.calls[1][1]).not.toBe(registerPayment.mock.calls[0][1]);
   });
 
   it("registers the payment and refreshes the sales, customers and registers", async () => {
@@ -105,7 +152,7 @@ describe("useRegisterPaymentMutation", () => {
     act(() => result.current.mutate(paymentVariables));
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(registerPayment).toHaveBeenCalledWith(paymentVariables);
+    expect(registerPayment).toHaveBeenCalledWith(paymentVariables, expect.stringMatching(UUID_PATTERN));
     expect(getInvalidatedKeys(invalidateQueries)).toEqual(
       expect.arrayContaining([["sales"], ["customers"], ["cash-registers"]]),
     );

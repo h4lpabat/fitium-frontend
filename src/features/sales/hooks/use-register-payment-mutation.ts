@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 
+import { useAuthStore } from "@/features/auth";
 import { isSessionExpiredError, isUncertainWriteError } from "@/shared/api/http";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
@@ -13,6 +14,10 @@ import {
 import type { RegisterPaymentOutput } from "../api/register-payment-response";
 import type { SaleDetailOutput } from "../api/sale-response";
 import { checkUncertainPayment } from "./check-uncertain-payment";
+import {
+  forgetPaymentIdempotencyKey,
+  getPaymentIdempotencyKey,
+} from "./payment-idempotency-keys";
 import {
   getPaymentAttemptStore,
   getRegisterPaymentMutationKey,
@@ -101,7 +106,15 @@ export function useRegisterPaymentMutation({
 
   return useToastMutation<RegisterPaymentOutput, RegisterPaymentInput>({
     mutationKey: getRegisterPaymentMutationKey(saleId),
-    mutationFn: (paymentInput) => registerPayment(paymentInput),
+    mutationFn: (paymentInput) =>
+      registerPayment(
+        paymentInput,
+        getPaymentIdempotencyKey(paymentInput.saleId, {
+          amount: paymentInput.amount,
+          method: paymentInput.method,
+          userId: useAuthStore.getState().user?.id ?? null,
+        }),
+      ),
     invalidateKeys: PAYMENT_AFFECTED_KEYS,
     successToast: (registeredPayment) => ({
       title: "Abono registrado",
@@ -121,12 +134,17 @@ export function useRegisterPaymentMutation({
         );
       }
       attemptStore.setRecord(registeredPayment.sale.id, null);
+      forgetPaymentIdempotencyKey(registeredPayment.sale.id);
       onRegistered?.(registeredPayment);
     },
     onError: (error, paymentInput) => {
       const pendingAttempt = attemptStore.getRecord(paymentInput.saleId)?.attempt;
 
-      if (pendingAttempt && isUncertainWriteError(error)) {
+      if (isUncertainWriteError(error)) {
+        // The key stays: re-sending this same payment must reuse it.
+        if (!pendingAttempt) {
+          return;
+        }
         // Every key was already invalidated; the check re-reads the sale (a
         // second refetch here would cancel that read).
         void checkUncertainPayment(queryClient, paymentInput.saleId, pendingAttempt);
@@ -135,6 +153,7 @@ export function useRegisterPaymentMutation({
 
       // Any other error is a definite answer: nothing was saved.
       attemptStore.setRecord(paymentInput.saleId, null);
+      forgetPaymentIdempotencyKey(paymentInput.saleId);
       if (isSessionExpiredError(error)) {
         return;
       }

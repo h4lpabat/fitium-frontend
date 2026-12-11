@@ -27,7 +27,8 @@ export type RegisterPaymentErrorCode =
   | "PAYMENT_SALE_NOT_INSTALLMENTS"
   | "PAYMENT_SALE_CANCELLED"
   | "PAYMENT_SALE_ALREADY_PAID"
-  | "PAYMENT_AMOUNT_EXCEEDS_BALANCE";
+  | "PAYMENT_AMOUNT_EXCEEDS_BALANCE"
+  | "IDEMPOTENCY_KEY_REUSED";
 
 /** User-facing explanation of each payment error. */
 export const REGISTER_PAYMENT_ERROR_MESSAGES: Record<
@@ -46,6 +47,8 @@ export const REGISTER_PAYMENT_ERROR_MESSAGES: Record<
     "Esta venta ya quedó pagada (puede que alguien haya registrado otro abono). No se registró ningún pago.",
   PAYMENT_AMOUNT_EXCEEDS_BALANCE:
     "El monto supera el saldo pendiente actual de la venta (puede que alguien haya registrado otro abono). Revisa el saldo actualizado y escribe un monto menor.",
+  IDEMPOTENCY_KEY_REUSED:
+    "Este abono ya se usó para un pago distinto, así que no se registró nada nuevo. Revisa los pagos de la venta antes de volver a intentarlo.",
 };
 
 const REGISTER_PAYMENT_FALLBACK_MESSAGE =
@@ -59,12 +62,17 @@ function isRegisterPaymentErrorCode(
 
 /**
  * Registers a payment in the register that is open right now (the backend
- * picks it; the client never sends it).
+ * picks it; the client never sends it). `idempotencyKey` identifies the
+ * attempt: re-sending it with the same key returns the payment already saved
+ * (an older server ignores the header).
  */
 export async function registerPayment(
   input: RegisterPaymentInput,
+  idempotencyKey: string,
 ): Promise<RegisterPaymentOutput> {
-  const response = await http.post<ApiResponse<unknown>>("/payments", input);
+  const response = await http.post<ApiResponse<unknown>>("/payments", input, {
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
 
   return parseRegisterPaymentResponse(response.data.data);
 }

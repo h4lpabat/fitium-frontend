@@ -60,17 +60,17 @@ describe("registerPayment", () => {
       data: { success: true, data: buildRegisterPaymentPayload() },
     });
 
-    const registeredPayment = await registerPayment({
-      saleId: "sale-1",
-      amount: 20_000,
-      method: "TRANSFER",
-    });
+    const registeredPayment = await registerPayment(
+      { saleId: "sale-1", amount: 20_000, method: "TRANSFER" },
+      "payment-key-1",
+    );
 
-    expect(post).toHaveBeenCalledWith("/payments", {
-      saleId: "sale-1",
-      amount: 20_000,
-      method: "TRANSFER",
-    });
+    // The attempt's key: a retry with it returns the payment already saved.
+    expect(post).toHaveBeenCalledWith(
+      "/payments",
+      { saleId: "sale-1", amount: 20_000, method: "TRANSFER" },
+      { headers: { "Idempotency-Key": "payment-key-1" } },
+    );
     expect(registeredPayment.payment).toMatchObject({
       id: "payment-3",
       amount: 20_000,
@@ -93,7 +93,7 @@ describe("registerPayment", () => {
     });
 
     await expect(
-      registerPayment({ saleId: "sale-1", amount: 20_000, method: "CASH" }),
+      registerPayment({ saleId: "sale-1", amount: 20_000, method: "CASH" }, "payment-key-1"),
     ).rejects.toThrow(INCOMPLETE_REGISTER_PAYMENT_RESPONSE_MESSAGE);
   });
 
@@ -107,7 +107,7 @@ describe("registerPayment", () => {
     });
 
     await expect(
-      registerPayment({ saleId: "sale-1", amount: 20_000, method: "CASH" }),
+      registerPayment({ saleId: "sale-1", amount: 20_000, method: "CASH" }, "payment-key-1"),
     ).rejects.toThrow(INCOMPLETE_REGISTER_PAYMENT_RESPONSE_MESSAGE);
   });
 });
@@ -138,6 +138,14 @@ describe("getRegisterPaymentErrorMessage", () => {
 
     expect(message).toBe(REGISTER_PAYMENT_ERROR_MESSAGES[code]);
     expect(message).not.toBe("technical backend text");
+  });
+
+  it("explains a key already used for another payment", () => {
+    expect(
+      getRegisterPaymentErrorMessage(buildHttpError(409, "IDEMPOTENCY_KEY_REUSED", "technical")),
+    ).toBe(
+      "Este abono ya se usó para un pago distinto, así que no se registró nada nuevo. Revisa los pagos de la venta antes de volver a intentarlo.",
+    );
   });
 
   it("says nothing was charged when there is no open register", () => {

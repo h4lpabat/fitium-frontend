@@ -144,6 +144,7 @@ async function findAmountField() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionStorage.clear();
   useAuthStore.setState({
     accessToken: "access",
     refreshToken: "refresh",
@@ -300,7 +301,7 @@ describe("RegisterPaymentPage", () => {
       saleId: "sale-1",
       amount: 20_000,
       method: "TRANSFER",
-    });
+    }, expect.any(String));
 
     getSaleById.mockResolvedValue(
       buildSale({
