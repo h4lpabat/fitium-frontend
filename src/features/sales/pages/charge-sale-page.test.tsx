@@ -288,6 +288,30 @@ function storeAttemptSentBeforeReload() {
   simulateSaleAttemptPageReload();
 }
 
+describe("ChargeSalePage: failed refresh of the prices (M-7)", () => {
+  it("keeps the form as filled in, blocks charging and offers a retry", async () => {
+    const queryClient = createTestQueryClient();
+    const { user } = renderCharge(queryClient);
+    await findConfirmButton();
+    await user.click(screen.getByRole("radio", { name: "Tarjeta" }));
+
+    mocks.getProducts.mockRejectedValueOnce(new Error("offline"));
+    await queryClient.refetchQueries({ queryKey: queryKeys.products.all });
+
+    expect(await screen.findByText("No pudimos actualizar los precios actuales")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Tarjeta" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Confirmar venta" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText("No pudimos actualizar los precios actuales")).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("radio", { name: "Tarjeta" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Confirmar venta" })).toBeEnabled();
+  });
+});
+
 describe("ChargeSalePage: reload while sending (I-1)", () => {
   it("stays locked, checks again and opens the sale it finds, emptying the cart", async () => {
     storeAttemptSentBeforeReload();

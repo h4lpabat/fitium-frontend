@@ -23,6 +23,8 @@ type UseChargeSaleFormOptions = {
   /** Cart with the server's current prices (no pending changes). */
   review: SaleCartReview;
   saleAttempt: SaleAttemptState;
+  /** The current prices could not be refreshed: charging waits for a retry. */
+  hasCatalogRefreshFailed: boolean;
 };
 
 /**
@@ -31,7 +33,12 @@ type UseChargeSaleFormOptions = {
  * that (`onTouched`). Sending is refused while the cart has unreviewed
  * changes, while a previous sale's outcome is unknown, and after success.
  */
-export function useChargeSaleForm({ cashRegisterId, review, saleAttempt }: UseChargeSaleFormOptions) {
+export function useChargeSaleForm({
+  cashRegisterId,
+  review,
+  saleAttempt,
+  hasCatalogRefreshFailed,
+}: UseChargeSaleFormOptions) {
   const navigate = useNavigate();
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const customerSearchRef = useRef<HTMLInputElement>(null);
@@ -72,7 +79,7 @@ export function useChargeSaleForm({ cashRegisterId, review, saleAttempt }: UseCh
   );
 
   const isLocked = mutation.isPending || mutation.isSuccess || saleAttempt.isSubmitLocked;
-  const hasPendingChanges = review.changes.length > 0;
+  const hasPendingChanges = review.changes.length > 0 || hasCatalogRefreshFailed;
 
   function selectCustomer(customer: Customer | null) {
     setSelectedCustomer(customer);

@@ -9,14 +9,17 @@ import { SubmitButton } from "@/shared/ui/molecules/submit-button";
 import { cn } from "@/shared/utils/utils";
 
 import type { ChargeSaleFormController } from "../hooks/use-charge-sale-form";
+import type { CatalogReadFailure } from "../hooks/use-current-sale-cart-review";
 import type { SaleAttemptState } from "../hooks/use-sale-attempt";
 import type { SaleCartReview } from "../utils/sale-cart-review";
+import { CatalogRefreshFailedAlert } from "./catalog-refresh-failed-alert";
 import { ChargeSaleAttemptAlert } from "./charge-sale-attempt-alert";
 import { SaleCartChangesAlert } from "./sale-cart-changes-alert";
 
 type ChargeSaleSummaryProps = {
   review: SaleCartReview;
   chargeForm: ChargeSaleFormController;
+  refreshFailure: CatalogReadFailure | null;
   saleAttempt: SaleAttemptState;
   onUpdateCart: () => void;
 };
@@ -25,7 +28,13 @@ type ChargeSaleSummaryProps = {
  * Lines and total with the server's CURRENT prices (what will be charged),
  * the changes to review, the outcome of the last attempt and the actions.
  */
-function ChargeSaleSummary({ review, chargeForm, saleAttempt, onUpdateCart }: ChargeSaleSummaryProps) {
+function ChargeSaleSummary({
+  review,
+  chargeForm,
+  refreshFailure,
+  saleAttempt,
+  onUpdateCart,
+}: ChargeSaleSummaryProps) {
   const headingId = useId();
   const { isSubmitting, isInstallments } = chargeForm;
 
@@ -38,6 +47,7 @@ function ChargeSaleSummary({ review, chargeForm, saleAttempt, onUpdateCart }: Ch
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          <CatalogRefreshFailedAlert refreshFailure={refreshFailure} />
           <SaleCartChangesAlert changes={review.changes} onUpdateCart={onUpdateCart} />
           <ul aria-label="Productos por cobrar" className="space-y-3">
             {review.currentLines.map((line) => (

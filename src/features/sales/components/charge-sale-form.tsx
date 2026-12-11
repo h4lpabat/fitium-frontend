@@ -1,4 +1,5 @@
 import { useChargeSaleForm } from "../hooks/use-charge-sale-form";
+import type { CatalogReadFailure } from "../hooks/use-current-sale-cart-review";
 import type { SaleAttemptState } from "../hooks/use-sale-attempt";
 import type { SaleCartReview } from "../utils/sale-cart-review";
 import { ChargeSalePaymentSection } from "./charge-sale-payment-section";
@@ -9,13 +10,25 @@ import { SaleMembershipSummary } from "./sale-membership-summary";
 type ChargeSaleFormProps = {
   cashRegisterId: string;
   review: SaleCartReview;
+  refreshFailure: CatalogReadFailure | null;
   saleAttempt: SaleAttemptState;
   onUpdateCart: () => void;
 };
 
 /** Customer, payment and summary of the sale; one primary action. */
-function ChargeSaleForm({ cashRegisterId, review, saleAttempt, onUpdateCart }: ChargeSaleFormProps) {
-  const chargeForm = useChargeSaleForm({ cashRegisterId, review, saleAttempt });
+function ChargeSaleForm({
+  cashRegisterId,
+  review,
+  refreshFailure,
+  saleAttempt,
+  onUpdateCart,
+}: ChargeSaleFormProps) {
+  const chargeForm = useChargeSaleForm({
+    cashRegisterId,
+    review,
+    saleAttempt,
+    hasCatalogRefreshFailed: refreshFailure !== null,
+  });
   const planLine = review.currentLines.find((line) => line.entry.kind === "plan") ?? null;
 
   return (
@@ -43,6 +56,7 @@ function ChargeSaleForm({ cashRegisterId, review, saleAttempt, onUpdateCart }: C
         <ChargeSaleSummary
           review={review}
           chargeForm={chargeForm}
+          refreshFailure={refreshFailure}
           saleAttempt={saleAttempt}
           onUpdateCart={onUpdateCart}
         />

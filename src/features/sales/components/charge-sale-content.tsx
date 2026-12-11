@@ -95,6 +95,7 @@ function ChargeSaleContent({ cashRegisterId, saleAttempt }: ChargeSaleContentPro
     <ChargeSaleForm
       cashRegisterId={cashRegisterId}
       review={currentReview.review}
+      refreshFailure={currentReview.refreshFailure}
       saleAttempt={saleAttempt}
       onUpdateCart={() => cart.replaceLines(currentReview.review.currentLines)}
     />
