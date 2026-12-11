@@ -1,0 +1,165 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { get, getAllSales, getPayments } = vi.hoisted(() => ({
+  get: vi.fn(),
+  getAllSales: vi.fn(),
+  getPayments: vi.fn(),
+}));
+
+vi.mock("@/shared/api/http", () => ({
+  http: { get },
+  getApiErrorMessage: (_error: unknown, fallback: string) => fallback,
+}));
+
+vi.mock("@/features/sales", () => ({ getAllSales, getPayments }));
+
+import {
+  getCashRegisterShift,
+  getCashRegisterSummary,
+} from "@/features/cash-register/api/cash-register.api";
+import { INCOMPLETE_CASH_REGISTER_SUMMARY_RESPONSE_MESSAGE } from "@/features/cash-register/api/cash-register-summary-response";
+
+const SUMMARY_PAYLOAD = {
+  id: "register-1",
+  status: "OPEN",
+  // 21 Nov 2026 at 21:30 in Bogota.
+  openedAt: "2026-11-22T02:30:00.000Z",
+  closedAt: null,
+  initialAmount: 150_000,
+  paymentsByMethod: { CASH: 50_000, CARD: 0, TRANSFER: 0 },
+  expectedCashNow: 200_000,
+  expectedAmount: null,
+  countedAmount: null,
+  difference: null,
+  salesCount: 1,
+  cancelledSalesCount: 0,
+  pendingBalanceTotal: 0,
+};
+
+const SALE = {
+  id: "sale-1",
+  cashRegisterId: "register-1",
+  userId: "user-1",
+  customerId: null,
+  paymentType: "CASH",
+  status: "PAID",
+  total: 50_000,
+  pendingBalance: 0,
+  createdAt: "2026-11-22T02:45:00.000Z",
+  cancelledAt: null,
+  cancelledById: null,
+  cancellationReason: null,
+};
+
+const PAYMENT = {
+  id: "payment-1",
+  saleId: "sale-1",
+  cashRegisterId: "register-1",
+  userId: "user-1",
+  amount: 50_000,
+  method: "CASH",
+  createdAt: "2026-11-22T02:45:00.000Z",
+};
+
+function buildEnvelope(payload: unknown) {
+  return { data: { success: true, data: payload } };
+}
+
+beforeEach(() => {
+  get.mockReset();
+  getAllSales.mockReset();
+  getPayments.mockReset();
+});
+
+describe("getCashRegisterSummary", () => {
+  it("asks the register summary endpoint and validates it", async () => {
+    get.mockResolvedValue(buildEnvelope(SUMMARY_PAYLOAD));
+    const controller = new AbortController();
+
+    await expect(
+      getCashRegisterSummary("register-1", controller.signal),
+    ).resolves.toEqual(SUMMARY_PAYLOAD);
+    expect(get).toHaveBeenCalledWith("/cash-registers/register-1/summary", {
+      signal: controller.signal,
+    });
+  });
+
+  it.each([
+    ["a missing total", { ...SUMMARY_PAYLOAD, expectedCashNow: undefined }],
+    ["a decimal amount", { ...SUMMARY_PAYLOAD, initialAmount: 10.5 }],
+    ["an unknown status", { ...SUMMARY_PAYLOAD, status: "PAUSED" }],
+    ["an incomplete method breakdown", { ...SUMMARY_PAYLOAD, paymentsByMethod: { CASH: 1 } }],
+  ])("rejects %s with a readable message", async (_case, payload) => {
+    get.mockResolvedValue(buildEnvelope(payload));
+
+    await expect(getCashRegisterSummary("register-1")).rejects.toThrow(
+      INCOMPLETE_CASH_REGISTER_SUMMARY_RESPONSE_MESSAGE,
+    );
+  });
+});
+
+describe("getCashRegisterShift", () => {
+  it("reads the shift's sales from its Bogota opening day to the day after today, and every payment of the register", async () => {
+    get.mockResolvedValue(buildEnvelope(SUMMARY_PAYLOAD));
+    getAllSales.mockResolvedValue([SALE]);
+    getPayments.mockResolvedValue([PAYMENT]);
+    const controller = new AbortController();
+
+    const shift = await getCashRegisterShift(
+      "register-1",
+      controller.signal,
+      new Date("2026-11-23T15:00:00.000Z"),
+    );
+
+    expect(getAllSales).toHaveBeenCalledWith(
+      { cashRegisterId: "register-1", startDate: "2026-11-21", endDate: "2026-11-24" },
+      controller.signal,
+    );
+    expect(getPayments).toHaveBeenCalledWith(
+      { cashRegisterId: "register-1" },
+      controller.signal,
+    );
+    expect(shift.summary).toEqual(SUMMARY_PAYLOAD);
+    expect(shift.movements).toEqual([
+      {
+        id: "payment-1",
+        kind: "CASH_SALE",
+        saleId: "sale-1",
+        occurredAt: "2026-11-22T02:45:00.000Z",
+        amount: 50_000,
+        method: "CASH",
+        isExcludedFromTotals: false,
+      },
+    ]);
+  });
+
+  it("bounds a closed shift's sales by its Bogota closing day", async () => {
+    get.mockResolvedValue(
+      buildEnvelope({
+        ...SUMMARY_PAYLOAD,
+        status: "CLOSED",
+        // 22 Nov 2026 at 23:00 in Bogota.
+        closedAt: "2026-11-23T04:00:00.000Z",
+      }),
+    );
+    getAllSales.mockResolvedValue([]);
+    getPayments.mockResolvedValue([]);
+
+    await getCashRegisterShift("register-1", undefined, new Date("2026-12-01T15:00:00.000Z"));
+
+    expect(getAllSales).toHaveBeenCalledWith(
+      { cashRegisterId: "register-1", startDate: "2026-11-21", endDate: "2026-11-22" },
+      undefined,
+    );
+  });
+
+  it("does not read sales or payments when the summary is invalid", async () => {
+    get.mockResolvedValue(buildEnvelope({ ...SUMMARY_PAYLOAD, openedAt: null }));
+
+    await expect(getCashRegisterShift("register-1")).rejects.toThrow(
+      INCOMPLETE_CASH_REGISTER_SUMMARY_RESPONSE_MESSAGE,
+    );
+    expect(getAllSales).not.toHaveBeenCalled();
+    expect(getPayments).not.toHaveBeenCalled();
+  });
+});

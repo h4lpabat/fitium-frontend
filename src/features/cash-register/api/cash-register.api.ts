@@ -1,9 +1,17 @@
+import { getAllSales, getPayments } from "@/features/sales";
 import { getApiErrorMessage, http, type ApiResponse } from "@/shared/api/http";
+import {
+  parseCashRegisterSummaryResponse,
+  type CashRegisterSummary,
+} from "@/features/cash-register/api/cash-register-summary-response";
 import type {
   CashRegister,
   CashRegisterDetail,
   CashRegisterHistoryItem,
+  CashRegisterShift,
 } from "@/features/cash-register/types/cash-register.type";
+import { buildCashRegisterMovements } from "@/features/cash-register/utils/cash-register-movements";
+import { addCalendarDays, getBusinessCalendarDay } from "@/shared/utils/calendar-day";
 
 export async function getCashRegisters(): Promise<CashRegisterHistoryItem[]> {
   const response =
@@ -28,6 +36,56 @@ export async function getByIdCashRegister(
   );
 
   return response.data.data;
+}
+
+/** Up-to-date totals of a shift, open or closed, validated. */
+export async function getCashRegisterSummary(
+  cashRegisterId: string,
+  signal?: AbortSignal,
+): Promise<CashRegisterSummary> {
+  const response = await http.get<ApiResponse<unknown>>(
+    `/cash-registers/${encodeURIComponent(cashRegisterId)}/summary`,
+    { signal },
+  );
+
+  return parseCashRegisterSummaryResponse(response.data.data);
+}
+
+/**
+ * Bogota calendar days covering the sales of a shift: from its opening day
+ * to its closing day. An open shift reaches the day after today, so a sale
+ * made just after midnight is not missed if this device's clock is behind.
+ */
+function getShiftSalesDateRange(summary: CashRegisterSummary, now: Date) {
+  const startDate = getBusinessCalendarDay(new Date(summary.openedAt));
+  const lastDay = summary.closedAt
+    ? getBusinessCalendarDay(new Date(summary.closedAt))
+    : (addCalendarDays(getBusinessCalendarDay(now), 1) ?? startDate);
+
+  return { startDate, endDate: lastDay < startDate ? startDate : lastDay };
+}
+
+/**
+ * Summary and movements of a shift. There is no movements endpoint: they are
+ * built from the shift's sales (`GET /sales?cashRegisterId=`, every page) and
+ * the register's payments (`GET /payments?cashRegisterId=`). The figures to
+ * show are always the summary's; the movements are checked against it.
+ */
+export async function getCashRegisterShift(
+  cashRegisterId: string,
+  signal?: AbortSignal,
+  now: Date = new Date(),
+): Promise<CashRegisterShift> {
+  const summary = await getCashRegisterSummary(cashRegisterId, signal);
+  const [sales, payments] = await Promise.all([
+    getAllSales(
+      { cashRegisterId, ...getShiftSalesDateRange(summary, now) },
+      signal,
+    ),
+    getPayments({ cashRegisterId }, signal),
+  ]);
+
+  return { summary, movements: buildCashRegisterMovements(sales, payments) };
 }
 
 export async function openCashRegister(
