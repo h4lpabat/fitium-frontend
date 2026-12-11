@@ -13,12 +13,13 @@ import { SALE_AFFECTED_KEYS } from "./sale-affected-keys";
 export { getSaleAttemptListFilters, readKnownSaleIds } from "./find-attempt-sale";
 
 /**
- * How long after sending a missing sale can still show up: the backend
- * transaction waits up to 5 s for a connection and runs up to 10 s
- * (`unit-of-work.ts`), and the request may arrive late. Only after this the
+ * How long after the answer failed a missing sale can still show up: the
+ * backend transaction waits up to 5 s for a connection and runs up to 10 s
+ * (`unit-of-work.ts`), and the request may reach it late (slow network,
+ * proxy). Counted from the failure, not from sending: only after this the
  * answer «it is not there» is final.
  */
-export const UNCERTAIN_SALE_SETTLE_MILLISECONDS = 20_000;
+export const UNCERTAIN_SALE_SETTLE_MILLISECONDS = 30_000;
 
 function waitMilliseconds(milliseconds: number): Promise<void> {
   return new Promise((resolve) => {
@@ -33,8 +34,11 @@ function waitMilliseconds(milliseconds: number): Promise<void> {
  */
 export async function checkUncertainSale(
   queryClient: QueryClient,
-  attempt: SaleAttempt,
+  uncheckedAttempt: SaleAttempt,
 ): Promise<void> {
+  // A check again after a failed read keeps the first failure time.
+  const failedAtMilliseconds = uncheckedAttempt.failedAtMilliseconds ?? Date.now();
+  const attempt: SaleAttempt = { ...uncheckedAttempt, failedAtMilliseconds };
   const store = getSaleAttemptStore();
   store.setRecord({ status: "checking", attempt });
 
@@ -57,7 +61,7 @@ export async function checkUncertainSale(
   try {
     let saleId = await findAttemptSaleId(attempt);
     const remainingSettleMilliseconds =
-      attempt.sentAtMilliseconds + UNCERTAIN_SALE_SETTLE_MILLISECONDS - Date.now();
+      failedAtMilliseconds + UNCERTAIN_SALE_SETTLE_MILLISECONDS - Date.now();
 
     // After a 2xx it is already saved: no need to wait for it to show up.
     if (

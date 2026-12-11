@@ -21,6 +21,11 @@ export type SaleAttempt = {
   draftId?: string | null;
   /** The server answered 2xx (unreadable): the sale exists for sure. */
   isAcknowledged?: boolean;
+  /**
+   * `Date.now()` when the answer failed (or the page that sent it was
+   * reloaded): the settle window counts from here.
+   */
+  failedAtMilliseconds?: number;
 };
 
 /**

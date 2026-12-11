@@ -144,7 +144,7 @@ describe("checkUncertainSale", () => {
     expect(getSaleById).toHaveBeenCalledWith("new-sale");
     expect(getSaleAttemptStore().getRecord()).toEqual({
       status: "registered",
-      attempt: sentAttempt,
+      attempt: { ...sentAttempt, failedAtMilliseconds: Date.now() },
       saleId: "new-sale",
     });
     expect(useSaleDraftStore.getState().lines).toEqual([]);
@@ -200,9 +200,10 @@ describe("checkUncertainSale", () => {
         ],
       }),
     );
-    vi.setSystemTime(SENT_AT + UNCERTAIN_SALE_SETTLE_MILLISECONDS + 1);
-
-    await checkUncertainSale(queryClient, attempt);
+    await checkUncertainSale(queryClient, {
+      ...attempt,
+      failedAtMilliseconds: Date.now() - UNCERTAIN_SALE_SETTLE_MILLISECONDS - 1,
+    });
 
     expect(getSaleAttemptStore().getRecord()?.status).toBe("not-registered");
   });
@@ -263,5 +264,35 @@ describe("checkUncertainSale", () => {
 
     expect(getSaleAttemptStore().getRecord()?.status).toBe("registered");
     expect(useSaleDraftStore.getState().lines).toHaveLength(1);
+  });
+
+  it("waits 30 s counted from the failure, not from sending (a slow request may commit late)", async () => {
+    expect(UNCERTAIN_SALE_SETTLE_MILLISECONDS).toBe(30_000);
+    vi.setSystemTime(SENT_AT + 60_000);
+    getAllSales.mockResolvedValueOnce([]).mockResolvedValue([buildSummary("new-sale")]);
+    getSaleById.mockResolvedValue(buildDetail("new-sale"));
+
+    const check = checkUncertainSale(createTestQueryClient(), attempt);
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(getSaleAttemptStore().getRecord()?.status).toBe("checking");
+    await vi.advanceTimersByTimeAsync(1_000);
+    await check;
+
+    expect(getSaleAttemptStore().getRecord()).toMatchObject({
+      status: "registered",
+      attempt: { failedAtMilliseconds: SENT_AT + 60_000 },
+    });
+  });
+
+  it("checking again keeps the first failure time (no new wait once the window passed)", async () => {
+    getAllSales.mockResolvedValue([]);
+
+    await checkUncertainSale(createTestQueryClient(), {
+      ...attempt,
+      failedAtMilliseconds: Date.now() - 40_000,
+    });
+
+    expect(getAllSales).toHaveBeenCalledTimes(1);
+    expect(getSaleAttemptStore().getRecord()?.status).toBe("not-registered");
   });
 });

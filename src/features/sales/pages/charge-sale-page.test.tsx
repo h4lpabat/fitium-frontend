@@ -313,9 +313,14 @@ describe("ChargeSalePage: reload while sending (I-1)", () => {
   });
 
   it("unlocks charging, keeping the cart, once the check proves it was not saved", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     storeAttemptSentBeforeReload();
     renderCharge(createTestQueryClient());
 
+    // The reload is the failure: the sale may still show up for 30 s.
+    expect(await screen.findByText("Comprobando si la venta se registró")).toBeInTheDocument();
+    await vi.advanceTimersByTimeAsync(30_000);
+    vi.useRealTimers();
     expect(await screen.findByText("La venta no se registró")).toBeInTheDocument();
     expect(await findConfirmButton()).not.toHaveAttribute("aria-disabled");
     expect(useSaleDraftStore.getState().lines).toHaveLength(1);

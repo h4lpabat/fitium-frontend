@@ -41,6 +41,7 @@ const saleAttemptSchema = z.object({
   calendarDay: z.string(),
   draftId: z.string().nullable().optional(),
   isAcknowledged: z.boolean().optional(),
+  failedAtMilliseconds: z.number().optional(),
 });
 
 /** Shape of the attempt kept in `sessionStorage` (checked when read back). */
