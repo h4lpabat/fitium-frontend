@@ -69,7 +69,8 @@ describe("formatDisplayName", () => {
   });
 
   it("normalizes combining accents to NFC before casing", () => {
-    const decomposed = "PROTEÍNA";
+    const decomposed = "PROTEI\u0301NA";
+    expect(decomposed).not.toBe(decomposed.normalize("NFC"));
     const result = formatDisplayName(decomposed);
     expect(result).toBe("Proteína");
     expect(result).toBe(result.normalize("NFC"));
@@ -115,7 +116,9 @@ describe("formatPersonName", () => {
   });
 
   it("handles NFC, digits and emoji without throwing", () => {
-    expect(formatPersonName("JOSÉ PÉREZ")).toBe("José Pérez");
+    const decomposedName = "JOSE\u0301 PE\u0301REZ";
+    expect(decomposedName).not.toBe(decomposedName.normalize("NFC"));
+    expect(formatPersonName(decomposedName)).toBe("Jos\u00e9 P\u00e9rez");
     expect(formatPersonName("12345")).toBe("12345");
     expect(formatPersonName("ana 💪")).toBe("Ana 💪");
   });
