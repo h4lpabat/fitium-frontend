@@ -66,6 +66,34 @@ function getShiftSalesDateRange(summary: CashRegisterSummary, now: Date) {
 }
 
 /**
+ * Runs the shift's requests on a signal of their own, linked to the query's:
+ * the query's cancellation reaches every request, and the first failure
+ * cancels the requests still running (no wasted pages).
+ */
+async function runWithLinkedAbort<TResult>(
+  signal: AbortSignal | undefined,
+  run: (linkedSignal: AbortSignal) => Promise<TResult>,
+): Promise<TResult> {
+  const controller = new AbortController();
+  const forwardAbort = () => controller.abort(signal?.reason);
+
+  if (signal?.aborted) {
+    forwardAbort();
+  } else {
+    signal?.addEventListener("abort", forwardAbort, { once: true });
+  }
+
+  try {
+    return await run(controller.signal);
+  } catch (error) {
+    controller.abort();
+    throw error;
+  } finally {
+    signal?.removeEventListener("abort", forwardAbort);
+  }
+}
+
+/**
  * Summary and movements of a shift. There is no movements endpoint: they are
  * built from the shift's sales (`GET /sales?cashRegisterId=`, every page) and
  * the register's payments (`GET /payments?cashRegisterId=`). The figures to
@@ -76,16 +104,18 @@ export async function getCashRegisterShift(
   signal?: AbortSignal,
   now: Date = new Date(),
 ): Promise<CashRegisterShift> {
-  const summary = await getCashRegisterSummary(cashRegisterId, signal);
-  const [sales, payments] = await Promise.all([
-    getAllSales(
+  return runWithLinkedAbort(signal, async (linkedSignal) => {
+    const [summary, payments] = await Promise.all([
+      getCashRegisterSummary(cashRegisterId, linkedSignal),
+      getPayments({ cashRegisterId }, linkedSignal),
+    ]);
+    const sales = await getAllSales(
       { cashRegisterId, ...getShiftSalesDateRange(summary, now) },
-      signal,
-    ),
-    getPayments({ cashRegisterId }, signal),
-  ]);
+      linkedSignal,
+    );
 
-  return { summary, movements: buildCashRegisterMovements(sales, payments) };
+    return { summary, movements: buildCashRegisterMovements(sales, payments) };
+  });
 }
 
 export async function openCashRegister(

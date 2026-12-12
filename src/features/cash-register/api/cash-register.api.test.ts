@@ -113,11 +113,11 @@ describe("getCashRegisterShift", () => {
 
     expect(getAllSales).toHaveBeenCalledWith(
       { cashRegisterId: "register-1", startDate: "2026-11-21", endDate: "2026-11-24" },
-      controller.signal,
+      expect.any(AbortSignal),
     );
     expect(getPayments).toHaveBeenCalledWith(
       { cashRegisterId: "register-1" },
-      controller.signal,
+      expect.any(AbortSignal),
     );
     expect(shift.summary).toEqual(SUMMARY_PAYLOAD);
     expect(shift.movements).toEqual([
@@ -149,17 +149,41 @@ describe("getCashRegisterShift", () => {
 
     expect(getAllSales).toHaveBeenCalledWith(
       { cashRegisterId: "register-1", startDate: "2026-11-21", endDate: "2026-11-22" },
-      undefined,
+      expect.any(AbortSignal),
     );
   });
 
-  it("does not read sales or payments when the summary is invalid", async () => {
+  it("does not read sales and cancels the payments request when the summary is invalid", async () => {
     get.mockResolvedValue(buildEnvelope({ ...SUMMARY_PAYLOAD, openedAt: null }));
+    getPayments.mockReturnValue(new Promise(() => {}));
 
     await expect(getCashRegisterShift("register-1")).rejects.toThrow(
       INCOMPLETE_CASH_REGISTER_SUMMARY_RESPONSE_MESSAGE,
     );
     expect(getAllSales).not.toHaveBeenCalled();
-    expect(getPayments).not.toHaveBeenCalled();
+    const paymentsSignal: AbortSignal = getPayments.mock.calls[0][1];
+    expect(paymentsSignal.aborted).toBe(true);
+  });
+
+  it("cancels the summary request when the payments request fails first", async () => {
+    get.mockReturnValue(new Promise(() => {}));
+    getPayments.mockRejectedValue(new Error("payments down"));
+
+    await expect(getCashRegisterShift("register-1")).rejects.toThrow("payments down");
+    const summarySignal: AbortSignal = get.mock.calls[0][1].signal;
+    expect(summarySignal.aborted).toBe(true);
+    expect(getAllSales).not.toHaveBeenCalled();
+  });
+
+  it("forwards a cancellation of the query to every request it started", async () => {
+    get.mockReturnValue(new Promise(() => {}));
+    getPayments.mockReturnValue(new Promise(() => {}));
+    const controller = new AbortController();
+
+    void getCashRegisterShift("register-1", controller.signal).catch(() => undefined);
+    controller.abort();
+
+    expect(get.mock.calls[0][1].signal.aborted).toBe(true);
+    expect(getPayments.mock.calls[0][1].aborted).toBe(true);
   });
 });
