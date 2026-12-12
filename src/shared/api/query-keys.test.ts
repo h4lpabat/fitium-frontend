@@ -86,4 +86,36 @@ describe("queryKeys", () => {
   it("sales: one detail entry per sale under the sales prefix", () => {
     expect(queryKeys.sales.detail("s1")).toEqual(["sales", "detail", "s1"]);
   });
+  it("dashboard: every widget key lives under the dashboard prefix and carries its filters", () => {
+    const range = { startDate: "2026-11-12", endDate: "2026-12-11" };
+
+    expect(queryKeys.dashboard.all).toEqual(["dashboard"]);
+    expect(queryKeys.dashboard.summary(range)).toEqual(["dashboard", "summary", range]);
+    expect(queryKeys.dashboard.revenue(range, "week")).toEqual([
+      "dashboard",
+      "revenue",
+      range,
+      "week",
+    ]);
+    expect(queryKeys.dashboard.paymentsByMethod(range)).toEqual([
+      "dashboard",
+      "payments-by-method",
+      range,
+    ]);
+    expect(queryKeys.dashboard.topProducts(range)).toEqual(["dashboard", "top-products", range]);
+    expect(queryKeys.dashboard.salesByCategory(range)).toEqual([
+      "dashboard",
+      "sales-by-category",
+      range,
+    ]);
+    expect(queryKeys.dashboard.newCustomers(range, "month")).toEqual([
+      "dashboard",
+      "new-customers",
+      range,
+      "month",
+    ]);
+    expect(queryKeys.dashboard.memberships(range)).toEqual(["dashboard", "memberships", range]);
+    // Stock is a snapshot of today: it never depends on the period.
+    expect(queryKeys.dashboard.stock()).toEqual(["dashboard", "stock"]);
+  });
 });
