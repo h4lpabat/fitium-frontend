@@ -87,9 +87,10 @@ type UseCreatePlanMutationOptions = {
 };
 
 /**
- * Creates a plan without ever duplicating it: blocks names already listed,
- * maps a 409 to the name field and, after an uncertain failure, checks the
- * list before allowing a resend.
+ * Creates a plan avoiding duplicates (the backend does not prevent them):
+ * re-reads the list and blocks names already in it, and after an uncertain
+ * failure looks for the new plan before allowing a resend. A 409 (not sent by
+ * the backend today, see `isPlanNameConflictError`) also goes to the name field.
  */
 export function useCreatePlanMutation({
   onCreated,
