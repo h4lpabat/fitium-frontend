@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import appSource from "@/app/App.tsx?raw";
+
 import * as dashboardPublicApi from "./index";
 
 /**
@@ -28,5 +30,9 @@ describe("dashboard feature imports", () => {
 
   it("exposes the dashboard page through its public index", () => {
     expect(dashboardPublicApi.Dashboard).toBeTypeOf("function");
+  });
+  it("the app routes import the dashboard through its public index", () => {
+    expect(appSource).toContain('import { Dashboard } from "@/features/dashboard";');
+    expect(appSource).not.toMatch(/from "@\/features\/dashboard\//);
   });
 });

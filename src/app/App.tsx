@@ -16,7 +16,7 @@ import { CategoryList } from "@/features/categories/pages/category-list-page";
 import { ChangeUserPassword } from "@/features/account/pages/change-user-password-page";
 import { CustomerList } from "@/features/customers/pages/customer-list-page";
 import { CustomerDetail } from "@/features/customers/pages/customer-detail-page";
-import { Dashboard } from "@/features/dashboard/pages/dashboard-page";
+import { Dashboard } from "@/features/dashboard";
 import { InventoryMovements } from "@/features/inventory/pages/inventory-movements-page";
 import { Login } from "@/features/auth/pages/login-page";
 import { CurrentMembershipsPage } from "@/features/memberships/pages/current-memberships-page";
