@@ -32,6 +32,20 @@ export function getBusinessCalendarDay(instant: Date = new Date()): string {
   );
 }
 
+/** Instant of the next 00:00 in Bogota after `instant` (strictly later). */
+export function getNextBusinessDayStart(instant: Date = new Date()): Date {
+  const businessClock = new Date(
+    instant.getTime() + BUSINESS_UTC_OFFSET_MILLISECONDS,
+  );
+  const nextUtcMidnight = Date.UTC(
+    businessClock.getUTCFullYear(),
+    businessClock.getUTCMonth(),
+    businessClock.getUTCDate() + 1,
+  );
+
+  return new Date(nextUtcMidnight - BUSINESS_UTC_OFFSET_MILLISECONDS);
+}
+
 /** `YYYY-MM-DD` as a `Date` at 00:00Z; `null` if malformed or nonexistent. */
 export function parseCalendarDay(value: string): Date | null {
   const match = CALENDAR_DAY_PATTERN.exec(value);

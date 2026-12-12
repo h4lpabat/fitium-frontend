@@ -5,6 +5,7 @@ const CASH_REGISTER_HISTORY_KEY = ["cash-registers", "history"] as const;
 const MEMBERSHIPS_DIRECTORY_KEY = ["memberships", "directory"] as const;
 const SALES_ROOT_KEY = ["sales"] as const;
 const SALES_LIST_KEY = ["sales", "list"] as const;
+const DASHBOARD_ROOT_KEY = ["dashboard"] as const;
 
 /**
  * Centralized React Query keys: the single source of truth. Feature constants
@@ -62,5 +63,25 @@ export const queryKeys = {
         : ([...SALES_LIST_KEY, filters] as const),
     /** Full sale (`GET /sales/:id`). */
     detail: (id: string) => [...SALES_ROOT_KEY, "detail", id] as const,
+  },
+  dashboard: {
+    all: DASHBOARD_ROOT_KEY,
+    /** One key per widget; the period (and granularity) is part of the key. */
+    summary: <TRange>(range: TRange) =>
+      [...DASHBOARD_ROOT_KEY, "summary", range] as const,
+    revenue: <TRange, TGranularity>(range: TRange, granularity: TGranularity) =>
+      [...DASHBOARD_ROOT_KEY, "revenue", range, granularity] as const,
+    paymentsByMethod: <TRange>(range: TRange) =>
+      [...DASHBOARD_ROOT_KEY, "payments-by-method", range] as const,
+    topProducts: <TRange>(range: TRange) =>
+      [...DASHBOARD_ROOT_KEY, "top-products", range] as const,
+    salesByCategory: <TRange>(range: TRange) =>
+      [...DASHBOARD_ROOT_KEY, "sales-by-category", range] as const,
+    newCustomers: <TRange, TGranularity>(range: TRange, granularity: TGranularity) =>
+      [...DASHBOARD_ROOT_KEY, "new-customers", range, granularity] as const,
+    /** Snapshot of today's inventory: it never depends on the period. */
+    stock: () => [...DASHBOARD_ROOT_KEY, "stock"] as const,
+    memberships: <TRange>(range: TRange) =>
+      [...DASHBOARD_ROOT_KEY, "memberships", range] as const,
   },
 } as const;

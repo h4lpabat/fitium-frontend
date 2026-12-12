@@ -53,7 +53,12 @@ export type QueryStateViewProps<TData> = {
    * with the size of the final content (avoids layout shift).
    */
   loading?: ReactNode;
-  titleAs?: "h1" | "h2";
+  titleAs?: "h1" | "h2" | "h3";
   compact?: boolean;
+  /**
+   * `false` keeps the error out of the live `alert` role (a labelled region
+   * instead). Default `true`.
+   */
+  announceError?: boolean;
   children: (data: TData, meta: QueryContentMeta) => ReactNode;
 };
