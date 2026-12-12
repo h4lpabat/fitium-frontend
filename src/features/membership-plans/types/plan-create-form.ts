@@ -110,27 +110,29 @@ function getDurationError(
   return null;
 }
 
-export const planCreateSchema = z
+// The duration message depends on the unit, so both live in one sub-object:
+// its check runs even when other fields (name, price) are invalid.
+const durationSchema = z
   .object({
-    name: nameSchema,
-    price: priceSchema,
-    // The message depends on the unit, so the value is checked below.
-    durationValue: z.union([z.number(), z.nan()]).optional(),
-    durationUnit: z.enum(
+    value: z.union([z.number(), z.nan()]).optional(),
+    unit: z.enum(
       ["days", "months"],
       "Elige si la duración es en días o en meses.",
     ),
   })
-  .superRefine(({ durationValue, durationUnit }, context) => {
-    const message = getDurationError(durationValue, durationUnit);
+  .superRefine(({ value, unit }, context) => {
+    const message = getDurationError(value, unit);
     if (message) {
-      context.addIssue({ code: "custom", path: ["durationValue"], message });
+      context.addIssue({ code: "custom", path: ["value"], message });
     }
   })
-  .transform((values) => ({
-    ...values,
-    durationValue: values.durationValue as number,
-  }));
+  .transform(({ value, unit }) => ({ value: value as number, unit }));
+
+export const planCreateSchema = z.object({
+  name: nameSchema,
+  price: priceSchema,
+  duration: durationSchema,
+});
 
 /** What the inputs hold (empty or unparsable numbers included). */
 export type PlanCreateFormInput = z.input<typeof planCreateSchema>;
@@ -141,20 +143,18 @@ export type PlanCreateFormValues = z.output<typeof planCreateSchema>;
 export const EMPTY_PLAN_CREATE_VALUES = {
   name: "",
   price: undefined,
-  durationValue: undefined,
-  durationUnit: "months",
+  duration: { value: undefined, unit: "months" },
 } satisfies Partial<Record<keyof PlanCreateFormInput, unknown>>;
 
 /** Exactly one duration, as the backend requires (days XOR months). */
 export function toCreatePlanRequest({
   name,
   price,
-  durationValue,
-  durationUnit,
+  duration,
 }: PlanCreateFormValues): CreatePlanRequest {
-  return durationUnit === "days"
-    ? { name, price, durationDays: durationValue }
-    : { name, price, durationMonths: durationValue };
+  return duration.unit === "days"
+    ? { name, price, durationDays: duration.value }
+    : { name, price, durationMonths: duration.value };
 }
 
 function toComparableName(name: string) {

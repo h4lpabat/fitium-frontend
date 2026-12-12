@@ -43,8 +43,7 @@ const monthlyPlan: MembershipPlan = {
 const biweeklyValues: PlanCreateFormValues = {
   name: "Quincenal",
   price: 35000,
-  durationValue: 15,
-  durationUnit: "days",
+  duration: { value: 15, unit: "days" },
 };
 
 const createdBiweekly: MembershipPlan = {

@@ -10,8 +10,7 @@ import {
 const validValues: PlanCreateFormValues = {
   name: "Mensual",
   price: 50000,
-  durationValue: 1,
-  durationUnit: "months",
+  duration: { value: 1, unit: "months" },
 };
 
 /** First message the form would show for the given values. */
@@ -20,7 +19,7 @@ function firstError(values: Record<string, unknown>, field: string) {
   if (result.success) {
     return undefined;
   }
-  return result.error.issues.find((issue) => issue.path[0] === field)
+  return result.error.issues.find((issue) => issue.path.join(".") === field)
     ?.message;
 }
 
@@ -93,10 +92,10 @@ describe("planCreateSchema - duration (days 1–365 or months 1–12)", () => {
     ["months", Number.NaN, "La duración en meses debe ser un número entero."],
     ["months", 0, "La duración en meses debe ser al menos 1."],
     ["months", 13, "La duración en meses no puede superar 12."],
-  ])("unit %s rejects %s with «%s»", (durationUnit, durationValue, message) => {
-    expect(
-      firstError({ durationUnit, durationValue }, "durationValue"),
-    ).toBe(message);
+  ])("unit %s rejects %s with «%s»", (unit, value, message) => {
+    expect(firstError({ duration: { unit, value } }, "duration.value")).toBe(
+      message,
+    );
   });
 
   it.each([
@@ -104,14 +103,16 @@ describe("planCreateSchema - duration (days 1–365 or months 1–12)", () => {
     ["days", 365],
     ["months", 1],
     ["months", 12],
-  ])("unit %s accepts %s", (durationUnit, durationValue) => {
+  ])("unit %s accepts %s", (unit, value) => {
     expect(
-      firstError({ durationUnit, durationValue }, "durationValue"),
+      firstError({ duration: { unit, value } }, "duration.value"),
     ).toBeUndefined();
   });
 
   it("requires a known unit", () => {
-    expect(firstError({ durationUnit: "weeks" }, "durationUnit")).toBe(
+    expect(
+      firstError({ duration: { unit: "weeks", value: 1 } }, "duration.unit"),
+    ).toBe(
       "Elige si la duración es en días o en meses.",
     );
   });
@@ -131,8 +132,7 @@ describe("toCreatePlanRequest", () => {
       toCreatePlanRequest({
         ...validValues,
         name: "Quincenal",
-        durationValue: 15,
-        durationUnit: "days",
+        duration: { value: 15, unit: "days" },
       }),
     ).toEqual({ name: "Quincenal", price: 50000, durationDays: 15 });
   });
@@ -153,5 +153,25 @@ describe("findPlanByName", () => {
 
   it("returns undefined when no plan has that name", () => {
     expect(findPlanByName(plans, "Trimestral")).toBeUndefined();
+  });
+});
+
+describe("planCreateSchema - errors appear together", () => {
+  it("reports the duration error even when the name and price are also wrong", () => {
+    const result = planCreateSchema.safeParse({
+      name: "",
+      price: undefined,
+      duration: { value: 13, unit: "months" },
+    });
+
+    expect(result.success).toBe(false);
+    const messages = result.error?.issues.map((issue) => issue.message);
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        "El nombre del plan es obligatorio.",
+        "Ingresa el precio.",
+        "La duración en meses no puede superar 12.",
+      ]),
+    );
   });
 });
