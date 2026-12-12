@@ -7,6 +7,7 @@ import { EmptyState } from "@/shared/ui/molecules/state-view";
 import { Button } from "@/shared/ui";
 
 import { MembershipPlanTable } from "../components/membership-plan-table";
+import { PlanCreateDialog } from "../components/plan-create-dialog";
 import { PlanEditDialog } from "../components/plan-edit-dialog";
 import { PLAN_LIST_HEADING_ID } from "../components/plan-list-heading";
 import { PlanStats } from "../components/plan-stats";
@@ -16,9 +17,7 @@ import { usePlanListDialogs } from "../hooks/use-plan-list-dialogs";
 import { usePlansQuery } from "../hooks/use-plans-query";
 
 function MembershipPlanList() {
-  // "Nuevo plan" está pendiente (diálogo de creación desactivado más abajo).
-  // El prefijo "_" evita el aviso de variable sin usar sin cambiar nada.
-  const [_isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const createButtonRef = useRef<HTMLButtonElement>(null);
 
   const plansQuery = usePlansQuery();
@@ -31,12 +30,6 @@ function MembershipPlanList() {
     getRowTrigger,
   } = usePlanListDialogs();
 
-  // Se usará al reactivar el diálogo de "Nuevo plan" (ver bloque comentado):
-  // const restoreCreateFocus = useCallback((event: Event) => {
-  //   event.preventDefault();
-  //   createButtonRef.current?.focus();
-  // }, []);
-
   return (
     <div className="space-y-8">
       <PageHeader
@@ -47,7 +40,7 @@ function MembershipPlanList() {
             ref={createButtonRef}
             onClick={() => setIsCreateOpen(true)}
           >
-            <Plus />
+            <Plus aria-hidden="true" />
             Nuevo plan
           </Button>
         }
@@ -66,6 +59,12 @@ function MembershipPlanList() {
             icon={Layers}
             title="Todavía no hay planes"
             description="Crea tu primer plan para empezar a organizar las membresías."
+            actions={
+              <Button onClick={() => setIsCreateOpen(true)}>
+                <Plus aria-hidden="true" />
+                Crea tu primer plan
+              </Button>
+            }
           />
         }
       >
@@ -81,12 +80,12 @@ function MembershipPlanList() {
         )}
       </QueryStateView>
 
-      {/* <PlanCreateDialog
-        open={_isCreateOpen}
+      <PlanCreateDialog
+        open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
-        onCloseAutoFocus={restoreCreateFocus}
+        fallbackFocus={createButtonRef}
       />
-*/}
+
       <PlanEditDialog
         open={openDialog === "edit"}
         onOpenChange={handleDialogOpenChange("edit")}

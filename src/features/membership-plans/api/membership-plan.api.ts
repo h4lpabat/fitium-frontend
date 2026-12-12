@@ -1,5 +1,3 @@
-import axios from "axios";
-
 import { getApiErrorMessage, http, type ApiResponse } from "@/shared/api/http";
 
 import type {
@@ -10,6 +8,7 @@ import { parseMembershipPlanResponse } from "./membership-plan-response";
 
 export type { MembershipPlan };
 export { PlanResponseContractError } from "./membership-plan-response";
+export { isPlanNameConflictError } from "./plan-api-errors";
 
 export async function getMembershipPlans(): Promise<MembershipPlan[]> {
   const response =
@@ -59,9 +58,4 @@ export function getPlanErrorMessage(
   fallback = "No se pudo completar la operación. Inténtalo de nuevo.",
 ): string {
   return getApiErrorMessage(error, fallback);
-}
-
-/** `409` on create: the server already has a plan like this one (duplicate). */
-export function isPlanNameConflictError(error: unknown): boolean {
-  return axios.isAxiosError(error) && error.response?.status === 409;
 }

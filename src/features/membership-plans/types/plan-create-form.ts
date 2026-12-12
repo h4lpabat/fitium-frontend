@@ -20,10 +20,12 @@ export const PLAN_DURATION_LIMITS = {
 
 export type PlanDurationUnit = keyof typeof PLAN_DURATION_LIMITS;
 
+// Intentional: rejecting control characters is the point of this pattern.
+// eslint-disable-next-line no-control-regex
 const CONTROL_CHARS_PATTERN = /[\u0000-\u001F\u007F]/;
 const INVISIBLE_CHARS_PATTERN =
   /[​-‏‪-‮⁦-⁩﻿]/;
-const PLAN_NAME_PATTERN = /^[\p{L}\p{N} .,'()\/#%+&°_\-]+$/u;
+const PLAN_NAME_PATTERN = /^[\p{L}\p{N} .,'()/#%+&°_-]+$/u;
 const HAS_LETTER_OR_DIGIT_PATTERN = /[\p{L}\p{N}]/u;
 
 const NAME_REQUIRED_MESSAGE = "El nombre del plan es obligatorio.";
@@ -140,11 +142,11 @@ export type PlanCreateFormInput = z.input<typeof planCreateSchema>;
 export type PlanCreateFormValues = z.output<typeof planCreateSchema>;
 
 // Price and duration start empty: there is no "0" to delete before typing.
-export const EMPTY_PLAN_CREATE_VALUES = {
+export const EMPTY_PLAN_CREATE_VALUES: Partial<PlanCreateFormInput> = {
   name: "",
   price: undefined,
   duration: { value: undefined, unit: "months" },
-} satisfies Partial<Record<keyof PlanCreateFormInput, unknown>>;
+};
 
 /** Exactly one duration, as the backend requires (days XOR months). */
 export function toCreatePlanRequest({

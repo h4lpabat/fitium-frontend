@@ -10,9 +10,9 @@ import {
   createMembershipPlan,
   getMembershipPlans,
   getPlanErrorMessage,
-  isPlanNameConflictError,
-  PlanResponseContractError,
 } from "../api/membership-plan.api";
+import { PlanResponseContractError } from "../api/membership-plan-response";
+import { isPlanNameConflictError } from "../api/plan-api-errors";
 import type { MembershipPlan } from "../types/membership-plan";
 import {
   findPlanByName,
