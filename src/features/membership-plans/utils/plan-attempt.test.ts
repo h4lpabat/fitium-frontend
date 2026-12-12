@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { MembershipPlan } from "../types/membership-plan";
-import { checkAttemptInList } from "./plan-attempt";
+import { checkAttemptInList, isSameRequest } from "./plan-attempt";
 
 const knownMonthly: MembershipPlan = {
   id: "plan-1",
@@ -52,5 +52,21 @@ describe("checkAttemptInList", () => {
         knownPlanIds: ["plan-1", "plan-9"],
       }),
     ).toBe("name-taken");
+  });
+});
+
+describe("isSameRequest", () => {
+  const request = { name: "Quincenal", price: 35000, durationDays: 15 };
+
+  it("ignores case and spacing in the name", () => {
+    expect(isSameRequest(request, { ...request, name: " quincenal " })).toBe(true);
+  });
+
+  it.each([
+    ["name", { ...request, name: "Quincenal Plus" }],
+    ["price", { ...request, price: 36000 }],
+    ["duration", { name: "Quincenal", price: 35000, durationMonths: 15 }],
+  ])("differs when the %s changed", (_field, other) => {
+    expect(isSameRequest(request, other)).toBe(false);
   });
 });

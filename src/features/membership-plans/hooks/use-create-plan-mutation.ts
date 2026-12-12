@@ -17,6 +17,7 @@ import { isPlanNameConflictError } from "../api/plan-api-errors";
 import type { MembershipPlan } from "../types/membership-plan";
 import {
   checkAttemptInList,
+  isSameRequest,
   type AttemptCheckResult,
   type PlanCreateAttempt,
 } from "../utils/plan-attempt";
@@ -210,7 +211,11 @@ export function useCreatePlanMutation({
     if (isBusyRef.current) {
       return;
     }
-    if (verification.status !== "unknown") {
+    // Edited after an unverified failure: a new attempt (with the duplicate check).
+    if (
+      verification.status !== "unknown" ||
+      !isSameRequest(verification.attempt.request, toCreatePlanRequest(values))
+    ) {
       void send(values);
       return;
     }

@@ -304,6 +304,39 @@ describe("useCreatePlanMutation", () => {
     expect(createMembershipPlan).toHaveBeenCalledTimes(1);
   });
 
+  it("after an unverified failure, a retry with edited values is a new attempt (the edits are not dropped)", async () => {
+    vi.mocked(createMembershipPlan)
+      .mockRejectedValueOnce(networkError())
+      .mockResolvedValueOnce({ ...createdBiweekly, id: "plan-10", name: "Quincenal Plus" });
+    vi.mocked(getMembershipPlans)
+      .mockResolvedValueOnce([monthlyPlan])
+      .mockRejectedValueOnce(networkError())
+      .mockResolvedValue([monthlyPlan, createdBiweekly]);
+    const { result, onCreated } = setup();
+
+    act(() => result.current.submit(biweeklyValues));
+    await waitFor(() =>
+      expect(result.current.errorMessage).toMatch(/No pudimos confirmar/),
+    );
+
+    act(() =>
+      result.current.submit({ ...biweeklyValues, name: "Quincenal Plus" }),
+    );
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(createMembershipPlan).toHaveBeenLastCalledWith({
+      name: "Quincenal Plus",
+      price: 35000,
+      durationDays: 15,
+    });
+    expect(toast.success).not.toHaveBeenCalledWith(
+      "Plan creado",
+      expect.objectContaining({
+        description: "Comprobamos que «Quincenal» quedó guardado.",
+      }),
+    );
+  });
+
   it.each([502, 503, 504])(
     "treats a gateway %s as uncertain: re-reads the list and finishes without sending again",
     async (status) => {

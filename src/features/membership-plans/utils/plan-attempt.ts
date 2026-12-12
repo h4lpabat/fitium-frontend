@@ -42,3 +42,16 @@ export function checkAttemptInList(
   );
   return isOurs ? "created" : "name-taken";
 }
+
+/** Same plan request (name compared ignoring case and spacing). */
+export function isSameRequest(
+  first: CreatePlanRequest,
+  second: CreatePlanRequest,
+): boolean {
+  return (
+    toComparableName(first.name) === toComparableName(second.name) &&
+    first.price === second.price &&
+    (first.durationDays ?? 0) === (second.durationDays ?? 0) &&
+    (first.durationMonths ?? 0) === (second.durationMonths ?? 0)
+  );
+}
