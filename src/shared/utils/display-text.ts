@@ -9,7 +9,8 @@
  * Edge-case decisions:
  * - Letters glued to digits follow the casing of the rest of the word: "2X1" -> "2x1",
  *   "10KG" -> "10kg" (no unit spacing is added).
- * - No capital is added when a digit precedes the first letter: "3 MESES" -> "3 meses".
+ * - No capital is added when a digit precedes the first cased letter: "3 MESES" -> "3 meses",
+ *   "4ºC AGUA" -> "4ºc agua".
  * - Text without cased letters (digits, symbols, emoji) is returned unchanged.
  * - Input is NFC-normalized, so combining accents become single characters.
  * - Non-string input returns "" instead of throwing.
@@ -24,7 +25,8 @@ export const CANONICAL_DISPLAY_TERMS: readonly string[] = ["VIP", "TRX", "HIIT",
 const PERSON_NAME_PARTICLES = new Set(["de", "del", "la", "las", "los", "y", "e", "da", "van", "von"]);
 
 const WHITESPACE_RUN = /\s+/g;
-const FIRST_LETTER = /\p{L}/u;
+/** Only letters that have case (º, ª or CJK characters are skipped). */
+const FIRST_CASED_LETTER = /[\p{Lu}\p{Ll}\p{Lt}]/u;
 const ANY_DIGIT = /\p{N}/u;
 const PERSON_WORD_SEPARATORS = /([-'’])/;
 
@@ -65,7 +67,7 @@ function isSingleCase(text: string) {
 }
 
 function capitalizeFirstLetter(text: string) {
-  const match = FIRST_LETTER.exec(text);
+  const match = FIRST_CASED_LETTER.exec(text);
 
   if (!match) {
     return text;

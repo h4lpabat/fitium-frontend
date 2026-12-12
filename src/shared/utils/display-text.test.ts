@@ -65,6 +65,12 @@ describe("formatDisplayName", () => {
     expect(formatDisplayName("2X1 EN PROTE\u00cdNA")).toBe("2x1 en prote\u00edna");
   });
 
+  it("capitalizes the first cased letter, skipping letters without case", () => {
+    expect(formatDisplayName("\u00baPLAN ESPECIAL")).toBe("\u00baPlan especial");
+    expect(formatDisplayName("\u65e5\u672c KARATE")).toBe("\u65e5\u672c Karate");
+    expect(formatDisplayName("4\u00baC AGUA")).toBe("4\u00bac agua");
+  });
+
   it("returns digit-only and symbol-only text unchanged", () => {
     expect(formatDisplayName("2024")).toBe("2024");
     expect(formatDisplayName(" 10 - 20 ")).toBe("10 - 20");
