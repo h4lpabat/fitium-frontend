@@ -27,6 +27,15 @@ function getGreetingName(userName: string | undefined): string {
   return isPersonNameParticle(firstWord) ? formattedName : firstWord;
 }
 
+/** "Hola, Ana." without doubling the dot of names that end in initials ("Hola, J.P."). */
+function buildPageDescription(greetingName: string): string {
+  if (!greetingName) return PAGE_DESCRIPTION;
+
+  const greetingEnd = greetingName.endsWith(".") ? "" : ".";
+
+  return `Hola, ${greetingName}${greetingEnd} ${PAGE_DESCRIPTION}`;
+}
+
 function Dashboard() {
   const user = useAuthStore((state) => state.user);
   const greetingName = getGreetingName(user?.name);
@@ -37,7 +46,7 @@ function Dashboard() {
     <div className="space-y-8">
       <PageHeader
         title="Dashboard"
-        description={greetingName ? `Hola, ${greetingName}. ${PAGE_DESCRIPTION}` : PAGE_DESCRIPTION}
+        description={buildPageDescription(greetingName)}
         action={
           <Button asChild>
             <Link to="/cajas">

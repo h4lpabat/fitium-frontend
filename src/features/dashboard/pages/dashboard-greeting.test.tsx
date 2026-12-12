@@ -55,7 +55,8 @@ describe("Dashboard greeting", () => {
     signInAs("J.P. MORGAN");
     renderWithProviders(<Dashboard />);
 
-    expect(await screen.findByText(/^Hola, J\.P\.\. /)).toBeInTheDocument();
+    expect(await screen.findByText(/^Hola, J\.P\. Este es el pulso/)).toBeInTheDocument();
+    expect(screen.queryByText(/J\.P\.\./)).not.toBeInTheDocument();
   });
 
   it("omits the greeting for a blank name", async () => {
