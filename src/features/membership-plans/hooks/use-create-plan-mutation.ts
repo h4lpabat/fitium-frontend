@@ -29,6 +29,8 @@ import {
 export const DUPLICATE_PLAN_NAME_MESSAGE = "Ya existe un plan con este nombre.";
 export const PLAN_NOT_SAVED_MESSAGE =
   "Comprobamos que el plan no se guardó. Revisa tu conexión e inténtalo de nuevo.";
+export const PLAN_LIST_UNAVAILABLE_MESSAGE =
+  "No pudimos revisar la lista de planes para evitar duplicados. Revisa tu conexión e inténtalo de nuevo.";
 export const PLAN_UNVERIFIED_MESSAGE =
   "No pudimos confirmar si el plan se guardó. Al volver a intentarlo lo comprobaremos primero para no crearlo dos veces.";
 
@@ -38,13 +40,26 @@ export const PLAN_UNVERIFIED_MESSAGE =
  */
 type Verification =
   | { status: "idle" }
+  | { status: "reading-list" }
   | { status: "checking" }
   | { status: "not-saved" }
+  | { status: "list-unavailable" }
   | { status: "unknown"; attempt: PlanCreateAttempt };
 
 type VerificationResult = AttemptCheckResult | "unknown";
 
 const IDLE: Verification = { status: "idle" };
+
+/** Message that replaces the mutation error while in each state (`null` = none). */
+const VERIFICATION_MESSAGES: Partial<
+  Record<Verification["status"], string | null>
+> = {
+  "reading-list": null,
+  checking: null,
+  "not-saved": PLAN_NOT_SAVED_MESSAGE,
+  "list-unavailable": PLAN_LIST_UNAVAILABLE_MESSAGE,
+  unknown: PLAN_UNVERIFIED_MESSAGE,
+};
 
 /** A proxy gave up: the backend may have committed the plan anyway. */
 const GATEWAY_FAILURE_STATUSES = new Set([502, 503, 504]);
@@ -124,12 +139,7 @@ export function useCreatePlanMutation({
 
     let result: VerificationResult;
     try {
-      const plans = await queryClient.fetchQuery<MembershipPlan[]>({
-        queryKey: queryKeys.plans.all,
-        queryFn: getMembershipPlans,
-        staleTime: 0,
-      });
-      result = checkAttemptInList(plans, attempt);
+      result = checkAttemptInList(await fetchFreshPlans(), attempt);
     } catch {
       result = "unknown";
     }
@@ -158,17 +168,38 @@ export function useCreatePlanMutation({
     return result;
   }
 
-  function send(values: PlanCreateFormValues) {
-    const cachedPlans =
-      queryClient.getQueryData<MembershipPlan[]>(queryKeys.plans.all) ?? [];
-    if (findPlanByName(cachedPlans, values.name)) {
+  /** Never trusts the cache: another device may have created plans meanwhile. */
+  function fetchFreshPlans() {
+    return queryClient.fetchQuery<MembershipPlan[]>({
+      queryKey: queryKeys.plans.all,
+      queryFn: getMembershipPlans,
+      staleTime: 0,
+    });
+  }
+
+  async function send(values: PlanCreateFormValues) {
+    isBusyRef.current = true;
+    setVerification({ status: "reading-list" });
+
+    let currentPlans: MembershipPlan[];
+    try {
+      currentPlans = await fetchFreshPlans();
+    } catch {
+      isBusyRef.current = false;
+      setVerification({ status: "list-unavailable" });
+      return;
+    }
+
+    if (findPlanByName(currentPlans, values.name)) {
+      isBusyRef.current = false;
+      setVerification(IDLE);
       onNameConflict(DUPLICATE_PLAN_NAME_MESSAGE);
       return;
     }
-    isBusyRef.current = true;
+
     attemptRef.current = {
       request: toCreatePlanRequest(values),
-      knownPlanIds: cachedPlans.map((plan) => plan.id),
+      knownPlanIds: currentPlans.map((plan) => plan.id),
     };
     setVerification(IDLE);
     mutation.mutate(values);
@@ -179,13 +210,13 @@ export function useCreatePlanMutation({
       return;
     }
     if (verification.status !== "unknown") {
-      send(values);
+      void send(values);
       return;
     }
     // A previous attempt may exist on the server: prove it does not first.
     void verifyCreated(verification.attempt).then((result) => {
       if (result === "not-found") {
-        send(values);
+        void send(values);
       }
     });
   }
@@ -198,19 +229,21 @@ export function useCreatePlanMutation({
   const isVerifying = verification.status === "checking";
   const conflictHidden = isPlanNameConflictError(mutation.error);
 
+  const stateMessage = VERIFICATION_MESSAGES[verification.status];
   const errorMessage =
-    verification.status === "not-saved"
-      ? PLAN_NOT_SAVED_MESSAGE
-      : verification.status === "unknown"
-        ? PLAN_UNVERIFIED_MESSAGE
-        : verification.status === "checking" || conflictHidden
-          ? null
-          : mutation.errorMessage;
+    stateMessage !== undefined
+      ? stateMessage
+      : conflictHidden
+        ? null
+        : mutation.errorMessage;
 
   return {
     submit,
     reset,
-    isPending: mutation.isPending || isVerifying,
+    isPending:
+      mutation.isPending ||
+      isVerifying ||
+      verification.status === "reading-list",
     isVerifying,
     errorMessage,
   };

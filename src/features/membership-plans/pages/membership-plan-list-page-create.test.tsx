@@ -195,7 +195,10 @@ describe("MembershipPlanList - nuevo plan", () => {
     const { trigger, dialog } = await openCreateDialog(user);
     await fillBiweekly(user, dialog);
 
-    vi.mocked(getMembershipPlans).mockResolvedValue([monthlyPlan, biweeklyPlan]);
+    // Read before sending (duplicate check), then the refreshed list.
+    vi.mocked(getMembershipPlans)
+      .mockResolvedValueOnce([monthlyPlan])
+      .mockResolvedValue([monthlyPlan, biweeklyPlan]);
     await user.click(submitButton(dialog));
 
     await waitFor(() => expect(dialog).not.toBeInTheDocument());

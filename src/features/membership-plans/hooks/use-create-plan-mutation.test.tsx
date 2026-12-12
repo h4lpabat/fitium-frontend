@@ -92,8 +92,16 @@ function setup(cachedPlans: MembershipPlan[] = [monthlyPlan]) {
   return { result, queryClient, invalidateQueries, onCreated, onNameConflict };
 }
 
+/** The list read right before sending, then what every later read returns. */
+function listAfterSend(plans: MembershipPlan[]) {
+  vi.mocked(getMembershipPlans)
+    .mockResolvedValueOnce([monthlyPlan])
+    .mockResolvedValue(plans);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(getMembershipPlans).mockResolvedValue([monthlyPlan]);
 });
 
 describe("useCreatePlanMutation", () => {
@@ -130,15 +138,55 @@ describe("useCreatePlanMutation", () => {
     expect(createMembershipPlan).toHaveBeenCalledTimes(1);
   });
 
-  it("blocks a name already in the list (ignoring case) without calling the server", () => {
+  it("blocks a name already in the list (ignoring case) without calling the server", async () => {
     const { result, onNameConflict } = setup();
 
     act(() => result.current.submit({ ...biweeklyValues, name: "mensual" }));
 
-    expect(onNameConflict).toHaveBeenCalledWith(
-      "Ya existe un plan con este nombre.",
+    await waitFor(() =>
+      expect(onNameConflict).toHaveBeenCalledWith(
+        "Ya existe un plan con este nombre.",
+      ),
     );
     expect(createMembershipPlan).not.toHaveBeenCalled();
+  });
+
+  it("re-reads the list before sending: a plan another device just created blocks the name", async () => {
+    vi.mocked(getMembershipPlans).mockResolvedValue([
+      monthlyPlan,
+      createdBiweekly,
+    ]);
+    const { result, onNameConflict } = setup([monthlyPlan]);
+
+    act(() => result.current.submit(biweeklyValues));
+
+    await waitFor(() =>
+      expect(onNameConflict).toHaveBeenCalledWith(
+        "Ya existe un plan con este nombre.",
+      ),
+    );
+    expect(createMembershipPlan).not.toHaveBeenCalled();
+  });
+
+  it("if the list cannot be read before sending, does not send and asks to retry", async () => {
+    vi.mocked(getMembershipPlans).mockRejectedValueOnce(networkError());
+    vi.mocked(createMembershipPlan).mockResolvedValue(createdBiweekly);
+    const { result, onCreated } = setup();
+
+    act(() => result.current.submit(biweeklyValues));
+
+    await waitFor(() =>
+      expect(result.current.errorMessage).toBe(
+        "No pudimos revisar la lista de planes para evitar duplicados. Revisa tu conexión e inténtalo de nuevo.",
+      ),
+    );
+    expect(createMembershipPlan).not.toHaveBeenCalled();
+    expect(result.current.isPending).toBe(false);
+
+    act(() => result.current.submit(biweeklyValues));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(createMembershipPlan).toHaveBeenCalledTimes(1);
   });
 
   it("reports a 409 from the server as a name conflict, not as a general error", async () => {
@@ -170,12 +218,13 @@ describe("useCreatePlanMutation", () => {
       expect(result.current.errorMessage).toBe("El precio mínimo es 3.000"),
     );
     expect(onCreated).not.toHaveBeenCalled();
-    expect(getMembershipPlans).not.toHaveBeenCalled();
+    // Only the duplicate check before sending; no verification afterwards.
+    expect(getMembershipPlans).toHaveBeenCalledTimes(1);
   });
 
   it("after a lost connection re-reads the list and, if the plan is there, finishes without sending again", async () => {
     vi.mocked(createMembershipPlan).mockRejectedValue(networkError());
-    vi.mocked(getMembershipPlans).mockResolvedValue([
+    listAfterSend([
       monthlyPlan,
       createdBiweekly,
     ]);
@@ -192,7 +241,7 @@ describe("useCreatePlanMutation", () => {
 
   it("after a lost connection, a new same-name plan with another price is not taken as ours", async () => {
     vi.mocked(createMembershipPlan).mockRejectedValue(networkError());
-    vi.mocked(getMembershipPlans).mockResolvedValue([
+    listAfterSend([
       monthlyPlan,
       { ...createdBiweekly, price: 70000 },
     ]);
@@ -211,7 +260,7 @@ describe("useCreatePlanMutation", () => {
 
   it("after a lost connection, if the plan is not in the list, says so and lets the user send again", async () => {
     vi.mocked(createMembershipPlan).mockRejectedValueOnce(networkError());
-    vi.mocked(getMembershipPlans).mockResolvedValue([monthlyPlan]);
+    listAfterSend([monthlyPlan]);
     const { result, onCreated } = setup();
 
     act(() => result.current.submit(biweeklyValues));
@@ -232,7 +281,9 @@ describe("useCreatePlanMutation", () => {
 
   it("if the check also fails, warns and checks again before any resend (no duplicate)", async () => {
     vi.mocked(createMembershipPlan).mockRejectedValue(networkError());
-    vi.mocked(getMembershipPlans).mockRejectedValueOnce(networkError());
+    vi.mocked(getMembershipPlans)
+      .mockResolvedValueOnce([monthlyPlan])
+      .mockRejectedValueOnce(networkError());
     const { result, onCreated } = setup();
 
     act(() => result.current.submit(biweeklyValues));
@@ -259,7 +310,7 @@ describe("useCreatePlanMutation", () => {
       vi.mocked(createMembershipPlan).mockRejectedValue(
         serverError(status, "Bad Gateway"),
       );
-      vi.mocked(getMembershipPlans).mockResolvedValue([
+      listAfterSend([
         monthlyPlan,
         createdBiweekly,
       ]);
@@ -276,7 +327,7 @@ describe("useCreatePlanMutation", () => {
     vi.mocked(createMembershipPlan).mockRejectedValue(
       new PlanResponseContractError(new Error("bad body")),
     );
-    vi.mocked(getMembershipPlans).mockResolvedValue([
+    listAfterSend([
       monthlyPlan,
       createdBiweekly,
     ]);
@@ -290,7 +341,9 @@ describe("useCreatePlanMutation", () => {
 
   it("reset clears the error and the pending check", async () => {
     vi.mocked(createMembershipPlan).mockRejectedValue(networkError());
-    vi.mocked(getMembershipPlans).mockRejectedValue(networkError());
+    vi.mocked(getMembershipPlans)
+      .mockResolvedValueOnce([monthlyPlan])
+      .mockRejectedValue(networkError());
     const { result } = setup();
 
     act(() => result.current.submit(biweeklyValues));
