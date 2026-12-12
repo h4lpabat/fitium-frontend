@@ -3,7 +3,6 @@ import { useRef, useState, type RefObject } from "react";
 
 import {
   CustomerFormDialog,
-  getCustomerFullName,
   getCustomerInitials,
   type Customer,
 } from "@/features/customers";
@@ -17,7 +16,7 @@ import {
   CardTitle,
 } from "@/shared/ui/atoms/card";
 
-import { getCustomerContact } from "../utils/sale-customer";
+import { getCustomerContact, getSaleCustomerDisplayName } from "../utils/sale-customer";
 import { SaleCustomerSearch } from "./sale-customer-search";
 
 type SaleCustomerPickerProps = {
@@ -74,7 +73,7 @@ function SaleCustomerPicker({
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-xs text-muted-foreground">Cliente seleccionado</p>
-              <p className="truncate font-medium">{getCustomerFullName(selectedCustomer)}</p>
+              <p className="truncate font-medium">{getSaleCustomerDisplayName(selectedCustomer)}</p>
               <p className="truncate text-xs text-muted-foreground">{getCustomerContact(selectedCustomer)}</p>
             </div>
             <Button type="button" variant="outline" size="sm" onClick={() => onSelectCustomer(null)} disabled={isReadOnly}>

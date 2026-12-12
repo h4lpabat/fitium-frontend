@@ -109,4 +109,13 @@ describe("describeSaleCartChange", () => {
       describeSaleCartChange({ kind: "unavailable", entryId: "a", name: "Agua", reason: "removed" }),
     ).toBe("Agua: ya no existe y se quitará del carrito.");
   });
+
+  it("names the product in sentence case when it is stored in capitals", () => {
+    expect(
+      describeSaleCartChange({ kind: "unavailable", entryId: "a", name: "PROTEÍNA WHEY", reason: "sold-out" }),
+    ).toBe("Proteína whey: ya no tiene stock y se quitará del carrito.");
+    expect(
+      describeSaleCartChange({ kind: "unavailable", entryId: "a", name: "CrossFit", reason: "inactive" }),
+    ).toBe("CrossFit: está desactivado y se quitará del carrito.");
+  });
 });

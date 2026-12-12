@@ -1,6 +1,6 @@
 import { CreditCard } from "lucide-react";
 
-import { getCustomerFullName, type Customer } from "@/features/customers";
+import type { Customer } from "@/features/customers";
 import { Badge } from "@/shared/ui/atoms/badge";
 import {
   Card,
@@ -12,8 +12,10 @@ import {
 } from "@/shared/ui/atoms/card";
 import { DetailItem } from "@/shared/ui/atoms/detail-item";
 import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
+import { formatDisplayName } from "@/shared/utils/display-text";
 
 import type { SaleCartLine } from "../types/sale-cart";
+import { getSaleCustomerDisplayName } from "../utils/sale-customer";
 
 type SaleMembershipSummaryProps = {
   planLine: SaleCartLine;
@@ -42,10 +44,10 @@ function SaleMembershipSummary({ planLine, customer }: SaleMembershipSummaryProp
       </CardHeader>
       <CardContent>
         <dl className="grid gap-4 rounded-2xl bg-muted/30 p-4 sm:grid-cols-2 lg:grid-cols-4">
-          <DetailItem label="Plan" value={planLine.entry.name} />
+          <DetailItem label="Plan" value={formatDisplayName(planLine.entry.name)} />
           <DetailItem label="Duración" value={planLine.entry.detail} />
           <DetailItem label="Precio" value={<MoneyAmount amount={planLine.entry.price} className="font-semibold" />} />
-          <DetailItem label="Cliente" value={customer ? getCustomerFullName(customer) : "Falta elegirlo"} />
+          <DetailItem label="Cliente" value={customer ? getSaleCustomerDisplayName(customer) : "Falta elegirlo"} />
         </dl>
       </CardContent>
     </Card>

@@ -1,5 +1,6 @@
 import type { MembershipPlan } from "@/features/membership-plans";
 import type { ProductWithCategoryRow } from "@/features/products";
+import { formatDisplayName } from "@/shared/utils/display-text";
 import { formatCurrency } from "@/shared/utils/format";
 
 import type { SaleCartLine, SaleCatalogEntry } from "../types/sale-cart";
@@ -146,14 +147,14 @@ const UNAVAILABLE_REASON_TEXT: Record<SaleEntryUnavailableReason, string> = {
 export function describeSaleCartChange(change: SaleCartChange): string {
   switch (change.kind) {
     case "price-changed":
-      return `${change.name}: el precio cambió de ${formatCurrency(change.previousPrice)} a ${formatCurrency(change.currentPrice)}.`;
+      return `${formatDisplayName(change.name)}: el precio cambió de ${formatCurrency(change.previousPrice)} a ${formatCurrency(change.currentPrice)}.`;
     case "stock-reduced": {
       const units = change.availableQuantity === 1 ? "unidad" : "unidades";
       const verb = change.availableQuantity === 1 ? "queda" : "quedan";
 
-      return `${change.name}: solo ${verb} ${change.availableQuantity} ${units} (tenías ${change.requestedQuantity} en el carrito).`;
+      return `${formatDisplayName(change.name)}: solo ${verb} ${change.availableQuantity} ${units} (tenías ${change.requestedQuantity} en el carrito).`;
     }
     case "unavailable":
-      return `${change.name}: ${UNAVAILABLE_REASON_TEXT[change.reason]} y se quitará del carrito.`;
+      return `${formatDisplayName(change.name)}: ${UNAVAILABLE_REASON_TEXT[change.reason]} y se quitará del carrito.`;
   }
 }

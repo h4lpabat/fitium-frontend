@@ -6,6 +6,7 @@ import { Button } from "@/shared/ui/atoms/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/shared/ui/atoms/card";
 import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
 import { SubmitButton } from "@/shared/ui/molecules/submit-button";
+import { formatDisplayName } from "@/shared/utils/display-text";
 import { cn } from "@/shared/utils/utils";
 
 import type { ChargeSaleFormController } from "../hooks/use-charge-sale-form";
@@ -53,7 +54,7 @@ function ChargeSaleSummary({
             {review.currentLines.map((line) => (
               <li key={line.entry.id} className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{line.entry.name}</p>
+                  <p className="truncate text-sm font-medium">{formatDisplayName(line.entry.name)}</p>
                   <p className="text-xs text-muted-foreground tabular-nums">x{line.quantity}</p>
                 </div>
                 <MoneyAmount amount={line.entry.price * line.quantity} className="shrink-0 text-sm font-medium" />

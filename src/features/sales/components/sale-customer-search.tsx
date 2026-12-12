@@ -15,7 +15,7 @@ import { FormField } from "@/shared/ui/molecules/form-field";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/organisms/alert";
 import { matchesSearch } from "@/shared/utils/table/search-filter";
 
-import { getCustomerContact } from "../utils/sale-customer";
+import { getCustomerContact, getSaleCustomerDisplayName } from "../utils/sale-customer";
 
 const CUSTOMER_RESULTS_LIMIT = 6;
 const customerNameCollator = new Intl.Collator("es", { sensitivity: "base" });
@@ -108,7 +108,7 @@ function SaleCustomerSearch({ onSelectCustomer, error, isReadOnly, searchInputRe
       ) : (
         <ul aria-label="Clientes encontrados" className="space-y-1">
           {matchingCustomers.map((customer) => {
-            const fullName = getCustomerFullName(customer);
+            const displayName = getSaleCustomerDisplayName(customer);
 
             return (
               <li key={customer.id}>
@@ -116,14 +116,14 @@ function SaleCustomerSearch({ onSelectCustomer, error, isReadOnly, searchInputRe
                   type="button"
                   onClick={() => onSelectCustomer(customer)}
                   disabled={isReadOnly}
-                  aria-label={`Seleccionar a ${fullName}`}
+                  aria-label={`Seleccionar a ${displayName}`}
                   className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
                 >
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
                     {getCustomerInitials(customer)}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{fullName}</span>
+                    <span className="block truncate text-sm font-medium">{displayName}</span>
                     <span className="block truncate text-xs text-muted-foreground">{getCustomerContact(customer)}</span>
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
