@@ -1,5 +1,6 @@
 import { getApiErrorMessage, http, type ApiResponse } from "@/shared/api/http";
 
+import type { SelectablePaymentMethod } from "../types/payment-method";
 import type {
   CreateCashSaleInput,
   CreateInstallmentsSaleInput,
@@ -9,11 +10,19 @@ import {
   type CreatedSaleOutput,
 } from "./create-sale-response";
 import { getRegisterPaymentErrorCode } from "./register-payment.api";
+import type { PaymentMethod } from "./register-payment-response";
 
-/** What the charge screen sends: the endpoint depends on the payment type. */
-export type CreateSaleRequest =
-  | { paymentType: "CASH"; body: CreateCashSaleInput }
-  | { paymentType: "INSTALLMENTS"; body: CreateInstallmentsSaleInput };
+/**
+ * What the charge screen sends: the endpoint depends on the payment type.
+ * New sales use the default (cash or transfer); `StoredCreateSaleRequest`
+ * widens it to read attempts saved before card was withdrawn.
+ */
+export type CreateSaleRequest<Method extends PaymentMethod = SelectablePaymentMethod> =
+  | { paymentType: "CASH"; body: CreateCashSaleInput<Method> }
+  | { paymentType: "INSTALLMENTS"; body: CreateInstallmentsSaleInput<Method> };
+
+/** A sale request read back from storage: it may predate card's withdrawal. */
+export type StoredCreateSaleRequest = CreateSaleRequest<PaymentMethod>;
 
 /**
  * Error codes of `POST /sales/*` on backend master (`SaleErrorCode` plus the

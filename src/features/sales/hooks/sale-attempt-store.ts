@@ -1,4 +1,4 @@
-import type { CreateSaleRequest } from "../api/create-sale.api";
+import type { StoredCreateSaleRequest } from "../api/create-sale.api";
 import { saleAttemptRecordSchema } from "./sale-attempt-schema";
 
 /** What was sent, and which sales matched its filters just before sending. */
@@ -8,7 +8,8 @@ export type SaleAttempt = {
    * it, so a server that supports it returns the sale already registered.
    */
   idempotencyKey: string;
-  request: CreateSaleRequest;
+  /** May be paid by CARD when it was stored before card was withdrawn. */
+  request: StoredCreateSaleRequest;
   /** Ids of the sales the reconciliation filters returned before sending. */
   knownSaleIds: readonly string[];
   /** Who sends it (`null` if unknown). */
