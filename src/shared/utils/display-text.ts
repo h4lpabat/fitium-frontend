@@ -19,7 +19,17 @@
 const DISPLAY_LOCALE = "es-CO";
 
 /** Acronyms and brands shown in their canonical form. Edit this list to add new terms. */
-export const CANONICAL_DISPLAY_TERMS: readonly string[] = ["VIP", "TRX", "HIIT", "CrossFit"];
+export const CANONICAL_DISPLAY_TERMS: readonly string[] = [
+  "VIP",
+  "TRX",
+  "HIIT",
+  "CrossFit",
+  "BCAA",
+  "EAA",
+  "ZMA",
+  "MCT",
+  "CLA",
+];
 
 /** Spanish (and common foreign) name particles kept lowercase unless they start the name. */
 const PERSON_NAME_PARTICLES = new Set(["de", "del", "la", "las", "los", "y", "e", "da", "van", "von"]);

@@ -49,7 +49,25 @@ describe("formatDisplayName", () => {
   });
 
   it("exposes a single editable list of canonical terms", () => {
-    expect(CANONICAL_DISPLAY_TERMS).toEqual(["VIP", "TRX", "HIIT", "CrossFit"]);
+    expect(CANONICAL_DISPLAY_TERMS).toEqual([
+      "VIP",
+      "TRX",
+      "HIIT",
+      "CrossFit",
+      "BCAA",
+      "EAA",
+      "ZMA",
+      "MCT",
+      "CLA",
+    ]);
+  });
+
+  it("keeps supplement acronyms uppercase", () => {
+    expect(formatDisplayName("bcaa 2:1:1 en polvo")).toBe("BCAA 2:1:1 en polvo");
+    expect(formatDisplayName("EAA Y ZMA")).toBe("EAA y ZMA");
+    expect(formatDisplayName("aceite mct")).toBe("Aceite MCT");
+    expect(formatDisplayName("CLA 1000")).toBe("CLA 1000");
+    expect(formatDisplayName("CLASE DE YOGA")).toBe("Clase de yoga");
   });
 
   it("lowercases letters glued to digits (multipliers and units)", () => {
