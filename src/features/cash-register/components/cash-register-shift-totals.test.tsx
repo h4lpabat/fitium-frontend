@@ -40,6 +40,7 @@ const SHIFT: CashRegisterShift = {
     // Cancelled sale: never added up.
     { ...CASH_MOVEMENT, id: "payment-3", amount: 90_000, isExcludedFromTotals: true },
   ],
+  areSalesComplete: true,
 };
 
 function getStatValue(label: string) {
@@ -103,6 +104,24 @@ describe("CashRegisterShiftTotals", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       /no coinciden por método de pago/,
     );
+  });
+
+  it("offers a reload when a sale may be missing from the movements", async () => {
+    const onReload = vi.fn();
+    const { user } = renderWithProviders(
+      <CashRegisterShiftTotals
+        shift={{ ...SHIFT, areSalesComplete: false }}
+        onReload={onReload}
+        isReloading={false}
+      />,
+    );
+
+    const notice = screen.getByRole("alert");
+    expect(notice).toHaveTextContent(
+      "Puede faltar alguna venta en los movimientos",
+    );
+    await user.click(within(notice).getByRole("button", { name: /volver a cargar/i }));
+    expect(onReload).toHaveBeenCalledTimes(1);
   });
 
   it("disables the reload while it is in progress", () => {

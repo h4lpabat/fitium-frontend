@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { get, getAllSales, getPayments } = vi.hoisted(() => ({
+const { get, getAllSalesWithConsistency, getPayments } = vi.hoisted(() => ({
   get: vi.fn(),
-  getAllSales: vi.fn(),
+  getAllSalesWithConsistency: vi.fn(),
   getPayments: vi.fn(),
 }));
 
@@ -11,7 +11,7 @@ vi.mock("@/shared/api/http", () => ({
   getApiErrorMessage: (_error: unknown, fallback: string) => fallback,
 }));
 
-vi.mock("@/features/sales", () => ({ getAllSales, getPayments }));
+vi.mock("@/features/sales", () => ({ getAllSalesWithConsistency, getPayments }));
 
 import {
   getCashRegisterShift,
@@ -67,7 +67,7 @@ function buildEnvelope(payload: unknown) {
 
 beforeEach(() => {
   get.mockReset();
-  getAllSales.mockReset();
+  getAllSalesWithConsistency.mockReset();
   getPayments.mockReset();
 });
 
@@ -101,7 +101,7 @@ describe("getCashRegisterSummary", () => {
 describe("getCashRegisterShift", () => {
   it("reads the shift's sales from its Bogota opening day to the day after today, and every payment of the register", async () => {
     get.mockResolvedValue(buildEnvelope(SUMMARY_PAYLOAD));
-    getAllSales.mockResolvedValue([SALE]);
+    getAllSalesWithConsistency.mockResolvedValue({ sales: [SALE], isConsistent: true });
     getPayments.mockResolvedValue([PAYMENT]);
     const controller = new AbortController();
 
@@ -111,7 +111,7 @@ describe("getCashRegisterShift", () => {
       new Date("2026-11-23T15:00:00.000Z"),
     );
 
-    expect(getAllSales).toHaveBeenCalledWith(
+    expect(getAllSalesWithConsistency).toHaveBeenCalledWith(
       { cashRegisterId: "register-1", startDate: "2026-11-21", endDate: "2026-11-24" },
       expect.any(AbortSignal),
     );
@@ -135,7 +135,7 @@ describe("getCashRegisterShift", () => {
 
   it("reaches the day after the newest payment when the device clock is more than a day behind", async () => {
     get.mockResolvedValue(buildEnvelope(SUMMARY_PAYLOAD));
-    getAllSales.mockResolvedValue([]);
+    getAllSalesWithConsistency.mockResolvedValue({ sales: [], isConsistent: true });
     getPayments.mockResolvedValue([
       PAYMENT,
       // 25 Nov 2026 at 22:00 in Bogota.
@@ -146,7 +146,7 @@ describe("getCashRegisterShift", () => {
     // The device believes it is 22 Nov (Bogota): three days behind.
     await getCashRegisterShift("register-1", undefined, new Date("2026-11-22T15:00:00.000Z"));
 
-    expect(getAllSales).toHaveBeenCalledWith(
+    expect(getAllSalesWithConsistency).toHaveBeenCalledWith(
       { cashRegisterId: "register-1", startDate: "2026-11-21", endDate: "2026-11-26" },
       expect.any(AbortSignal),
     );
@@ -154,20 +154,36 @@ describe("getCashRegisterShift", () => {
 
   it("never ends the range before the opening day (device clock before the opening, no payments)", async () => {
     get.mockResolvedValue(buildEnvelope(SUMMARY_PAYLOAD));
-    getAllSales.mockResolvedValue([]);
+    getAllSalesWithConsistency.mockResolvedValue({ sales: [], isConsistent: true });
     getPayments.mockResolvedValue([]);
 
     await getCashRegisterShift("register-1", undefined, new Date("2026-11-10T15:00:00.000Z"));
 
-    expect(getAllSales).toHaveBeenCalledWith(
+    expect(getAllSalesWithConsistency).toHaveBeenCalledWith(
       { cashRegisterId: "register-1", startDate: "2026-11-21", endDate: "2026-11-21" },
       expect.any(AbortSignal),
     );
   });
 
+  it("tells whether the shift's sales list is complete", async () => {
+    get.mockResolvedValue(buildEnvelope(SUMMARY_PAYLOAD));
+    getPayments.mockResolvedValue([PAYMENT]);
+    getAllSalesWithConsistency.mockResolvedValueOnce({ sales: [SALE], isConsistent: true });
+
+    await expect(getCashRegisterShift("register-1")).resolves.toMatchObject({
+      areSalesComplete: true,
+    });
+
+    getAllSalesWithConsistency.mockResolvedValueOnce({ sales: [SALE], isConsistent: false });
+
+    await expect(getCashRegisterShift("register-1")).resolves.toMatchObject({
+      areSalesComplete: false,
+    });
+  });
+
   it("reads the summary only once when the movements add up to it", async () => {
     get.mockResolvedValue(buildEnvelope(SUMMARY_PAYLOAD));
-    getAllSales.mockResolvedValue([SALE]);
+    getAllSalesWithConsistency.mockResolvedValue({ sales: [SALE], isConsistent: true });
     getPayments.mockResolvedValue([PAYMENT]);
 
     await getCashRegisterShift("register-1");
@@ -185,7 +201,7 @@ describe("getCashRegisterShift", () => {
     get
       .mockResolvedValueOnce(buildEnvelope(SUMMARY_PAYLOAD))
       .mockResolvedValueOnce(buildEnvelope(newerSummary));
-    getAllSales.mockResolvedValue([SALE]);
+    getAllSalesWithConsistency.mockResolvedValue({ sales: [SALE], isConsistent: true });
     getPayments.mockResolvedValue([
       PAYMENT,
       { ...PAYMENT, id: "payment-2", saleId: "earlier-sale", amount: 30_000 },
@@ -204,7 +220,7 @@ describe("getCashRegisterShift", () => {
     get.mockResolvedValue(
       buildEnvelope({ ...SUMMARY_PAYLOAD, paymentsByMethod: { CASH: 1, CARD: 0, TRANSFER: 0 } }),
     );
-    getAllSales.mockResolvedValue([SALE]);
+    getAllSalesWithConsistency.mockResolvedValue({ sales: [SALE], isConsistent: true });
     getPayments.mockResolvedValue([PAYMENT]);
 
     const shift = await getCashRegisterShift("register-1");
@@ -222,12 +238,12 @@ describe("getCashRegisterShift", () => {
         closedAt: "2026-11-23T04:00:00.000Z",
       }),
     );
-    getAllSales.mockResolvedValue([]);
+    getAllSalesWithConsistency.mockResolvedValue({ sales: [], isConsistent: true });
     getPayments.mockResolvedValue([]);
 
     await getCashRegisterShift("register-1", undefined, new Date("2026-12-01T15:00:00.000Z"));
 
-    expect(getAllSales).toHaveBeenCalledWith(
+    expect(getAllSalesWithConsistency).toHaveBeenCalledWith(
       { cashRegisterId: "register-1", startDate: "2026-11-21", endDate: "2026-11-22" },
       expect.any(AbortSignal),
     );
@@ -240,7 +256,7 @@ describe("getCashRegisterShift", () => {
     await expect(getCashRegisterShift("register-1")).rejects.toThrow(
       INCOMPLETE_CASH_REGISTER_SUMMARY_RESPONSE_MESSAGE,
     );
-    expect(getAllSales).not.toHaveBeenCalled();
+    expect(getAllSalesWithConsistency).not.toHaveBeenCalled();
     const paymentsSignal: AbortSignal = getPayments.mock.calls[0][1];
     expect(paymentsSignal.aborted).toBe(true);
   });
@@ -252,7 +268,7 @@ describe("getCashRegisterShift", () => {
     await expect(getCashRegisterShift("register-1")).rejects.toThrow("payments down");
     const summarySignal: AbortSignal = get.mock.calls[0][1].signal;
     expect(summarySignal.aborted).toBe(true);
-    expect(getAllSales).not.toHaveBeenCalled();
+    expect(getAllSalesWithConsistency).not.toHaveBeenCalled();
   });
 
   it("forwards a cancellation of the query to every request it started", async () => {

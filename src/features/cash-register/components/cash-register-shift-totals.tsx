@@ -1,6 +1,7 @@
 import { Banknote, Receipt, TrendingUp, Wallet } from "lucide-react";
 
 import { CashRegisterMovementsMismatchNotice } from "@/features/cash-register/components/cash-register-movements-mismatch-notice";
+import { CashRegisterShiftReloadNotice } from "@/features/cash-register/components/cash-register-shift-reload-notice";
 import type {
   CashRegisterShift,
   CashRegisterSummary,
@@ -78,6 +79,18 @@ function CashRegisterShiftTotals({
           icon={Receipt}
         />
       </div>
+
+      {shift.areSalesComplete ? null : (
+        <CashRegisterShiftReloadNotice
+          title="Puede faltar alguna venta en los movimientos"
+          onReload={onReload}
+          isReloading={isReloading}
+        >
+          Las ventas cambiaron mientras se cargaba la lista. Los totales
+          mostrados son los de la caja; vuelve a cargar para ver todos los
+          movimientos.
+        </CashRegisterShiftReloadNotice>
+      )}
 
       {reconciliation.isConsistent ? null : (
         <CashRegisterMovementsMismatchNotice

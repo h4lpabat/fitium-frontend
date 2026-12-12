@@ -29,6 +29,7 @@ const SHIFT: CashRegisterShift = {
     pendingBalanceTotal: 0,
   },
   movements: [],
+  areSalesComplete: true,
 };
 
 function renderQueryHook<T>(hook: () => T) {

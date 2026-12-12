@@ -1,8 +1,5 @@
-import { RefreshCw, TriangleAlert } from "lucide-react";
-
-import { Button } from "@/shared/ui/atoms/button";
+import { CashRegisterShiftReloadNotice } from "@/features/cash-register/components/cash-register-shift-reload-notice";
 import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/organisms/alert";
 
 type CashRegisterMovementsMismatchNoticeProps = {
   movementsTotal: number;
@@ -12,8 +9,8 @@ type CashRegisterMovementsMismatchNoticeProps = {
 };
 
 /**
- * The listed movements do not add up to the backend summary (e.g. a payment
- * arrived between the requests). The totals above are the summary's.
+ * The listed movements still do not add up to the backend summary after a
+ * silent re-read. The totals above are the summary's.
  */
 function CashRegisterMovementsMismatchNotice({
   movementsTotal,
@@ -22,34 +19,22 @@ function CashRegisterMovementsMismatchNotice({
   isReloading,
 }: CashRegisterMovementsMismatchNoticeProps) {
   return (
-    <Alert variant="warning" role="alert">
-      <TriangleAlert aria-hidden="true" />
-      <AlertTitle>Los movimientos no cuadran con el resumen de la caja</AlertTitle>
-      <AlertDescription className="space-y-3">
-        <p>
-          {movementsTotal === summaryTotal ? (
-            "Los movimientos no coinciden por método de pago con la caja. "
-          ) : (
-            <>
-              Los movimientos suman <MoneyAmount amount={movementsTotal} /> y
-              la caja registra <MoneyAmount amount={summaryTotal} />.{" "}
-            </>
-          )}
-          Los totales mostrados son los de la caja; vuelve a cargar para
-          actualizar la lista.
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onReload}
-          disabled={isReloading}
-        >
-          <RefreshCw aria-hidden="true" className={isReloading ? "animate-spin" : undefined} />
-          {isReloading ? "Cargando…" : "Volver a cargar"}
-        </Button>
-      </AlertDescription>
-    </Alert>
+    <CashRegisterShiftReloadNotice
+      title="Los movimientos no cuadran con el resumen de la caja"
+      onReload={onReload}
+      isReloading={isReloading}
+    >
+      {movementsTotal === summaryTotal ? (
+        "Los movimientos no coinciden por método de pago con la caja. "
+      ) : (
+        <>
+          Los movimientos suman <MoneyAmount amount={movementsTotal} /> y la
+          caja registra <MoneyAmount amount={summaryTotal} />.{" "}
+        </>
+      )}
+      Los totales mostrados son los de la caja; vuelve a cargar para
+      actualizar la lista.
+    </CashRegisterShiftReloadNotice>
   );
 }
 

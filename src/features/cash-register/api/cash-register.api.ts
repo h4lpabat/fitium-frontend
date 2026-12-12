@@ -1,5 +1,5 @@
 import {
-  getAllSales,
+  getAllSalesWithConsistency,
   getPayments,
   type PaymentListItemOutput,
 } from "@/features/sales";
@@ -146,23 +146,25 @@ export async function getCashRegisterShift(
       getCashRegisterSummary(cashRegisterId, linkedSignal),
       getPayments({ cashRegisterId }, linkedSignal),
     ]);
-    const sales = await getAllSales(
+    const salesWalk = await getAllSalesWithConsistency(
       { cashRegisterId, ...getShiftSalesDateRange(summary, payments, now) },
       linkedSignal,
     );
 
-    const movements = buildCashRegisterMovements(sales, payments);
+    const movements = buildCashRegisterMovements(salesWalk.sales, payments);
+    const areSalesComplete = salesWalk.isConsistent;
 
     // The summary was read before the lists: a sale or payment made in
     // between would raise a false «no cuadran». Re-read it once, silently;
     // the notice shows only if the newer summary still differs.
     if (reconcileCashRegisterMovements(movements, summary).isConsistent) {
-      return { summary, movements };
+      return { summary, movements, areSalesComplete };
     }
 
     return {
       summary: await getCashRegisterSummary(cashRegisterId, linkedSignal),
       movements,
+      areSalesComplete,
     };
   });
 }

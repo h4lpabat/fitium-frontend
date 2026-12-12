@@ -14,6 +14,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 import { buildCancelledSaleDetailPayload } from "../test/sale-detail-fixtures";
 import {
   getAllSales,
+  getAllSalesWithConsistency,
   getSaleById,
   getSaleDetailErrorMessage,
   getSales,
@@ -189,6 +190,36 @@ describe("getAllSales", () => {
     expect(sales.length).toBeGreaterThan(0);
     // Two walks of two pages each (total above 100 means two pages).
     expect(get).toHaveBeenCalledTimes(4);
+  });
+
+  it("reports a settled walk as consistent", async () => {
+    get.mockResolvedValue(buildEnvelope(buildPage(["sale-1", "sale-2"], 1, 2)));
+
+    const walk = await getAllSalesWithConsistency({
+      startDate: "2026-12-06",
+      endDate: "2026-12-06",
+    });
+
+    expect(walk.isConsistent).toBe(true);
+    expect(walk.sales.map((sale) => sale.id)).toEqual(["sale-1", "sale-2"]);
+  });
+
+  it("reports the second walk as inconsistent when the sales never settle", async () => {
+    let reportedTotal = 101;
+    get.mockImplementation(() => {
+      reportedTotal += 1;
+      return Promise.resolve(
+        buildEnvelope(buildPage(["sale-1"], 1, reportedTotal)),
+      );
+    });
+
+    const walk = await getAllSalesWithConsistency({
+      startDate: "2026-12-06",
+      endDate: "2026-12-06",
+    });
+
+    expect(get).toHaveBeenCalledTimes(4);
+    expect(walk.isConsistent).toBe(false);
   });
 
   it("forwards the abort signal and stops walking pages once aborted", async () => {

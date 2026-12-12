@@ -62,6 +62,7 @@ const SHIFT: CashRegisterShift = {
       isExcludedFromTotals: false,
     },
   ],
+  areSalesComplete: true,
 };
 
 function deferred<T>() {
@@ -156,6 +157,7 @@ describe("CashRegister", () => {
         pendingBalanceTotal: 0,
       },
       movements: [],
+      areSalesComplete: true,
     });
 
     renderWithProviders(<CashRegister />);

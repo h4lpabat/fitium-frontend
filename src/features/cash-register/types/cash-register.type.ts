@@ -54,6 +54,11 @@ export type CashRegisterMovement = {
 export type CashRegisterShift = {
   summary: CashRegisterSummary;
   movements: CashRegisterMovement[];
+  /**
+   * `false` when the shift's sales kept changing while they were read: a sale
+   * may be missing from the movements (offer a reload).
+   */
+  areSalesComplete: boolean;
 };
 
 export type CloseRegister = {};

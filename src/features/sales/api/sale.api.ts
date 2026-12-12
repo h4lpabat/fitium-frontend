@@ -57,7 +57,7 @@ export async function getSales(
   return parseSalesListResponse(response.data.data);
 }
 
-type SalePagesWalk = {
+export type SalePagesWalk = {
   sales: SaleSummaryOutput[];
   /** `false` if the filtered set changed while its pages were walked. */
   isConsistent: boolean;
@@ -114,6 +114,20 @@ export async function getAllSales(
   filters: SaleListRangeFilters,
   signal?: AbortSignal,
 ): Promise<SaleSummaryOutput[]> {
+  const walk = await getAllSalesWithConsistency(filters, signal);
+
+  return walk.sales;
+}
+
+/**
+ * Same as `getAllSales`, also telling whether the last walk was consistent:
+ * `false` means the set kept changing on both walks and a sale may be
+ * missing, so the caller can offer a reload.
+ */
+export async function getAllSalesWithConsistency(
+  filters: SaleListRangeFilters,
+  signal?: AbortSignal,
+): Promise<SalePagesWalk> {
   if (!filters.startDate || !filters.endDate) {
     // User-visible through the error state: never an unbounded query.
     throw new Error(MISSING_SALES_DATE_RANGE_MESSAGE);
@@ -122,12 +136,10 @@ export async function getAllSales(
   const firstWalk = await walkSalePages(filters, signal);
 
   if (firstWalk.isConsistent) {
-    return firstWalk.sales;
+    return firstWalk;
   }
 
-  const secondWalk = await walkSalePages(filters, signal);
-
-  return secondWalk.sales;
+  return walkSalePages(filters, signal);
 }
 
 /**
