@@ -3,12 +3,27 @@ import { UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Button } from "@/shared/ui/atoms/button";
+import {
+  formatDisplayName,
+  formatPersonName,
+} from "@/shared/utils/display-text";
 import { createListFeatures } from "@/shared/utils/table/list-features";
 
 import type { MembershipListRow } from "../types/membership";
 import { MembershipDate } from "./membership-date";
 
 const expiringMembershipFeatures = createListFeatures();
+
+/** Tells the profile links of each row apart for screen readers. */
+function getCustomerProfileLinkLabel(row: MembershipListRow): string {
+  const displayName = formatPersonName(row.customerName);
+
+  if (!row.isCustomerFound || !displayName) {
+    return "Ver ficha del cliente";
+  }
+
+  return `Ver ficha de ${displayName}`;
+}
 
 const expiringMembershipCollator = new Intl.Collator("es", {
   sensitivity: "base",
@@ -27,7 +42,9 @@ const expiringMembershipColumns: Array<
         second.original.customerName,
       ),
     cell: ({ row }) => (
-      <span className="font-medium">{row.original.customerName}</span>
+      <span className="font-medium">
+        {formatPersonName(row.original.customerName)}
+      </span>
     ),
   },
   {
@@ -40,7 +57,9 @@ const expiringMembershipColumns: Array<
         second.original.planName,
       ),
     cell: ({ row }) => (
-      <span className="text-muted-foreground">{row.original.planName}</span>
+      <span className="text-muted-foreground">
+        {formatDisplayName(row.original.planName)}
+      </span>
     ),
   },
   {
@@ -74,7 +93,10 @@ const expiringMembershipColumns: Array<
     enableSorting: false,
     cell: ({ row }) => (
       <Button asChild variant="ghost" size="sm">
-        <Link to={`/clientes/${row.original.customerId}`}>
+        <Link
+          to={`/clientes/${row.original.customerId}`}
+          aria-label={getCustomerProfileLinkLabel(row.original)}
+        >
           <UserRound aria-hidden="true" />
           Ver ficha
         </Link>

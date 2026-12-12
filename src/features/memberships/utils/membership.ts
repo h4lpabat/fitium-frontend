@@ -11,6 +11,9 @@ import type {
 
 export const ALL_PLANS = "all";
 
+/** Shown when a membership points to a customer that is not in the directory. */
+const UNAVAILABLE_CUSTOMER_NAME = "Cliente no disponible";
+
 export const EXPIRING_RANGE_OPTIONS = [3, 7, 15, 30] as const;
 
 const collator = new Intl.Collator("es", { sensitivity: "base" });
@@ -134,7 +137,8 @@ export function buildMembershipRows(
       customerId: membership.customerId,
       customerName: customer
         ? getCustomerFullName(customer)
-        : "Cliente no disponible",
+        : UNAVAILABLE_CUSTOMER_NAME,
+      isCustomerFound: customer !== undefined,
       customerPhone: customer?.phone ?? null,
       planName: plan?.name ?? "Plan no disponible",
       startDate: membership.startDate,

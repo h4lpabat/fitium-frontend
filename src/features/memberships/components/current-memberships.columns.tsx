@@ -1,5 +1,9 @@
 import type { ColumnDef } from "@tanstack/react-table";
 
+import {
+  formatDisplayName,
+  formatPersonName,
+} from "@/shared/utils/display-text";
 import { createListFeatures } from "@/shared/utils/table/list-features";
 
 import type { MembershipListRow } from "../types/membership";
@@ -24,7 +28,9 @@ const currentMembershipColumns: Array<
         second.original.customerName,
       ),
     cell: ({ row }) => (
-      <span className="font-medium">{row.original.customerName}</span>
+      <span className="font-medium">
+        {formatPersonName(row.original.customerName)}
+      </span>
     ),
   },
   {
@@ -37,7 +43,9 @@ const currentMembershipColumns: Array<
         second.original.planName,
       ),
     cell: ({ row }) => (
-      <span className="text-muted-foreground">{row.original.planName}</span>
+      <span className="text-muted-foreground">
+        {formatDisplayName(row.original.planName)}
+      </span>
     ),
   },
   {
