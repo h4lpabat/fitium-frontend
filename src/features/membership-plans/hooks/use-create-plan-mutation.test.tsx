@@ -1,0 +1,266 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { AxiosError, AxiosHeaders } from "axios";
+import type { ReactNode } from "react";
+import { toast } from "sonner";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  createMembershipPlan,
+  getMembershipPlans,
+  PlanResponseContractError,
+} from "@/features/membership-plans/api/membership-plan.api";
+import { createTestQueryClient } from "@/shared/test/render";
+
+import type { MembershipPlan } from "../types/membership-plan";
+import type { PlanCreateFormValues } from "../types/plan-create-form";
+import { useCreatePlanMutation } from "./use-create-plan-mutation";
+
+vi.mock(
+  "@/features/membership-plans/api/membership-plan.api",
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import("@/features/membership-plans/api/membership-plan.api")
+    >()),
+    createMembershipPlan: vi.fn(),
+    getMembershipPlans: vi.fn(),
+  }),
+);
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
+}));
+
+const monthlyPlan: MembershipPlan = {
+  id: "plan-1",
+  name: "Mensual",
+  price: 50000,
+  status: true,
+  durationDays: 0,
+  durationMonths: 1,
+};
+
+const biweeklyValues: PlanCreateFormValues = {
+  name: "Quincenal",
+  price: 35000,
+  durationValue: 15,
+  durationUnit: "days",
+};
+
+const createdBiweekly: MembershipPlan = {
+  id: "plan-9",
+  name: "Quincenal",
+  price: 35000,
+  status: true,
+  durationDays: 15,
+  durationMonths: 0,
+};
+
+const requestConfig = {
+  method: "post",
+  url: "/membership-plans",
+  headers: new AxiosHeaders(),
+};
+
+/** Connection lost after sending: the plan may or may not exist. */
+function networkError() {
+  return new AxiosError("Network Error", "ERR_NETWORK", requestConfig);
+}
+
+function serverError(status: number, message: string) {
+  return new AxiosError("Request failed", "ERR_BAD_REQUEST", requestConfig, null, {
+    status,
+    statusText: "",
+    headers: {},
+    config: requestConfig,
+    data: { success: false, statusCode: status, code: "X", message },
+  });
+}
+
+function setup(cachedPlans: MembershipPlan[] = [monthlyPlan]) {
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryData(["plans"], cachedPlans);
+  const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
+  const onCreated = vi.fn();
+  const onNameConflict = vi.fn();
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  const { result } = renderHook(
+    () => useCreatePlanMutation({ onCreated, onNameConflict }),
+    { wrapper },
+  );
+  return { result, queryClient, invalidateQueries, onCreated, onNameConflict };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("useCreatePlanMutation", () => {
+  it("creates the plan with one duration, toasts «Plan creado», refreshes plans and calls onCreated", async () => {
+    vi.mocked(createMembershipPlan).mockResolvedValue(createdBiweekly);
+    const { result, invalidateQueries, onCreated } = setup();
+
+    act(() => result.current.submit(biweeklyValues));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(createMembershipPlan).toHaveBeenCalledWith({
+      name: "Quincenal",
+      price: 35000,
+      durationDays: 15,
+    });
+    expect(toast.success).toHaveBeenCalledWith("Plan creado", {
+      description: "«Quincenal» ya está disponible para vender.",
+    });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["plans"] });
+    expect(result.current.errorMessage).toBeNull();
+  });
+
+  it("ignores a second submit while the first one is still saving", async () => {
+    vi.mocked(createMembershipPlan).mockReturnValue(new Promise(() => {}));
+    const { result } = setup();
+
+    act(() => {
+      result.current.submit(biweeklyValues);
+      result.current.submit(biweeklyValues);
+    });
+    act(() => result.current.submit(biweeklyValues));
+
+    await waitFor(() => expect(result.current.isPending).toBe(true));
+    expect(createMembershipPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks a name already in the list (ignoring case) without calling the server", () => {
+    const { result, onNameConflict } = setup();
+
+    act(() => result.current.submit({ ...biweeklyValues, name: "mensual" }));
+
+    expect(onNameConflict).toHaveBeenCalledWith(
+      "Ya existe un plan con este nombre.",
+    );
+    expect(createMembershipPlan).not.toHaveBeenCalled();
+  });
+
+  it("reports a 409 from the server as a name conflict, not as a general error", async () => {
+    vi.mocked(createMembershipPlan).mockRejectedValue(
+      serverError(409, "Registro duplicado"),
+    );
+    const { result, onNameConflict, onCreated } = setup();
+
+    act(() => result.current.submit(biweeklyValues));
+
+    await waitFor(() =>
+      expect(onNameConflict).toHaveBeenCalledWith(
+        "Ya existe un plan con este nombre.",
+      ),
+    );
+    expect(result.current.errorMessage).toBeNull();
+    expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it("shows the server message for a definite rejection", async () => {
+    vi.mocked(createMembershipPlan).mockRejectedValue(
+      serverError(400, "El precio mínimo es 3.000"),
+    );
+    const { result, onCreated } = setup();
+
+    act(() => result.current.submit(biweeklyValues));
+
+    await waitFor(() =>
+      expect(result.current.errorMessage).toBe("El precio mínimo es 3.000"),
+    );
+    expect(onCreated).not.toHaveBeenCalled();
+    expect(getMembershipPlans).not.toHaveBeenCalled();
+  });
+
+  it("after a lost connection re-reads the list and, if the plan is there, finishes without sending again", async () => {
+    vi.mocked(createMembershipPlan).mockRejectedValue(networkError());
+    vi.mocked(getMembershipPlans).mockResolvedValue([
+      monthlyPlan,
+      createdBiweekly,
+    ]);
+    const { result, onCreated } = setup();
+
+    act(() => result.current.submit(biweeklyValues));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(toast.success).toHaveBeenCalledWith("Plan creado", {
+      description: "Comprobamos que «Quincenal» quedó guardado.",
+    });
+    expect(createMembershipPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it("after a lost connection, if the plan is not in the list, says so and lets the user send again", async () => {
+    vi.mocked(createMembershipPlan).mockRejectedValueOnce(networkError());
+    vi.mocked(getMembershipPlans).mockResolvedValue([monthlyPlan]);
+    const { result, onCreated } = setup();
+
+    act(() => result.current.submit(biweeklyValues));
+
+    await waitFor(() =>
+      expect(result.current.errorMessage).toBe(
+        "Comprobamos que el plan no se guardó. Revisa tu conexión e inténtalo de nuevo.",
+      ),
+    );
+    expect(result.current.isPending).toBe(false);
+
+    vi.mocked(createMembershipPlan).mockResolvedValueOnce(createdBiweekly);
+    act(() => result.current.submit(biweeklyValues));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(createMembershipPlan).toHaveBeenCalledTimes(2);
+  });
+
+  it("if the check also fails, warns and checks again before any resend (no duplicate)", async () => {
+    vi.mocked(createMembershipPlan).mockRejectedValue(networkError());
+    vi.mocked(getMembershipPlans).mockRejectedValueOnce(networkError());
+    const { result, onCreated } = setup();
+
+    act(() => result.current.submit(biweeklyValues));
+
+    await waitFor(() =>
+      expect(result.current.errorMessage).toBe(
+        "No pudimos confirmar si el plan se guardó. Al volver a intentarlo lo comprobaremos primero para no crearlo dos veces.",
+      ),
+    );
+
+    vi.mocked(getMembershipPlans).mockResolvedValueOnce([
+      monthlyPlan,
+      createdBiweekly,
+    ]);
+    act(() => result.current.submit(biweeklyValues));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(createMembershipPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats a 2xx with an unreadable body as uncertain and checks the list", async () => {
+    vi.mocked(createMembershipPlan).mockRejectedValue(
+      new PlanResponseContractError(new Error("bad body")),
+    );
+    vi.mocked(getMembershipPlans).mockResolvedValue([
+      monthlyPlan,
+      createdBiweekly,
+    ]);
+    const { result, onCreated } = setup();
+
+    act(() => result.current.submit(biweeklyValues));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(createMembershipPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it("reset clears the error and the pending check", async () => {
+    vi.mocked(createMembershipPlan).mockRejectedValue(networkError());
+    vi.mocked(getMembershipPlans).mockRejectedValue(networkError());
+    const { result } = setup();
+
+    act(() => result.current.submit(biweeklyValues));
+    await waitFor(() => expect(result.current.errorMessage).not.toBeNull());
+
+    act(() => result.current.reset());
+
+    expect(result.current.errorMessage).toBeNull();
+  });
+});
