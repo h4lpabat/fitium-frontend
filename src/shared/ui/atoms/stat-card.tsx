@@ -6,7 +6,7 @@ import { cn } from "@/shared/utils/utils"
 type StatCardProps = {
   label: string
   value: React.ReactNode
-  hint?: string
+  hint?: React.ReactNode
   icon: LucideIcon
   className?: string
 }
@@ -39,7 +39,7 @@ function StatCard({
       </div>
 
       {hint ? (
-        <p className="mt-3 text-xs text-muted-foreground">{hint}</p>
+        <div className="mt-3 text-xs text-muted-foreground">{hint}</div>
       ) : null}
     </div>
   )
