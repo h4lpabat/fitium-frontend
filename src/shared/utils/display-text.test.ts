@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  CANONICAL_DISPLAY_TERMS,
+  formatDisplayName,
+  formatPersonName,
+} from "./display-text";
+
+describe("formatDisplayName", () => {
+  it("turns ALL-CAPS text into Spanish sentence case", () => {
+    expect(formatDisplayName("PLAN MENSUAL")).toBe("Plan mensual");
+  });
+
+  it("turns all-lowercase text into sentence case keeping accents", () => {
+    expect(formatDisplayName("proteína")).toBe("Proteína");
+    expect(formatDisplayName("ÑANDÚ")).toBe("Ñandú");
+    expect(formatDisplayName("CAMISETA DEPORTIVA ÉLITE")).toBe("Camiseta deportiva élite");
+  });
+
+  it("leaves intentionally mixed case unchanged", () => {
+    expect(formatDisplayName("CrossFit")).toBe("CrossFit");
+    expect(formatDisplayName("Plan VIP")).toBe("Plan VIP");
+    expect(formatDisplayName("Proteína ON Gold")).toBe("Proteína ON Gold");
+    expect(formatDisplayName("Plan mensual")).toBe("Plan mensual");
+  });
+
+  it("collapses inner whitespace and trims", () => {
+    expect(formatDisplayName("  PLAN \t  MENSUAL \n ")).toBe("Plan mensual");
+    expect(formatDisplayName("  Plan   VIP ")).toBe("Plan VIP");
+  });
+
+  it("returns an empty string for empty, blank or missing input", () => {
+    expect(formatDisplayName("")).toBe("");
+    expect(formatDisplayName("   \t\n")).toBe("");
+    expect(formatDisplayName(undefined)).toBe("");
+    expect(formatDisplayName(null)).toBe("");
+  });
+
+  it("restores the canonical form of known acronyms and brands as whole words", () => {
+    expect(formatDisplayName("PLAN VIP")).toBe("Plan VIP");
+    expect(formatDisplayName("clase de crossfit")).toBe("Clase de CrossFit");
+    expect(formatDisplayName("TRX Y HIIT")).toBe("TRX y HIIT");
+    expect(formatDisplayName("vip anual")).toBe("VIP anual");
+  });
+
+  it("does not touch acronyms embedded inside longer words", () => {
+    expect(formatDisplayName("VIPERA")).toBe("Vipera");
+    expect(formatDisplayName("CROSSFITERO")).toBe("Crossfitero");
+  });
+
+  it("exposes a single editable list of canonical terms", () => {
+    expect(CANONICAL_DISPLAY_TERMS).toEqual(["VIP", "TRX", "HIIT", "CrossFit"]);
+  });
+
+  it("lowercases letters glued to digits (multipliers and units)", () => {
+    expect(formatDisplayName("PROMO 2X1")).toBe("Promo 2x1");
+    expect(formatDisplayName("MANCUERNA 10KG")).toBe("Mancuerna 10kg");
+  });
+
+  it("returns digit-only and symbol-only text unchanged", () => {
+    expect(formatDisplayName("2024")).toBe("2024");
+    expect(formatDisplayName(" 10 - 20 ")).toBe("10 - 20");
+  });
+
+  it("capitalizes the first letter even after emoji or punctuation", () => {
+    expect(formatDisplayName("💪 PLAN FUERTE")).toBe("💪 Plan fuerte");
+    expect(formatDisplayName("¿nuevo plan?")).toBe("¿Nuevo plan?");
+    expect(formatDisplayName("💪🔥")).toBe("💪🔥");
+  });
+
+  it("normalizes combining accents to NFC before casing", () => {
+    const decomposed = "PROTEÍNA";
+    const result = formatDisplayName(decomposed);
+    expect(result).toBe("Proteína");
+    expect(result).toBe(result.normalize("NFC"));
+  });
+
+  it("never throws on non-string input coming from loose data", () => {
+    expect(formatDisplayName(42 as unknown as string)).toBe("");
+  });
+});
+
+describe("formatPersonName", () => {
+  it("turns ALL-CAPS names into title case with lowercase particles", () => {
+    expect(formatPersonName("MARÍA DE LA CRUZ")).toBe("María de la Cruz");
+    expect(formatPersonName("juan pablo de los ríos y vélez")).toBe(
+      "Juan Pablo de los Ríos y Vélez",
+    );
+  });
+
+  it("capitalizes a particle when it starts the name", () => {
+    expect(formatPersonName("DE LA HOZ")).toBe("De la Hoz");
+    expect(formatPersonName("van gogh")).toBe("Van Gogh");
+  });
+
+  it("handles hyphenated and apostrophe names", () => {
+    expect(formatPersonName("ANA-MARÍA")).toBe("Ana-María");
+    expect(formatPersonName("O'BRIEN")).toBe("O'Brien");
+    expect(formatPersonName("d’angelo")).toBe("D’Angelo");
+  });
+
+  it("leaves intentionally mixed case unchanged", () => {
+    expect(formatPersonName("McDonald")).toBe("McDonald");
+    expect(formatPersonName("María De La Cruz")).toBe("María De La Cruz");
+  });
+
+  it("collapses whitespace and handles empty input", () => {
+    expect(formatPersonName("  ANA    PÉREZ ")).toBe("Ana Pérez");
+    expect(formatPersonName("  ")).toBe("");
+    expect(formatPersonName(undefined)).toBe("");
+  });
+
+  it("does not apply product acronyms to people", () => {
+    expect(formatPersonName("TRX VIP")).toBe("Trx Vip");
+  });
+
+  it("handles NFC, digits and emoji without throwing", () => {
+    expect(formatPersonName("JOSÉ PÉREZ")).toBe("José Pérez");
+    expect(formatPersonName("12345")).toBe("12345");
+    expect(formatPersonName("ana 💪")).toBe("Ana 💪");
+  });
+});
