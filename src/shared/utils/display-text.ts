@@ -92,11 +92,14 @@ function capitalizeFirstLetter(text: string) {
     return text;
   }
 
-  return (
-    text.slice(0, letterIndex) +
-    letter.toLocaleUpperCase(DISPLAY_LOCALE) +
-    text.slice(letterIndex + letter.length)
-  );
+  const uppercaseLetter = letter.toLocaleUpperCase(DISPLAY_LOCALE);
+
+  // "ß" -> "SS", "ﬁ" -> "FI": expanding one letter into two would change the word.
+  if (uppercaseLetter.length !== letter.length) {
+    return text;
+  }
+
+  return text.slice(0, letterIndex) + uppercaseLetter + text.slice(letterIndex + letter.length);
 }
 
 function restoreCanonicalTerms(text: string) {

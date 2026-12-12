@@ -100,6 +100,11 @@ describe("formatDisplayName", () => {
     expect(formatDisplayName("💪🔥")).toBe("💪🔥");
   });
 
+  it("keeps the first letter when its uppercase form has more than one character", () => {
+    expect(formatDisplayName("\u00dfauna")).toBe("\u00dfauna");
+    expect(formatPersonName("\ufb01lipo p\u00e9rez")).toBe("\ufb01lipo P\u00e9rez");
+  });
+
   it("normalizes combining accents to NFC before casing", () => {
     const decomposed = "PROTEI\u0301NA";
     expect(decomposed).not.toBe(decomposed.normalize("NFC"));
