@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { isUncertainWriteError } from "@/shared/api/http";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
+import { formatDisplayName } from "@/shared/utils/display-text";
 
 import {
   createMembershipPlan,
@@ -112,7 +113,7 @@ export function useCreatePlanMutation({
     invalidateKeys: [queryKeys.plans.all],
     successToast: (_createdPlan, { name }) => ({
       title: "Plan creado",
-      description: `«${name}» ya está disponible para vender.`,
+      description: `«${formatDisplayName(name)}» ya está disponible para vender.`,
     }),
     errorDisplay: "inline",
     errorFallback: "Revisa los datos e inténtalo de nuevo.",
@@ -154,7 +155,7 @@ export function useCreatePlanMutation({
       setVerification(IDLE);
       mutation.reset();
       toast.success("Plan creado", {
-        description: `Comprobamos que «${name}» quedó guardado.`,
+        description: `Comprobamos que «${formatDisplayName(name)}» quedó guardado.`,
       });
       onCreated();
     } else if (result === "name-taken") {

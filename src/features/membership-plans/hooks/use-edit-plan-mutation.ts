@@ -1,5 +1,6 @@
 import { queryKeys } from "@/shared/api/query-keys";
 import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
+import { formatDisplayName } from "@/shared/utils/display-text";
 
 import {
   editPlan,
@@ -28,7 +29,7 @@ export function useEditPlanMutation({
     invalidateKeys: [queryKeys.plans.all],
     successToast: (_updatedPlan, { name }) => ({
       title: "Plan actualizado",
-      description: `Los cambios de «${name}» se guardaron.`,
+      description: `Los cambios de «${formatDisplayName(name)}» se guardaron.`,
     }),
     errorDisplay: "inline",
     errorFallback: "Revisa el nombre e inténtalo de nuevo.",
