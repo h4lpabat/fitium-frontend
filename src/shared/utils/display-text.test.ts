@@ -126,6 +126,16 @@ describe("formatPersonName", () => {
     expect(formatPersonName("van gogh")).toBe("Van Gogh");
   });
 
+  it("capitalizes a particle when it is the last word (an initial or a surname)", () => {
+    expect(formatPersonName("PEDRO E")).toBe("Pedro E");
+    expect(formatPersonName("ana de")).toBe("Ana De");
+    expect(formatPersonName("LA")).toBe("La");
+  });
+
+  it("keeps a middle E without a dot lowercase, read as the conjunction", () => {
+    expect(formatPersonName("JUAN E ISABEL")).toBe("Juan e Isabel");
+  });
+
   it("handles hyphenated and apostrophe names", () => {
     expect(formatPersonName("ANA-MARÍA")).toBe("Ana-María");
     expect(formatPersonName("O'BRIEN")).toBe("O'Brien");

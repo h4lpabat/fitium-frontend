@@ -130,7 +130,12 @@ function capitalizePersonWord(word: string) {
     .join("");
 }
 
-/** Names of customers and users: title case with lowercase particles (except first word). */
+/**
+ * Names of customers and users: title case, with particles lowercase only between other words.
+ * A particle that starts or ends the name is capitalized ("De la Hoz", "Pedro E", "Ana De").
+ * A middle "E" without a dot is read as the conjunction ("Juan e Isabel"); write "E." for an
+ * initial.
+ */
 export function formatPersonName(text: string | null | undefined): string {
   const normalized = normalizeWhitespace(text);
 
@@ -138,11 +143,14 @@ export function formatPersonName(text: string | null | undefined): string {
     return normalized;
   }
 
-  return normalized
-    .toLocaleLowerCase(DISPLAY_LOCALE)
-    .split(" ")
-    .map((word, wordIndex) =>
-      wordIndex > 0 && PERSON_NAME_PARTICLES.has(word) ? word : capitalizePersonWord(word),
-    )
+  const words = normalized.toLocaleLowerCase(DISPLAY_LOCALE).split(" ");
+  const lastWordIndex = words.length - 1;
+
+  return words
+    .map((word, wordIndex) => {
+      const isInnerWord = wordIndex > 0 && wordIndex < lastWordIndex;
+
+      return isInnerWord && PERSON_NAME_PARTICLES.has(word) ? word : capitalizePersonWord(word);
+    })
     .join(" ");
 }
