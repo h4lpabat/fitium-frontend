@@ -1,82 +1,36 @@
-import type { LucideIcon } from "lucide-react";
-import {
-  CreditCard,
-  Layers,
-  Package,
-  ReceiptText,
-  Users,
-  Wallet,
-} from "lucide-react";
+import { Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { PageHeader } from "@/shared/ui/atoms/page-header";
-import { QuickLinkCard } from "@/shared/ui/molecules/quick-link-card";
-import { Button } from "@/shared/ui/atoms/button";
 import { useAuthStore } from "@/features/auth";
+import { Button } from "@/shared/ui/atoms/button";
+import { PageHeader } from "@/shared/ui/atoms/page-header";
 
-type QuickLink = {
-  to: string;
-  title: string;
-  description: string;
-  icon: LucideIcon;
-};
+import { CatalogSection } from "../components/catalog-section";
+import { CustomersSection } from "../components/customers-section";
+import { DashboardFailureNotice } from "../components/dashboard-failure-notice";
+import { DashboardSummarySection } from "../components/dashboard-summary-section";
+import { DashboardToolbar } from "../components/dashboard-toolbar";
+import { InventorySection } from "../components/inventory-section";
+import { RevenueSection } from "../components/revenue-section";
+import { useDashboardFilters } from "../hooks/use-dashboard-filters";
+import { countFailedDashboardQueries, useDashboardQueries } from "../hooks/use-dashboard-queries";
 
-const quickLinks: QuickLink[] = [
-  {
-    to: "/cajas",
-    title: "Caja",
-    description: "Abre y cierra turnos, y consulta el historial de cajas.",
-    icon: Wallet,
-  },
-  {
-    to: "/ventas",
-    title: "Ventas",
-    description: "Registra y revisa las ventas del gimnasio.",
-    icon: ReceiptText,
-  },
-  {
-    to: "/membresias",
-    title: "Membresías",
-    description: "Gestiona altas, renovaciones y vencimientos.",
-    icon: CreditCard,
-  },
-  {
-    to: "/clientes",
-    title: "Clientes",
-    description: "Consulta la base de clientes y sus datos de contacto.",
-    icon: Users,
-  },
-  {
-    to: "/productos",
-    title: "Productos e inventario",
-    description: "Controla el catálogo de productos y las existencias.",
-    icon: Package,
-  },
-  {
-    to: "/planes",
-    title: "Planes",
-    description: "Define los planes y beneficios disponibles.",
-    icon: Layers,
-  },
-];
+const PAGE_DESCRIPTION =
+  "Este es el pulso de tu gimnasio: dinero que entra, clientes, membresías e inventario.";
 
 function Dashboard() {
   const user = useAuthStore((state) => state.user);
   const firstName = user?.name.trim().split(/\s+/)[0];
+  const { preset, setPreset, granularity, setGranularity, range } = useDashboardFilters();
+  const queries = useDashboardQueries(range, granularity);
 
   return (
     <div className="space-y-8">
       <PageHeader
         title="Dashboard"
-        description={
-          firstName
-            ? `Hola, ${firstName}. Accede rápidamente a los módulos principales de Fitium.`
-            : "Accede rápidamente a los módulos principales de Fitium."
-        }
+        description={firstName ? `Hola, ${firstName}. ${PAGE_DESCRIPTION}` : PAGE_DESCRIPTION}
         action={
-          <Button
-            asChild
-          >
+          <Button asChild>
             <Link to="/cajas">
               <Wallet />
               Ir a caja
@@ -85,25 +39,30 @@ function Dashboard() {
         }
       />
 
-      <section aria-labelledby="quick-access-title" className="space-y-4">
-        <div className="space-y-1">
-          <h2
-            id="quick-access-title"
-            className="text-lg font-semibold tracking-tight"
-          >
-            Accesos rápidos
-          </h2>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Los módulos principales de Fitium, a un clic.
-          </p>
-        </div>
+      <DashboardToolbar
+        preset={preset}
+        onPresetChange={setPreset}
+        granularity={granularity}
+        onGranularityChange={setGranularity}
+        range={range}
+      />
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {quickLinks.map((link) => (
-            <QuickLinkCard key={link.to} {...link} />
-          ))}
-        </div>
-      </section>
+      <DashboardFailureNotice failedSectionCount={countFailedDashboardQueries(queries)} />
+
+      <DashboardSummarySection summaryQuery={queries.summaryQuery} />
+      <RevenueSection
+        revenueQuery={queries.revenueQuery}
+        paymentsByMethodQuery={queries.paymentsByMethodQuery}
+      />
+      <CatalogSection
+        topProductsQuery={queries.topProductsQuery}
+        salesByCategoryQuery={queries.salesByCategoryQuery}
+      />
+      <CustomersSection
+        newCustomersQuery={queries.newCustomersQuery}
+        membershipsQuery={queries.membershipsQuery}
+      />
+      <InventorySection stockQuery={queries.stockQuery} />
     </div>
   );
 }
