@@ -26,8 +26,14 @@ type StateViewProps = {
   icon?: LucideIcon;
   actions?: React.ReactNode;
   secondaryAction?: React.ReactNode;
-  titleAs?: "h1" | "h2";
+  titleAs?: "h1" | "h2" | "h3";
   compact?: boolean;
+  /**
+   * `false` renders a plain region labelled by its title instead of a live
+   * `alert`/`status`: for pages with many independent widgets, where the page
+   * announces failures once instead of every card at the same time.
+   */
+  announce?: boolean;
   className?: string;
 };
 
@@ -57,14 +63,17 @@ function StateView({
   secondaryAction,
   titleAs: Title = "h2",
   compact = false,
+  announce = true,
   className,
 }: StateViewProps) {
+  const titleId = React.useId();
   const Icon = icon ?? (tone === "loading" ? Inbox : toneIcon[tone]);
 
   return (
     <section
-      role={tone === "destructive" ? "alert" : "status"}
-      aria-live={tone === "loading" ? "polite" : undefined}
+      role={announce ? (tone === "destructive" ? "alert" : "status") : undefined}
+      aria-live={announce && tone === "loading" ? "polite" : undefined}
+      aria-labelledby={announce ? undefined : titleId}
       className={cn(
         "mx-auto flex w-full max-w-xl flex-col items-center justify-center rounded-2xl bg-card px-6 py-12 text-center shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.04] sm:px-10",
         compact && "py-8",
@@ -84,7 +93,7 @@ function StateView({
         )}
       </span>
 
-      <Title className="max-w-md text-xl font-semibold tracking-tight text-balance">
+      <Title id={titleId} className="max-w-md text-xl font-semibold tracking-tight text-balance">
         {title}
       </Title>
 

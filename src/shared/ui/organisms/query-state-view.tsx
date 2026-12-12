@@ -45,6 +45,7 @@ function QueryStateView<TData>({
   loading,
   titleAs,
   compact,
+  announceError = true,
   children,
 }: QueryStateViewProps<TData>) {
   const {
@@ -93,6 +94,7 @@ function QueryStateView<TData>({
         description={description}
         titleAs={titleAs}
         compact={compact}
+        announce={announceError}
         actions={
           <RetryButton
             onRetry={onRetry}
