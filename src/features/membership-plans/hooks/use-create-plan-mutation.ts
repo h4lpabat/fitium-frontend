@@ -16,6 +16,11 @@ import { PlanResponseContractError } from "../api/membership-plan-response";
 import { isPlanNameConflictError } from "../api/plan-api-errors";
 import type { MembershipPlan } from "../types/membership-plan";
 import {
+  checkAttemptInList,
+  type AttemptCheckResult,
+  type PlanCreateAttempt,
+} from "../utils/plan-attempt";
+import {
   findPlanByName,
   toCreatePlanRequest,
   type PlanCreateFormValues,
@@ -35,9 +40,9 @@ type Verification =
   | { status: "idle" }
   | { status: "checking" }
   | { status: "not-saved" }
-  | { status: "unknown"; name: string };
+  | { status: "unknown"; attempt: PlanCreateAttempt };
 
-type VerificationResult = "created" | "not-saved" | "unknown";
+type VerificationResult = AttemptCheckResult | "unknown";
 
 const IDLE: Verification = { status: "idle" };
 
@@ -80,6 +85,8 @@ export function useCreatePlanMutation({
   // Set while an uncertain failure is being checked, so `onSettled` does not
   // release the busy flag before the check ends.
   const verificationPendingRef = useRef(false);
+  // The last request sent, kept to recognise it in the list if its outcome is unknown.
+  const attemptRef = useRef<PlanCreateAttempt | null>(null);
 
   const mutation = useToastMutation({
     mutationFn: (values: PlanCreateFormValues) =>
@@ -93,11 +100,11 @@ export function useCreatePlanMutation({
     errorFallback: "Revisa los datos e inténtalo de nuevo.",
     getErrorMessage: getPlanErrorMessage,
     onSuccess: () => onCreated(),
-    onError: (error, { name }) => {
+    onError: (error) => {
       if (isPlanNameConflictError(error)) {
         onNameConflict(DUPLICATE_PLAN_NAME_MESSAGE);
-      } else if (isOutcomeUnknown(error)) {
-        void verifyCreated(name);
+      } else if (isOutcomeUnknown(error) && attemptRef.current) {
+        void verifyCreated(attemptRef.current);
       }
     },
     onSettled: () => {
@@ -107,7 +114,10 @@ export function useCreatePlanMutation({
     },
   });
 
-  async function verifyCreated(name: string): Promise<VerificationResult> {
+  async function verifyCreated(
+    attempt: PlanCreateAttempt,
+  ): Promise<VerificationResult> {
+    const { name } = attempt.request;
     isBusyRef.current = true;
     verificationPendingRef.current = true;
     setVerification({ status: "checking" });
@@ -119,7 +129,7 @@ export function useCreatePlanMutation({
         queryFn: getMembershipPlans,
         staleTime: 0,
       });
-      result = findPlanByName(plans, name) ? "created" : "not-saved";
+      result = checkAttemptInList(plans, attempt);
     } catch {
       result = "unknown";
     }
@@ -134,9 +144,15 @@ export function useCreatePlanMutation({
         description: `Comprobamos que «${name}» quedó guardado.`,
       });
       onCreated();
+    } else if (result === "name-taken") {
+      setVerification(IDLE);
+      mutation.reset();
+      onNameConflict(DUPLICATE_PLAN_NAME_MESSAGE);
     } else {
       setVerification(
-        result === "unknown" ? { status: "unknown", name } : { status: "not-saved" },
+        result === "unknown"
+          ? { status: "unknown", attempt }
+          : { status: "not-saved" },
       );
     }
     return result;
@@ -150,6 +166,10 @@ export function useCreatePlanMutation({
       return;
     }
     isBusyRef.current = true;
+    attemptRef.current = {
+      request: toCreatePlanRequest(values),
+      knownPlanIds: cachedPlans.map((plan) => plan.id),
+    };
     setVerification(IDLE);
     mutation.mutate(values);
   }
@@ -163,8 +183,8 @@ export function useCreatePlanMutation({
       return;
     }
     // A previous attempt may exist on the server: prove it does not first.
-    void verifyCreated(verification.name).then((result) => {
-      if (result === "not-saved") {
+    void verifyCreated(verification.attempt).then((result) => {
+      if (result === "not-found") {
         send(values);
       }
     });

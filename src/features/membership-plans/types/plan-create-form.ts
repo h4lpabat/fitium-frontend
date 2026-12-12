@@ -159,7 +159,8 @@ export function toCreatePlanRequest({
     : { name, price, durationMonths: duration.value };
 }
 
-function toComparableName(name: string) {
+/** Name as two plans are compared: ignoring case and spacing. */
+export function toComparableName(name: string) {
   return normalizePlanName(name).toLocaleLowerCase("es");
 }
 

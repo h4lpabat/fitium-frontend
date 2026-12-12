@@ -190,6 +190,25 @@ describe("useCreatePlanMutation", () => {
     expect(createMembershipPlan).toHaveBeenCalledTimes(1);
   });
 
+  it("after a lost connection, a new same-name plan with another price is not taken as ours", async () => {
+    vi.mocked(createMembershipPlan).mockRejectedValue(networkError());
+    vi.mocked(getMembershipPlans).mockResolvedValue([
+      monthlyPlan,
+      { ...createdBiweekly, price: 70000 },
+    ]);
+    const { result, onCreated, onNameConflict } = setup();
+
+    act(() => result.current.submit(biweeklyValues));
+
+    await waitFor(() =>
+      expect(onNameConflict).toHaveBeenCalledWith(
+        "Ya existe un plan con este nombre.",
+      ),
+    );
+    expect(onCreated).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
   it("after a lost connection, if the plan is not in the list, says so and lets the user send again", async () => {
     vi.mocked(createMembershipPlan).mockRejectedValueOnce(networkError());
     vi.mocked(getMembershipPlans).mockResolvedValue([monthlyPlan]);
