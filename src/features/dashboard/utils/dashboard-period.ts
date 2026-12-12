@@ -121,3 +121,10 @@ export function formatBucketAccessibleLabel(
 
   return granularity === "day" ? longDay : `${BUCKET_LABEL_PREFIX[granularity]} ${longDay}`;
 }
+
+/** «por día», «por semana», «por mes». */
+export const GRANULARITY_NOUN: Record<DashboardGranularity, string> = {
+  day: "día",
+  week: "semana",
+  month: "mes",
+};

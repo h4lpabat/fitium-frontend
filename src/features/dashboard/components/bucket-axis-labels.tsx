@@ -1,0 +1,33 @@
+import type { DashboardGranularity, DashboardPeriod } from "../types/dashboard";
+import { pickLabelIndices } from "../utils/dashboard-format";
+import { formatBucketAxisLabel } from "../utils/dashboard-period";
+
+const PARTIAL_BUCKET_NOTE: Record<Exclude<DashboardGranularity, "day">, string> = {
+  week: "La primera y la última semana pueden estar incompletas: solo cuentan los días del periodo.",
+  month: "El primer y el último mes pueden estar incompletos: solo cuentan los días del periodo.",
+};
+
+type BucketAxisLabelsProps = {
+  bucketDates: string[];
+  period: DashboardPeriod;
+};
+
+/** Spaced x-axis labels; the first bucket shows the period start. */
+function BucketAxisLabels({ bucketDates, period }: BucketAxisLabelsProps) {
+  return (
+    <div aria-hidden="true" className="mt-2 flex justify-between gap-2 text-xs leading-none text-muted-foreground">
+      {pickLabelIndices(bucketDates.length, 6).map((index) => (
+        <span key={bucketDates[index]}>{formatBucketAxisLabel(bucketDates[index]!, period)}</span>
+      ))}
+    </div>
+  );
+}
+
+/** Note shown under week/month series, whose edge buckets may be partial. */
+function PartialBucketNote({ granularity }: { granularity: DashboardGranularity }) {
+  if (granularity === "day") return null;
+
+  return <p className="text-xs text-muted-foreground">{PARTIAL_BUCKET_NOTE[granularity]}</p>;
+}
+
+export { BucketAxisLabels, PartialBucketNote };
