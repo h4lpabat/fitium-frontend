@@ -24,7 +24,7 @@ export type PlanDurationUnit = keyof typeof PLAN_DURATION_LIMITS;
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS_PATTERN = /[\u0000-\u001F\u007F]/;
 const INVISIBLE_CHARS_PATTERN =
-  /[​-‏‪-‮⁦-⁩﻿]/;
+  /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/;
 const PLAN_NAME_PATTERN = /^[\p{L}\p{N} .,'()/#%+&°_-]+$/u;
 const HAS_LETTER_OR_DIGIT_PATTERN = /[\p{L}\p{N}]/u;
 
