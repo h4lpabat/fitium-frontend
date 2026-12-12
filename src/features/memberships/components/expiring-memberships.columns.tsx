@@ -10,9 +10,21 @@ import {
 import { createListFeatures } from "@/shared/utils/table/list-features";
 
 import type { MembershipListRow } from "../types/membership";
+import { UNAVAILABLE_CUSTOMER_NAME } from "../utils/membership";
 import { MembershipDate } from "./membership-date";
 
 const expiringMembershipFeatures = createListFeatures();
+
+/** Tells the profile links of each row apart for screen readers. */
+function getCustomerProfileLinkLabel(customerName: string): string {
+  const displayName = formatPersonName(customerName);
+
+  if (!displayName || customerName === UNAVAILABLE_CUSTOMER_NAME) {
+    return "Ver ficha del cliente";
+  }
+
+  return `Ver ficha de ${displayName}`;
+}
 
 const expiringMembershipCollator = new Intl.Collator("es", {
   sensitivity: "base",
@@ -82,7 +94,10 @@ const expiringMembershipColumns: Array<
     enableSorting: false,
     cell: ({ row }) => (
       <Button asChild variant="ghost" size="sm">
-        <Link to={`/clientes/${row.original.customerId}`}>
+        <Link
+          to={`/clientes/${row.original.customerId}`}
+          aria-label={getCustomerProfileLinkLabel(row.original.customerName)}
+        >
           <UserRound aria-hidden="true" />
           Ver ficha
         </Link>

@@ -125,7 +125,7 @@ describe("ExpiringMembershipsPage", () => {
     const anaRow = within(table).getByRole("row", { name: /Ana Torres/ });
 
     expect(
-      within(anaRow).getByRole("link", { name: "Ver ficha" }),
+      within(anaRow).getByRole("link", { name: "Ver ficha de Ana Torres" }),
     ).toHaveAttribute("href", "/clientes/cus-ana");
 
     // Only memberships that are effectively ACTIVE today can expire.

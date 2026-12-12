@@ -208,8 +208,40 @@ describe("Memberships display names", () => {
     });
 
     expect(
-      within(mariaRow).getByRole("link", { name: "Ver ficha" }),
+      within(mariaRow).getByRole("link", {
+        name: "Ver ficha de María de la Cruz",
+      }),
     ).toHaveAttribute("href", "/clientes/cus-maria");
     expect(getAllMemberships).toHaveBeenCalledWith({ status: "ACTIVE" });
+  });
+
+  it("falls back to a generic profile link name when the customer name is missing", async () => {
+    getCustomers.mockResolvedValue([
+      { ...shoutedCustomer, id: "cus-blank", firstName: "", lastName: " " },
+    ]);
+    getAllMemberships.mockResolvedValue([
+      buildTestMembership("membership-blank", {
+        customerId: "cus-blank",
+        endDate: shiftBusinessDays(3),
+      }),
+      buildTestMembership("membership-unknown", {
+        customerId: "cus-unknown",
+        endDate: shiftBusinessDays(4),
+      }),
+    ]);
+
+    renderWithProviders(<ExpiringMembershipsPage />);
+
+    const table = await screen.findByRole("table", {
+      name: /Membresías activas que vencen/,
+    });
+    const profileLinks = within(table).getAllByRole("link", {
+      name: "Ver ficha del cliente",
+    });
+
+    expect(profileLinks.map((link) => link.getAttribute("href"))).toEqual(
+      expect.arrayContaining(["/clientes/cus-blank", "/clientes/cus-unknown"]),
+    );
+    expect(profileLinks).toHaveLength(2);
   });
 });
