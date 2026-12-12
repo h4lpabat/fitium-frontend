@@ -3,6 +3,7 @@ import { CreditCard, Minus, Plus, X } from "lucide-react";
 import { Badge } from "@/shared/ui/atoms/badge";
 import { Button } from "@/shared/ui/atoms/button";
 import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
+import { formatDisplayName } from "@/shared/utils/display-text";
 import { formatCurrency } from "@/shared/utils/format";
 
 import type { SaleCartController } from "../hooks/use-sale-cart";
@@ -18,14 +19,15 @@ type SaleCartLineProps = {
 function SaleCartLine({ line, cart }: SaleCartLineProps) {
   const { entry, quantity } = line;
   const isPlan = entry.kind === "plan";
+  const displayName = formatDisplayName(entry.name);
 
   return (
     <li className="rounded-2xl bg-muted/30 p-3 ring-1 ring-black/[0.02] dark:ring-white/[0.03]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate text-sm font-medium" title={entry.name}>
-              {entry.name}
+            <p className="truncate text-sm font-medium" title={displayName}>
+              {displayName}
             </p>
             {isPlan ? <Badge variant="info">Membresía</Badge> : null}
           </div>
@@ -38,7 +40,7 @@ function SaleCartLine({ line, cart }: SaleCartLineProps) {
           variant="ghost"
           size="icon-sm"
           onClick={() => cart.removeEntry(entry.id)}
-          aria-label={`Quitar ${entry.name} del carrito`}
+          aria-label={`Quitar ${displayName} del carrito`}
         >
           <X aria-hidden="true" />
         </Button>
@@ -57,7 +59,7 @@ function SaleCartLine({ line, cart }: SaleCartLineProps) {
               size="icon-sm"
               onClick={() => cart.decreaseQuantity(entry.id)}
               disabled={quantity <= 1}
-              aria-label={`Quitar una unidad de ${entry.name}`}
+              aria-label={`Quitar una unidad de ${displayName}`}
             >
               <Minus aria-hidden="true" />
             </Button>
@@ -70,7 +72,7 @@ function SaleCartLine({ line, cart }: SaleCartLineProps) {
               size="icon-sm"
               onClick={() => cart.increaseQuantity(entry.id)}
               disabled={quantity >= getSaleEntryMaxQuantity(entry)}
-              aria-label={`Agregar una unidad de ${entry.name}`}
+              aria-label={`Agregar una unidad de ${displayName}`}
             >
               <Plus aria-hidden="true" />
             </Button>

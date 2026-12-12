@@ -3,6 +3,7 @@ import { CreditCard, Package, Plus } from "lucide-react";
 import { Badge } from "@/shared/ui/atoms/badge";
 import { Button } from "@/shared/ui/atoms/button";
 import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
+import { formatDisplayName } from "@/shared/utils/display-text";
 import { cn } from "@/shared/utils/utils";
 
 import type { SaleCatalogEntry } from "../types/sale-cart";
@@ -24,6 +25,7 @@ function getShortUnavailableLabel(entry: SaleCatalogEntry, reason: string): stri
 function SaleCatalogCard({ entry, unavailableReason, onAddEntry }: SaleCatalogCardProps) {
   const EntryIcon = entry.kind === "plan" ? CreditCard : Package;
   const isSoldOut = unavailableReason === SOLD_OUT_REASON;
+  const displayName = formatDisplayName(entry.name);
 
   return (
     <article
@@ -36,12 +38,12 @@ function SaleCatalogCard({ entry, unavailableReason, onAddEntry }: SaleCatalogCa
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
           <EntryIcon className="size-4" aria-hidden="true" />
         </span>
-        <Badge variant="secondary">{entry.categoryName}</Badge>
+        <Badge variant="secondary">{formatDisplayName(entry.categoryName)}</Badge>
       </div>
 
       <div className="min-w-0 flex-1 space-y-1">
-        <h3 className="truncate font-medium" title={entry.name}>
-          {entry.name}
+        <h3 className="truncate font-medium" title={displayName}>
+          {displayName}
         </h3>
         <p className={cn("text-xs", isSoldOut ? "text-destructive" : "text-muted-foreground")}>
           {entry.detail}
@@ -64,8 +66,8 @@ function SaleCatalogCard({ entry, unavailableReason, onAddEntry }: SaleCatalogCa
           // disabled, says why.
           aria-label={
             unavailableReason === null
-              ? `Agregar ${entry.name}`
-              : `${entry.name}: ${unavailableReason}`
+              ? `Agregar ${displayName}`
+              : `${displayName}: ${unavailableReason}`
           }
         >
           <Plus aria-hidden="true" />

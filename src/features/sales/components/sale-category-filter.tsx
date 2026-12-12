@@ -1,3 +1,4 @@
+import { formatDisplayName } from "@/shared/utils/display-text";
 import { cn } from "@/shared/utils/utils";
 
 import type { SaleCategoryOption } from "../types/sale-cart";
@@ -36,7 +37,7 @@ function SaleCategoryFilter({
                 : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
-            {category.name}
+            {formatDisplayName(category.name)}
           </button>
         );
       })}

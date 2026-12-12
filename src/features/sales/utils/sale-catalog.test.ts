@@ -91,6 +91,23 @@ describe("getSaleCategories and filterSaleCatalogEntries", () => {
       ),
     ).toEqual(["Plan Mensual"]);
   });
+
+  it("matches names stored in capitals whatever the case typed", () => {
+    const shoutedEntries = buildSaleCatalogEntries(
+      [buildProductRow({ name: "PROTEÍNA WHEY", category: { id: "category-supplements", name: "SUPLEMENTOS" } })],
+      [buildPlanRow({ name: "PLAN MENSUAL" })],
+    );
+
+    expect(
+      filterSaleCatalogEntries(shoutedEntries, "proteína whey", ALL_SALE_CATEGORIES).map((entry) => entry.name),
+    ).toEqual(["PROTEÍNA WHEY"]);
+    expect(
+      filterSaleCatalogEntries(shoutedEntries, "Suplementos", ALL_SALE_CATEGORIES).map((entry) => entry.name),
+    ).toEqual(["PROTEÍNA WHEY"]);
+    expect(
+      filterSaleCatalogEntries(shoutedEntries, "plan mensual", ALL_SALE_CATEGORIES).map((entry) => entry.name),
+    ).toEqual(["PLAN MENSUAL"]);
+  });
 });
 
 describe("getSaleEntryMaxQuantity", () => {
