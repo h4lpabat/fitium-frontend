@@ -9,6 +9,7 @@
  * Edge-case decisions:
  * - Letters glued to digits follow the casing of the rest of the word: "2X1" -> "2x1",
  *   "10KG" -> "10kg" (no unit spacing is added).
+ * - No capital is added when a digit precedes the first letter: "3 MESES" -> "3 meses".
  * - Text without cased letters (digits, symbols, emoji) is returned unchanged.
  * - Input is NFC-normalized, so combining accents become single characters.
  * - Non-string input returns "" instead of throwing.
@@ -24,6 +25,7 @@ const PERSON_NAME_PARTICLES = new Set(["de", "del", "la", "las", "los", "y", "e"
 
 const WHITESPACE_RUN = /\s+/g;
 const FIRST_LETTER = /\p{L}/u;
+const ANY_DIGIT = /\p{N}/u;
 const PERSON_WORD_SEPARATORS = /([-'’])/;
 
 function escapeRegularExpression(text: string) {
@@ -71,6 +73,11 @@ function capitalizeFirstLetter(text: string) {
 
   const letterIndex = match.index;
   const letter = match[0];
+
+  // "3 meses", "10kg mancuerna": a leading quantity is not the start of a word to capitalize.
+  if (ANY_DIGIT.test(text.slice(0, letterIndex))) {
+    return text;
+  }
 
   return (
     text.slice(0, letterIndex) +

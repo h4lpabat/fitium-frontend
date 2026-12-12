@@ -57,6 +57,14 @@ describe("formatDisplayName", () => {
     expect(formatDisplayName("MANCUERNA 10KG")).toBe("Mancuerna 10kg");
   });
 
+  it("does not capitalize when a digit comes before the first letter", () => {
+    expect(formatDisplayName("3 MESES")).toBe("3 meses");
+    expect(formatDisplayName("1 MES")).toBe("1 mes");
+    expect(formatDisplayName("12 SESIONES TRX")).toBe("12 sesiones TRX");
+    expect(formatDisplayName("10KG MANCUERNA")).toBe("10kg mancuerna");
+    expect(formatDisplayName("2X1 EN PROTE\u00cdNA")).toBe("2x1 en prote\u00edna");
+  });
+
   it("returns digit-only and symbol-only text unchanged", () => {
     expect(formatDisplayName("2024")).toBe("2024");
     expect(formatDisplayName(" 10 - 20 ")).toBe("10 - 20");
