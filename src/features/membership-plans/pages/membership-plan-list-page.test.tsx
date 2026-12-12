@@ -287,10 +287,11 @@ describe("PlanEditDialog (editar el plan)", () => {
   });
 
   it.each([
-    ["", "El nombre es obligatorio."],
-    ["   ", "El nombre es obligatorio."],
-    ["ab", "El nombre debe tener al menos 3 caracteres."],
-    ["x".repeat(51), "El nombre no puede tener más de 50 caracteres."],
+    ["", "El nombre del plan es obligatorio."],
+    ["   ", "El nombre del plan es obligatorio."],
+    ["ab", "El nombre del plan debe tener al menos 3 caracteres."],
+    ["x".repeat(81), "El nombre del plan no puede superar los 80 caracteres."],
+    ["Plan <VIP>", "El nombre del plan contiene caracteres no permitidos."],
   ])("valida el nombre «%s» sin llamar al servidor", async (value, message) => {
     const { user } = renderWithProviders(<MembershipPlanList />);
     const { dialog } = await openEdit(user);
@@ -307,6 +308,58 @@ describe("PlanEditDialog (editar el plan)", () => {
     expect(await within(dialog).findByText(message)).toBeInTheDocument();
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription(message);
+    expect(editPlan).not.toHaveBeenCalled();
+  });
+
+  it("acepta un nombre de 80 caracteres, el máximo del servidor", async () => {
+    const longName = "x".repeat(80);
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const { dialog } = await openEdit(user);
+    const input = within(dialog).getByLabelText("Nombre del plan");
+
+    await user.clear(input);
+    await user.type(input, longName);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Guardar cambios" }),
+    );
+
+    await waitFor(() =>
+      expect(editPlan).toHaveBeenCalledWith("plan-1", longName, 50000),
+    );
+  });
+
+  it("un plan con nombre largo (61 caracteres) se puede editar cambiando solo el precio", async () => {
+    const longPlan = {
+      ...plan,
+      name: "Plan familiar fin de semana con acceso a piscina y zona húmeda",
+    };
+    vi.mocked(getMembershipPlans).mockResolvedValue([longPlan]);
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const { dialog } = await openEdit(user, longPlan.name);
+    const priceInput = within(dialog).getByLabelText("Precio del plan");
+
+    await user.clear(priceInput);
+    await user.type(priceInput, "60000");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Guardar cambios" }),
+    );
+
+    await waitFor(() =>
+      expect(editPlan).toHaveBeenCalledWith("plan-1", longPlan.name, 60000),
+    );
+  });
+
+  it.each([
+    ["2999", "El precio mínimo es 3.000."],
+    ["1500001", "El precio máximo es 1.500.000."],
+  ])("con el precio %s muestra el límite del servidor y no guarda", async (text, message) => {
+    const { user, priceInput } = await openEditDialog();
+
+    await user.clear(priceInput);
+    await user.type(priceInput, text);
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
     expect(editPlan).not.toHaveBeenCalled();
   });
 
@@ -360,7 +413,7 @@ describe("PlanEditDialog (editar el plan)", () => {
     await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
     expect(
-      await screen.findByText("El precio debe ser mayor que cero."),
+      await screen.findByText("El precio mínimo es 3.000."),
     ).toBeInTheDocument();
     expect(editPlan).not.toHaveBeenCalled();
   });
@@ -398,7 +451,7 @@ describe("PlanEditDialog (editar el plan)", () => {
 
       expect(
         await screen.findByText(
-          "Escribe un precio válido en pesos enteros, sin centavos.",
+          "El precio debe ser un número entero en pesos, sin centavos.",
         ),
       ).toBeInTheDocument();
       expect(screen.queryByText("Ingresa el precio.")).toBeNull();

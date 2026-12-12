@@ -37,7 +37,8 @@ export function normalizePlanName(name: string): string {
   return name.normalize("NFC").replace(/\s+/g, " ").trim();
 }
 
-const nameSchema = z
+/** Plan name exactly as the backend `PlanNameSchema` accepts it (create and edit). */
+export const planNameSchema = z
   .string(NAME_REQUIRED_MESSAGE)
   .transform(normalizePlanName)
   .pipe(
@@ -80,7 +81,8 @@ const nameSchema = z
 
 // NumericInput yields undefined when empty and NaN when the text is not an
 // unambiguous whole number.
-const priceSchema = z
+/** Whole COP price as the backend `PlanPriceSchema` accepts it (create and edit). */
+export const planPriceSchema = z
   .number({
     error: (issue) =>
       issue.input === undefined || issue.input === null
@@ -131,8 +133,8 @@ const durationSchema = z
   .transform(({ value, unit }) => ({ value: value as number, unit }));
 
 export const planCreateSchema = z.object({
-  name: nameSchema,
-  price: priceSchema,
+  name: planNameSchema,
+  price: planPriceSchema,
   duration: durationSchema,
 });
 
