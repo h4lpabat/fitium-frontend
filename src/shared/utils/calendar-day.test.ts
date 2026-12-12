@@ -5,6 +5,7 @@ import {
   calendarDayToLocalDate,
   formatCalendarDay,
   getBusinessCalendarDay,
+  getNextBusinessDayStart,
   localDateToCalendarDay,
   parseCalendarDay,
 } from "./calendar-day";
@@ -86,5 +87,25 @@ describe("formatCalendarDay", () => {
 
   it("returns null for an invalid day", () => {
     expect(formatCalendarDay("2026-13-01")).toBeNull();
+  });
+});
+
+describe("getNextBusinessDayStart", () => {
+  it("is the next 00:00 in Bogota (05:00Z), even one millisecond before it", () => {
+    expect(
+      getNextBusinessDayStart(new Date("2026-12-11T04:59:59.999Z")).toISOString(),
+    ).toBe("2026-12-11T05:00:00.000Z");
+  });
+
+  it("at exactly Bogota midnight it is the following midnight", () => {
+    expect(
+      getNextBusinessDayStart(new Date("2026-12-11T05:00:00.000Z")).toISOString(),
+    ).toBe("2026-12-12T05:00:00.000Z");
+  });
+
+  it("crosses month and year boundaries", () => {
+    expect(
+      getNextBusinessDayStart(new Date("2026-12-31T20:00:00.000Z")).toISOString(),
+    ).toBe("2027-01-01T05:00:00.000Z");
   });
 });
