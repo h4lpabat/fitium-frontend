@@ -252,17 +252,25 @@ describe("RegisterPaymentPage", () => {
     expect(registerPayment).not.toHaveBeenCalled();
   });
 
-  it("offers the three payment methods, cash by default", async () => {
+  it("offers only cash and transfer for a new payment, cash by default, and still shows an old card payment", async () => {
     renderPage();
 
     const methods = await screen.findByRole("radiogroup", {
       name: "Medio de pago",
     });
+    expect(within(methods).getAllByRole("radio")).toHaveLength(2);
     expect(within(methods).getByRole("radio", { name: "Efectivo" })).toBeChecked();
-    expect(within(methods).getByRole("radio", { name: "Tarjeta" })).not.toBeChecked();
     expect(
       within(methods).getByRole("radio", { name: "Transferencia" }),
     ).not.toBeChecked();
+    expect(
+      within(methods).queryByRole("radio", { name: "Tarjeta" }),
+    ).not.toBeInTheDocument();
+
+    const paymentHistory = screen.getByRole("table", {
+      name: "Historial de pagos de la venta",
+    });
+    expect(within(paymentHistory).getByText("Tarjeta")).toBeInTheDocument();
   });
 
   it("does not register without a valid amount", async () => {

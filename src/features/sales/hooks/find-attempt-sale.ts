@@ -1,6 +1,6 @@
 import { addCalendarDays } from "@/shared/utils/calendar-day";
 
-import type { CreateSaleRequest } from "../api/create-sale.api";
+import type { StoredCreateSaleRequest } from "../api/create-sale.api";
 import type { SaleDetailOutput } from "../api/sale-response";
 import { getAllSales, getSaleById, type SaleListRangeFilters } from "../api/sale.api";
 import type { SaleCreateLine } from "../types/sale-cart";
@@ -12,7 +12,7 @@ import type { SaleAttempt } from "./sale-attempt-store";
  * sale sent just before midnight may commit after it).
  */
 export function getSaleAttemptListFilters(
-  request: CreateSaleRequest,
+  request: StoredCreateSaleRequest,
   calendarDay: string,
 ): SaleListRangeFilters {
   const { cashRegisterId, customerId } = request.body;
@@ -28,7 +28,7 @@ export function getSaleAttemptListFilters(
 
 /** Ids of the sales matching the attempt's filters right before sending. */
 export async function readKnownSaleIds(
-  request: CreateSaleRequest,
+  request: StoredCreateSaleRequest,
   calendarDay: string,
 ): Promise<string[]> {
   const sales = await getAllSales(getSaleAttemptListFilters(request, calendarDay));
@@ -47,7 +47,7 @@ function toLineKeys(lines: readonly SaleCreateLine[]): string {
     .join("|");
 }
 
-function hasSameLines(sale: SaleDetailOutput, request: CreateSaleRequest): boolean {
+function hasSameLines(sale: SaleDetailOutput, request: StoredCreateSaleRequest): boolean {
   const saleLines = sale.items.flatMap<SaleCreateLine>((saleLine) => {
     if (saleLine.productId) {
       return [{ productId: saleLine.productId, quantity: saleLine.quantity }];
@@ -58,7 +58,7 @@ function hasSameLines(sale: SaleDetailOutput, request: CreateSaleRequest): boole
   return toLineKeys(saleLines) === toLineKeys(request.body.items);
 }
 
-function hasSamePayment(sale: SaleDetailOutput, request: CreateSaleRequest): boolean {
+function hasSamePayment(sale: SaleDetailOutput, request: StoredCreateSaleRequest): boolean {
   if (request.paymentType === "CASH") {
     return sale.payments.some(
       (payment) => payment.method === request.body.paymentMethod,

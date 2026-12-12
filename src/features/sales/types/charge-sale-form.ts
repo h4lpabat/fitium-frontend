@@ -3,13 +3,16 @@ import z from "zod";
 import { formatCurrency } from "@/shared/utils/format";
 
 import type { CreateSaleRequest } from "../api/create-sale.api";
-import { PAYMENT_METHODS, type PaymentMethod } from "../api/register-payment-response";
+import {
+  createSelectablePaymentMethodSchema,
+  type SelectablePaymentMethod,
+} from "./payment-method";
 import type { SalePaymentType } from "./sale";
 import type { SaleCreateLine } from "./sale-cart";
 
 export type ChargeSaleFormValues = {
   paymentType: SalePaymentType;
-  method: PaymentMethod;
+  method: SelectablePaymentMethod;
   /** Chosen customer (`null`: sale without customer). */
   customerId: string | null;
   /** Initial payment of an installments sale (empty: none today). */
@@ -40,7 +43,7 @@ export function createChargeSaleFormSchema({ total, hasPlan }: ChargeSaleFormSch
   return z
     .object({
       paymentType: z.enum(["CASH", "INSTALLMENTS"]),
-      method: z.enum(PAYMENT_METHODS, "Elige cómo paga el cliente."),
+      method: createSelectablePaymentMethodSchema(),
       customerId: z.string().min(1).nullable(),
       // NumericInput yields undefined when empty and NaN for unclear text.
       initialPayment: z.number().or(z.nan()).optional(),

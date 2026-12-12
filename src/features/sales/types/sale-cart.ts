@@ -1,4 +1,5 @@
 import type { PaymentMethod } from "../api/register-payment-response";
+import type { SelectablePaymentMethod } from "./payment-method";
 
 export type SaleCatalogEntryKind = "product" | "plan";
 
@@ -38,21 +39,25 @@ export type SaleCreateLine =
   | { productId: string; quantity: number }
   | { planId: string; quantity: 1 };
 
-/** Body of `POST /sales/cash`. The server computes total and balance. */
-export type CreateCashSaleInput = {
+/**
+ * Body of `POST /sales/cash`. The server computes total and balance. A new
+ * sale only takes cash or transfer; `PaymentMethod` (with CARD) is only for
+ * attempts stored before card was withdrawn.
+ */
+export type CreateCashSaleInput<Method extends PaymentMethod = SelectablePaymentMethod> = {
   cashRegisterId: string;
   customerId?: string;
   items: SaleCreateLine[];
-  paymentMethod: PaymentMethod;
+  paymentMethod: Method;
 };
 
 /** Body of `POST /sales/installments`. The initial payment is optional. */
-export type CreateInstallmentsSaleInput = {
+export type CreateInstallmentsSaleInput<Method extends PaymentMethod = SelectablePaymentMethod> = {
   cashRegisterId: string;
   customerId: string;
   items: SaleCreateLine[];
   initialPayment?: {
     amount: number;
-    method: PaymentMethod;
+    method: Method;
   };
 };

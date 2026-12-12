@@ -66,10 +66,13 @@ describe("register payment form rules (backend CreatePaymentSchema + use case)",
     expect(getFieldError({ amount: 1 }, "amount")).toBeUndefined();
   });
 
-  it("accepts the three methods of the backend and nothing else", () => {
-    for (const method of ["CASH", "CARD", "TRANSFER"]) {
+  it("accepts only cash and transfer for a new payment", () => {
+    for (const method of ["CASH", "TRANSFER"]) {
       expect(getFieldError({ amount: 1_000, method }, "method")).toBeUndefined();
     }
+    expect(getFieldError({ amount: 1_000, method: "CARD" }, "method")).toBe(
+      "El pago con tarjeta ya no se acepta. Elige Efectivo o Transferencia.",
+    );
     expect(getFieldError({ amount: 1_000, method: "CHECK" }, "method")).toBe(
       "Elige cómo paga el cliente.",
     );

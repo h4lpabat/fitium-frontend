@@ -2,9 +2,9 @@ import axios from "axios";
 
 import { getApiErrorMessage, http, type ApiResponse } from "@/shared/api/http";
 
+import type { SelectablePaymentMethod } from "../types/payment-method";
 import {
   parseRegisterPaymentResponse,
-  type PaymentMethod,
   type RegisterPaymentOutput,
 } from "./register-payment-response";
 
@@ -13,7 +13,8 @@ export type RegisterPaymentInput = {
   saleId: string;
   /** Whole pesos, greater than zero and not above the pending balance. */
   amount: number;
-  method: PaymentMethod;
+  /** A new payment only takes cash or transfer (the server refuses CARD). */
+  method: SelectablePaymentMethod;
 };
 
 /**

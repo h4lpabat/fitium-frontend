@@ -3,9 +3,9 @@ import z from "zod";
 import { formatCurrency } from "@/shared/utils/format";
 
 import {
-  PAYMENT_METHODS,
-  type PaymentMethod,
-} from "../api/register-payment-response";
+  createSelectablePaymentMethodSchema,
+  type SelectablePaymentMethod,
+} from "./payment-method";
 
 /**
  * Payment form. The amount rules are the backend ones (`CreatePaymentSchema`
@@ -31,13 +31,13 @@ export function createRegisterPaymentFormSchema(pendingBalance: number) {
       )
       .optional()
       .refine((amount) => amount !== undefined, "Escribe el monto del abono."),
-    method: z.enum(PAYMENT_METHODS, "Elige cómo paga el cliente."),
+    method: createSelectablePaymentMethodSchema(),
   });
 }
 
 export type RegisterPaymentFormValues = {
   amount?: number;
-  method: PaymentMethod;
+  method: SelectablePaymentMethod;
 };
 
 export const EMPTY_REGISTER_PAYMENT_FORM_VALUES: RegisterPaymentFormValues = {

@@ -52,6 +52,24 @@ describe("sale attempt store", () => {
     );
   });
 
+  it("still reads a stored attempt paid by card (saved before card was withdrawn)", () => {
+    const cardRecord: SaleAttemptRecord = {
+      ...checkingRecord,
+      attempt: {
+        ...checkingRecord.attempt,
+        request: {
+          paymentType: "CASH",
+          body: { cashRegisterId: OPEN_REGISTER_ID, items: [], paymentMethod: "CARD" },
+        },
+      },
+    };
+    getSaleAttemptStore().setRecord(cardRecord);
+
+    simulateSaleAttemptPageReload();
+
+    expect(getSaleAttemptStore().getRecord()).toEqual(cardRecord);
+  });
+
   it("ignores a damaged stored attempt", () => {
     sessionStorage.setItem(SALE_ATTEMPT_STORAGE_KEY, JSON.stringify({ status: "checking" }));
 

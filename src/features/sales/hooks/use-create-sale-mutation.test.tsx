@@ -256,7 +256,7 @@ describe("useCreateSaleMutation", () => {
   it("uses a new key for a different sale", async () => {
     const otherRequest: CreateSaleRequest = {
       ...cashRequest,
-      body: { ...cashRequest.body, paymentMethod: "CARD" },
+      body: { ...cashRequest.body, paymentMethod: "TRANSFER" },
     };
     getSaleAttemptStore().setRecord({ status: "not-registered", attempt: buildStoredAttempt(otherRequest) });
     createSale.mockResolvedValue(parseCreatedSaleResponse(buildCreatedSalePayload()));
