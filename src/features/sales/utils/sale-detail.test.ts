@@ -29,6 +29,18 @@ describe("sale-detail utils", () => {
     expect(getSaleAttendeeName("abcdef123456", null)).toBe("Usuario ABCDEF12");
   });
 
+  it("shows the session user and the plan name in sentence case", () => {
+    const shoutedSale = parseSaleDetailResponse(
+      buildSaleDetailPayload({
+        items: [{ ...buildSaleDetailPayload().items[1], description: "PLAN MENSUAL" }],
+      }),
+    );
+
+    expect(getSaleAttendeeName("user-1", { id: "user-1", name: "JUAN PÉREZ" })).toBe("Juan Pérez");
+    expect(getSaleMembershipPlanName(shoutedSale.items, "plan-1")).toBe("Plan mensual");
+    expect(getSaleMembershipPlanName(shoutedSale.items, "plan-unknown")).toBe("Plan de membresía");
+  });
+
   it("labels the cash register with its short id", () => {
     expect(getSaleCashRegisterLabel("cash1234abcd")).toBe("#CASH1234");
   });

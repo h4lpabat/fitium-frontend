@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/ui";
+import { formatDisplayName } from "@/shared/utils/display-text";
 
 import type { SaleItemOutput } from "../api/sale-response";
 
@@ -56,7 +57,7 @@ function SaleLinesSection({ saleItems }: SaleLinesSectionProps) {
             {saleItems.map((saleItem) => (
               <TableRow key={saleItem.id}>
                 <TableCell className="font-medium">
-                  {saleItem.description}
+                  {formatDisplayName(saleItem.description)}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {saleItem.quantity}

@@ -169,6 +169,15 @@ describe("sale-list utils", () => {
     ]);
   });
 
+  it("labels the session user option in sentence case and keeps its id as value", () => {
+    const options = buildSaleListUserOptions([buildSale()], { id: "user-1", name: "JUAN PÉREZ" });
+
+    expect(options).toEqual([
+      { id: "all", name: "Todos" },
+      { id: "user-1", name: "Juan Pérez" },
+    ]);
+  });
+
   it("labels the payment type and shortens the sale id", () => {
     expect(getSalePaymentTypeLabel("CASH")).toBe("Contado");
     expect(getSalePaymentTypeLabel("INSTALLMENTS")).toBe("Abonos");

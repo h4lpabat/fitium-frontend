@@ -1,11 +1,9 @@
 import { Link } from "react-router-dom";
 
-import {
-  getCustomerFullName,
-  isCustomerNotFoundError,
-  useCustomerByIdQuery,
-} from "@/features/customers";
+import { isCustomerNotFoundError, useCustomerByIdQuery } from "@/features/customers";
 import { RetryButton } from "@/shared/ui/molecules/retry-button";
+
+import { getSaleCustomerDisplayName } from "../utils/sale-customer";
 
 type SaleCustomerValueProps = {
   customerId: string | null;
@@ -35,7 +33,7 @@ function SaleCustomerValue({ customerId }: SaleCustomerValueProps) {
         to={`/clientes/${encodeURIComponent(customer.id)}`}
         className="rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
-        {getCustomerFullName(customer)}
+        {getSaleCustomerDisplayName(customer)}
       </Link>
     );
   }

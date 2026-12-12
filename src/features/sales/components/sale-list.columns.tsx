@@ -2,6 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Link } from "react-router-dom";
 
 import { MoneyAmount } from "@/shared/ui";
+import { formatPersonName } from "@/shared/utils/display-text";
 import { formatTime } from "@/shared/utils/format";
 import {
   createListFeatures,
@@ -72,7 +73,7 @@ const saleListColumns: Array<ColumnDef<ListFeatures, SaleListRow>> = [
           row.original.customerId ? "font-medium" : "text-muted-foreground"
         }
       >
-        {row.original.customerName}
+        {formatPersonName(row.original.customerName)}
       </span>
     ),
   },

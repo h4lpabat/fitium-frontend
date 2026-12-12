@@ -1,6 +1,7 @@
 import type { AuthUser } from "@/features/auth";
 import { getCustomerFullName, type Customer } from "@/features/customers";
 import { parseApiDate } from "@/shared/utils/date";
+import { formatPersonName } from "@/shared/utils/display-text";
 
 import type { SaleSummaryOutput } from "../api/sale-response";
 import type { SalePaymentType } from "../types/sale";
@@ -158,7 +159,7 @@ export function buildSaleListUserOptions(
   const userNamesById = new Map<string, string>();
 
   if (currentUser) {
-    userNamesById.set(currentUser.id, currentUser.name);
+    userNamesById.set(currentUser.id, formatPersonName(currentUser.name));
   }
 
   for (const sale of sales) {

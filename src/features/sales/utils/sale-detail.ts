@@ -1,5 +1,6 @@
 import type { AuthUser } from "@/features/auth";
 import { parseApiDate } from "@/shared/utils/date";
+import { formatDisplayName, formatPersonName } from "@/shared/utils/display-text";
 
 import type {
   SaleItemOutput,
@@ -32,7 +33,7 @@ export function getSaleAttendeeName(
   currentUser: AuthUser | null,
 ): string {
   return currentUser?.id === userId
-    ? currentUser.name
+    ? formatPersonName(currentUser.name)
     : getSaleUserFallbackName(userId);
 }
 
@@ -52,10 +53,9 @@ export function getSaleMembershipPlanName(
   items: SaleItemOutput[],
   planId: string,
 ): string {
-  return (
-    items.find((saleItem) => saleItem.planId === planId)?.description ??
-    "Plan de membresía"
-  );
+  const planLine = items.find((saleItem) => saleItem.planId === planId);
+
+  return planLine ? formatDisplayName(planLine.description) : "Plan de membresía";
 }
 
 function getPaymentTimestamp(payment: SalePaymentOutput): number {

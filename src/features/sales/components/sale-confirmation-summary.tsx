@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/atoms/card
 import { DetailItem } from "@/shared/ui/atoms/detail-item";
 import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/organisms/alert";
+import { formatDisplayName } from "@/shared/utils/display-text";
 import { formatCurrency } from "@/shared/utils/format";
 
 import type { CreatedSaleOutput } from "../api/create-sale-response";
@@ -41,7 +42,7 @@ function SaleConfirmationSummary({ createdSale, expectedTotal }: SaleConfirmatio
             {createdSale.items.map((saleLine, lineIndex) => (
               <li key={`${saleLine.productId ?? saleLine.planId}-${lineIndex}`} className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{saleLine.description}</p>
+                  <p className="truncate text-sm font-medium">{formatDisplayName(saleLine.description)}</p>
                   <p className="text-xs text-muted-foreground tabular-nums">x{saleLine.quantity}</p>
                 </div>
                 <MoneyAmount amount={saleLine.subtotal} className="shrink-0 text-sm font-medium" />
