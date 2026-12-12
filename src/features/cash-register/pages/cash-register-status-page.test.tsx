@@ -79,7 +79,7 @@ describe("CashRegister", () => {
     vi.mocked(getCashRegisterShift).mockResolvedValue(SHIFT);
   });
 
-  it("muestra el estado de carga mientras consulta", () => {
+  it("shows the loading state while it checks", () => {
     vi.mocked(getOpenCashRegister).mockReturnValue(new Promise(() => {}));
 
     renderWithProviders(<CashRegister />);
@@ -88,7 +88,7 @@ describe("CashRegister", () => {
     expect(screen.getByText("Verificando la caja")).toBeInTheDocument();
   });
 
-  it("sin caja abierta ofrece Abrir caja e Historial", async () => {
+  it("without an open register offers Abrir caja and Historial", async () => {
     vi.mocked(getOpenCashRegister).mockResolvedValue(null);
 
     renderWithProviders(<CashRegister />);
@@ -103,7 +103,7 @@ describe("CashRegister", () => {
     ).toHaveAttribute("href", "/cajas/historial");
   });
 
-  it("con caja abierta muestra los totales de la caja, los movimientos y las acciones", async () => {
+  it("with an open register shows the register totals, the movements and the actions", async () => {
     vi.mocked(getOpenCashRegister).mockResolvedValue(OPEN_REGISTER);
 
     renderWithProviders(<CashRegister />);
@@ -134,7 +134,7 @@ describe("CashRegister", () => {
     ).toHaveAttribute("href", "/cajas/historial");
   });
 
-  it("mientras carga el turno muestra un esqueleto, no una pantalla en blanco", async () => {
+  it("shows a skeleton, not a blank screen, while the shift loads", async () => {
     vi.mocked(getOpenCashRegister).mockResolvedValue(OPEN_REGISTER);
     vi.mocked(getCashRegisterShift).mockReturnValue(new Promise(() => {}));
 
@@ -145,7 +145,7 @@ describe("CashRegister", () => {
     ).toBeInTheDocument();
   });
 
-  it("sin movimientos ofrece registrar la primera venta", async () => {
+  it("without movements offers to register the first sale", async () => {
     vi.mocked(getOpenCashRegister).mockResolvedValue(OPEN_REGISTER);
     vi.mocked(getCashRegisterShift).mockResolvedValue({
       summary: {
@@ -169,7 +169,7 @@ describe("CashRegister", () => {
     );
   });
 
-  it("si fallan los movimientos lo dice y Reintentar los vuelve a pedir", async () => {
+  it("when the movements fail it says so and Reintentar asks for them again", async () => {
     vi.mocked(getOpenCashRegister).mockResolvedValue(OPEN_REGISTER);
     vi.mocked(getCashRegisterShift)
       .mockRejectedValueOnce(new Error("fallo"))
@@ -188,7 +188,7 @@ describe("CashRegister", () => {
     expect(getCashRegisterShift).toHaveBeenCalledTimes(2);
   });
 
-  it("con error muestra el mensaje y Reintentar vuelve a consultar", async () => {
+  it("on error shows the message and Reintentar checks again", async () => {
     vi.mocked(getOpenCashRegister)
       .mockRejectedValueOnce(new Error("fallo"))
       .mockResolvedValueOnce(null);
@@ -208,9 +208,9 @@ describe("CashRegister", () => {
     expect(getOpenCashRegister).toHaveBeenCalledTimes(2);
   });
 
-  // --- Arreglos ---
+  // --- Fixes ---
 
-  it("Reintentar no se deshabilita mientras reintenta (conserva el foco)", async () => {
+  it("Reintentar is not disabled while it retries (keeps the focus)", async () => {
     const retry = deferred<null>();
     vi.mocked(getOpenCashRegister)
       .mockRejectedValueOnce(new Error("fallo"))
@@ -231,7 +231,7 @@ describe("CashRegister", () => {
     expect(document.body).not.toHaveFocus();
   });
 
-  it("una fecha de apertura inválida no rompe ni muestra 'Invalid Date'", async () => {
+  it("an invalid opening date neither breaks nor shows 'Invalid Date'", async () => {
     vi.mocked(getOpenCashRegister).mockResolvedValue({
       ...OPEN_REGISTER,
       openedAt: "no-es-fecha",
