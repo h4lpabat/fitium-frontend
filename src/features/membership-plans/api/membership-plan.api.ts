@@ -1,8 +1,13 @@
 import { getApiErrorMessage, http, type ApiResponse } from "@/shared/api/http";
 
-import type { MembershipPlan } from "../types/membership-plan";
+import type {
+  CreatePlanRequest,
+  MembershipPlan,
+} from "../types/membership-plan";
+import { parseMembershipPlanResponse } from "./membership-plan-response";
 
 export type { MembershipPlan };
+export { PlanResponseContractError } from "./membership-plan-response";
 
 export async function getMembershipPlans(): Promise<MembershipPlan[]> {
   const response =
@@ -11,17 +16,16 @@ export async function getMembershipPlans(): Promise<MembershipPlan[]> {
   return response.data.data;
 }
 
+/** `POST /membership-plans`; the answer is validated before reaching the UI. */
 export async function createMembershipPlan(
-  name: string,
+  request: CreatePlanRequest,
 ): Promise<MembershipPlan> {
-  const response = await http.post<ApiResponse<MembershipPlan>>(
+  const response = await http.post<ApiResponse<unknown>>(
     "/membership-plans",
-    {
-      name,
-    },
+    request,
   );
 
-  return response.data.data;
+  return parseMembershipPlanResponse(response.data.data);
 }
 
 export async function editPlan(
