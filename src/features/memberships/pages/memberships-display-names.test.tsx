@@ -155,6 +155,41 @@ describe("Memberships display names", () => {
     ]);
   });
 
+  it("labels plan filter options in readable case and still filters by the same plan id", async () => {
+    const { user } = renderWithProviders(<CurrentMembershipsPage />);
+
+    const table = await screen.findByRole("table", {
+      name: "Membresías vigentes en la fecha consultada",
+    });
+
+    await user.click(
+      screen.getByRole("combobox", { name: "Filtrar por plan" }),
+    );
+    expect(
+      await screen.findByRole("option", { name: "Plan trimestral" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "PLAN TRIMESTRAL" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Plan VIP" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "CrossFit" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("option", { name: "Plan trimestral" }));
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por plan" }),
+    ).toHaveTextContent("Plan trimestral");
+    await user.click(screen.getByRole("button", { name: "Consultar" }));
+
+    await waitFor(() =>
+      expect(within(table).queryByText("Ana Torres")).not.toBeInTheDocument(),
+    );
+    expect(within(table).getByText("María de la Cruz")).toBeInTheDocument();
+    // The server request is unchanged: the plan filter stays client-side.
+    expect(getAllMemberships).toHaveBeenLastCalledWith({
+      activeOn: "2026-12-07",
+    });
+  });
+
   it("shows readable customer and plan names in the expiring memberships table", async () => {
     renderWithProviders(<ExpiringMembershipsPage />);
 

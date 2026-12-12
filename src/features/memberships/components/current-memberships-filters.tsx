@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/shared/ui/molecules/select";
 import { DatePicker } from "@/shared/ui/organisms/date-picker";
+import { formatDisplayName } from "@/shared/utils/display-text";
 
 import { ALL_PLANS, comparePlanNames } from "../utils/membership";
 
@@ -94,7 +95,7 @@ function CurrentMembershipsFilters({
               <SelectItem value={ALL_PLANS}>Todos los planes</SelectItem>
               {planOptions.map((plan) => (
                 <SelectItem key={plan.id} value={plan.id}>
-                  {plan.name}
+                  {formatDisplayName(plan.name)}
                 </SelectItem>
               ))}
             </SelectContent>
