@@ -10,16 +10,15 @@ import {
 import { createListFeatures } from "@/shared/utils/table/list-features";
 
 import type { MembershipListRow } from "../types/membership";
-import { UNAVAILABLE_CUSTOMER_NAME } from "../utils/membership";
 import { MembershipDate } from "./membership-date";
 
 const expiringMembershipFeatures = createListFeatures();
 
 /** Tells the profile links of each row apart for screen readers. */
-function getCustomerProfileLinkLabel(customerName: string): string {
-  const displayName = formatPersonName(customerName);
+function getCustomerProfileLinkLabel(row: MembershipListRow): string {
+  const displayName = formatPersonName(row.customerName);
 
-  if (!displayName || customerName === UNAVAILABLE_CUSTOMER_NAME) {
+  if (!row.isCustomerFound || !displayName) {
     return "Ver ficha del cliente";
   }
 
@@ -96,7 +95,7 @@ const expiringMembershipColumns: Array<
       <Button asChild variant="ghost" size="sm">
         <Link
           to={`/clientes/${row.original.customerId}`}
-          aria-label={getCustomerProfileLinkLabel(row.original.customerName)}
+          aria-label={getCustomerProfileLinkLabel(row.original)}
         >
           <UserRound aria-hidden="true" />
           Ver ficha

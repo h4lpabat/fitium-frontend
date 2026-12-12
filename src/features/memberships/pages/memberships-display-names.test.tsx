@@ -244,4 +244,33 @@ describe("Memberships display names", () => {
     );
     expect(profileLinks).toHaveLength(2);
   });
+
+  it("names the profile link of a real customer even when the name equals the missing-customer text", async () => {
+    getCustomers.mockResolvedValue([
+      {
+        ...shoutedCustomer,
+        id: "cus-literal",
+        firstName: "Cliente",
+        lastName: "no disponible",
+      },
+    ]);
+    getAllMemberships.mockResolvedValue([
+      buildTestMembership("membership-literal", {
+        customerId: "cus-literal",
+        endDate: shiftBusinessDays(3),
+      }),
+    ]);
+
+    renderWithProviders(<ExpiringMembershipsPage />);
+
+    const table = await screen.findByRole("table", {
+      name: /Membresías activas que vencen/,
+    });
+
+    expect(
+      within(table).getByRole("link", {
+        name: "Ver ficha de Cliente no disponible",
+      }),
+    ).toHaveAttribute("href", "/clientes/cus-literal");
+  });
 });

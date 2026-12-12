@@ -20,6 +20,8 @@ export type MembershipListRow = {
   id: string;
   customerId: string;
   customerName: string;
+  /** False when the membership points to a customer missing from the directory. */
+  isCustomerFound: boolean;
   customerPhone: string | null;
   planName: string;
   startDate: string;
