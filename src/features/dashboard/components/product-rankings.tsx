@@ -1,4 +1,5 @@
 import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
+import { formatDisplayName } from "@/shared/utils/display-text";
 import { cn } from "@/shared/utils/utils";
 
 import type { SalesByCategory, TopProducts } from "../types/dashboard";
@@ -56,7 +57,7 @@ function TopProductsChart({ topProducts }: { topProducts: TopProducts }) {
       barClass="bg-chart-1"
       rows={topProducts.items.map((product) => ({
         id: product.productId,
-        name: product.name,
+        name: formatDisplayName(product.name),
         barValue: product.quantity,
         quantity: product.quantity,
         revenue: product.revenue,
@@ -77,7 +78,7 @@ function SalesByCategoryChart({ salesByCategory }: { salesByCategory: SalesByCat
         barClass="bg-chart-3/80"
         rows={visibleCategories.map((category) => ({
           id: category.categoryId,
-          name: category.name,
+          name: formatDisplayName(category.name),
           barValue: category.revenue,
           quantity: category.quantity,
           revenue: category.revenue,

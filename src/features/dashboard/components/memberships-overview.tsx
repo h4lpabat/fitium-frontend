@@ -1,4 +1,5 @@
 import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
+import { formatDisplayName } from "@/shared/utils/display-text";
 
 import type { MembershipsOverview } from "../types/dashboard";
 import { formatInteger } from "../utils/dashboard-format";
@@ -41,7 +42,7 @@ function MembershipsOverviewContent({ memberships }: { memberships: MembershipsO
           <ul className="space-y-2" aria-label="Ingresos por plan">
             {memberships.revenueByPlan.map((plan) => (
               <li key={plan.planId} className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="truncate">{plan.name}</span>
+                <span className="truncate">{formatDisplayName(plan.name)}</span>
                 <span className="flex shrink-0 items-baseline gap-2">
                   <span className="text-xs text-muted-foreground tabular-nums">
                     {formatInteger(plan.count)} {plan.count === 1 ? "vendida" : "vendidas"}

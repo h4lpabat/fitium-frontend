@@ -2,6 +2,7 @@ import { CheckCircle2 } from "lucide-react";
 
 import { Badge } from "@/shared/ui/atoms/badge";
 import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
+import { formatDisplayName } from "@/shared/utils/display-text";
 
 import type { StockOverview } from "../types/dashboard";
 import { countHiddenRestockProducts, formatInteger } from "../utils/dashboard-format";
@@ -53,9 +54,9 @@ function StockOverviewContent({ stock }: { stock: StockOverview }) {
               {stock.lowStock.map((product) => (
                 <li key={product.id} className="flex items-center justify-between gap-3">
                   <span className="min-w-0">
-                    <span className="block truncate text-sm">{product.name}</span>
+                    <span className="block truncate text-sm">{formatDisplayName(product.name)}</span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {product.categoryName}
+                      {formatDisplayName(product.categoryName)}
                     </span>
                   </span>
                   <Badge variant={product.stock === 0 ? "destructive" : "warning"} className="shrink-0">

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useAuthStore } from "@/features/auth";
 import { Button } from "@/shared/ui/atoms/button";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
+import { formatPersonName } from "@/shared/utils/display-text";
 
 import { CatalogSection } from "../components/catalog-section";
 import { CustomersSection } from "../components/customers-section";
@@ -20,7 +21,7 @@ const PAGE_DESCRIPTION =
 
 function Dashboard() {
   const user = useAuthStore((state) => state.user);
-  const firstName = user?.name.trim().split(/\s+/)[0];
+  const firstName = formatPersonName(user?.name).split(" ")[0];
   const { preset, setPreset, granularity, setGranularity, range } = useDashboardFilters();
   const queries = useDashboardQueries(range, granularity);
 
