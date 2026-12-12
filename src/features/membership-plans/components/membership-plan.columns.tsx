@@ -1,6 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Tag } from "lucide-react";
 
+import { formatDisplayName } from "@/shared/utils/display-text";
 import { createListFeatures } from "@/shared/utils/table/list-features";
 import { EditStatusRowActions } from "@/shared/ui/molecules/edit-status-row-actions";
 import { EntityNameCell } from "@/shared/ui/molecules/entity-name-cell";
@@ -42,7 +43,9 @@ export const planColumns: Array<ColumnDef<typeof planFeatures, MembershipPlan>> 
       header: "Nombre",
       sortFn: (first, second) =>
         planCollator.compare(first.original.name, second.original.name),
-      cell: ({ row }) => <EntityNameCell icon={Tag} name={row.original.name} />,
+      cell: ({ row }) => (
+        <EntityNameCell icon={Tag} name={formatDisplayName(row.original.name)} />
+      ),
     },
     {
       id: "price",
@@ -80,7 +83,7 @@ export const planColumns: Array<ColumnDef<typeof planFeatures, MembershipPlan>> 
       enableSorting: false,
       cell: ({ row, table }) => (
         <EditStatusRowActions
-          name={row.original.name}
+          name={formatDisplayName(row.original.name)}
           active={row.original.status}
           onEdit={(trigger) => table.options.meta?.onEdit(row.original, trigger)}
           onToggleStatus={(trigger) =>

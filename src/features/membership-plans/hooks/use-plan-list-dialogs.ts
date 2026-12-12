@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import type { StatusToggleItem } from "@/shared/ui/organisms/status-toggle-dialog";
+import { formatDisplayName } from "@/shared/utils/display-text";
 
 import type { PlanTableMeta } from "../components/membership-plan.columns";
 import type { MembershipPlan } from "../types/membership-plan";
@@ -39,7 +40,7 @@ export function usePlanListDialogs() {
       selectedPlan
         ? {
             id: selectedPlan.id,
-            name: selectedPlan.name,
+            name: formatDisplayName(selectedPlan.name),
             active: selectedPlan.status,
           }
         : null,
