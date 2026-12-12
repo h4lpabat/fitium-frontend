@@ -1,20 +1,14 @@
-import { History, Lock, Receipt, Wallet } from "lucide-react";
+import { History, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { StatCard } from "@/shared/ui/atoms/stat-card";
-import { EmptyState } from "@/shared/ui/molecules/state-view";
-import {
-  Badge,
-  Button,
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/ui";
-import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
+import { getCashRegisterErrorMessage } from "@/features/cash-register/api/cash-register.api";
+import { CashRegisterMovementsTable } from "@/features/cash-register/components/cash-register-movements-table";
+import { CashRegisterShiftSkeleton } from "@/features/cash-register/components/cash-register-shift-skeleton";
+import { CashRegisterShiftTotals } from "@/features/cash-register/components/cash-register-shift-totals";
+import { useCashRegisterShiftQuery } from "@/features/cash-register/hooks/use-cash-register-shift-query";
 import type { CashRegister as CashRegisterRecord } from "@/features/cash-register/types/cash-register.type";
+import { Badge, Button } from "@/shared/ui";
+import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
 import { parseApiDate } from "@/shared/utils/date";
 import { formatDateTime } from "@/shared/utils/format";
 
@@ -23,8 +17,13 @@ function ActiveCashRegisterPanel({
 }: {
   register: CashRegisterRecord;
 }) {
+  const shiftQuery = useCashRegisterShiftQuery(register.id);
   // An invalid or missing date is treated as "no date" (never "Invalid Date").
   const openedAt = parseApiDate(register.openedAt);
+
+  const handleReloadShift = () => {
+    void shiftQuery.refetch();
+  };
 
   return (
     <section className="space-y-6">
@@ -39,7 +38,7 @@ function ActiveCashRegisterPanel({
               {openedAt
                 ? `Abierta el ${formatDateTime(openedAt)}. `
                 : "El turno está en curso. "}
-              Ya puedes registrar ventas y movimientos.
+              Ya puedes registrar ventas y consultar los movimientos del turno.
             </p>
           </div>
         </div>
@@ -60,47 +59,30 @@ function ActiveCashRegisterPanel({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard
-          label="Monto inicial"
-          value={<MoneyAmount amount={register.initialAmount} />}
-          hint="Efectivo base registrado al abrir"
-          icon={Wallet}
-        />
-        <StatCard
-          label="Estado del turno"
-          value="Abierta"
-          hint="Operando con normalidad"
-          icon={Lock}
-        />
-        <StatCard
-          label="Movimientos"
-          value="Próximamente"
-          hint="El detalle de ventas y retiros estará disponible en una próxima versión"
-          icon={Receipt}
-        />
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle as="h2">Movimientos del turno</CardTitle>
-          <CardDescription>
-            Ventas, ingresos y retiros registrados desde la apertura.
-          </CardDescription>
-          <CardAction>
-            <Badge variant="secondary">Próximamente</Badge>
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          <EmptyState
-            compact
-            icon={Receipt}
-            title="Próximamente"
-            description="El detalle de los movimientos del turno se habilitará en una próxima versión."
-            className="bg-muted/30 shadow-none ring-0"
-          />
-        </CardContent>
-      </Card>
+      <QueryStateView
+        query={shiftQuery}
+        loadingTitle="Cargando los movimientos del turno"
+        loading={<CashRegisterShiftSkeleton />}
+        errorTitle="No pudimos cargar los movimientos"
+        getErrorMessage={getCashRegisterErrorMessage}
+        errorFallback="Revisa tu conexión e inténtalo de nuevo."
+        titleAs="h2"
+        compact
+      >
+        {(shift, { isRefreshing }) => (
+          <>
+            <CashRegisterShiftTotals
+              shift={shift}
+              onReload={handleReloadShift}
+              isReloading={isRefreshing}
+            />
+            <CashRegisterMovementsTable
+              movements={shift.movements}
+              isRefreshing={isRefreshing}
+            />
+          </>
+        )}
+      </QueryStateView>
     </section>
   );
 }
