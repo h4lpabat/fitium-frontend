@@ -161,6 +161,18 @@ describe("ChargeSalePage: current prices (I-3)", () => {
 });
 
 describe("ChargeSalePage: charging", () => {
+  it("offers only cash and transfer as payment methods, cash by default", async () => {
+    renderCharge();
+    await findConfirmButton();
+
+    const methods = screen.getByRole("radiogroup", { name: "Medio de pago" });
+    const methodNames = within(methods).getAllByRole("radio").map((radio) => radio.getAttribute("value"));
+    expect(methodNames).toEqual(["CASH", "TRANSFER"]);
+    expect(within(methods).getByRole("radio", { name: "Efectivo" })).toBeChecked();
+    expect(within(methods).getByRole("radio", { name: "Transferencia" })).not.toBeChecked();
+    expect(within(methods).queryByRole("radio", { name: "Tarjeta" })).not.toBeInTheDocument();
+  });
+
   it("registers a cash sale with ids and quantities only, then opens its confirmation", async () => {
     const { user } = renderCharge();
 
@@ -186,13 +198,13 @@ describe("ChargeSalePage: charging", () => {
     await waitFor(() => expect(screen.getByRole("searchbox", { name: "Buscar cliente" })).toHaveFocus());
 
     await user.click(await screen.findByRole("button", { name: "Seleccionar a Lucía Gómez" }));
-    await user.click(screen.getByRole("radio", { name: "Tarjeta" }));
+    await user.click(screen.getByRole("radio", { name: "Transferencia" }));
     await user.click(screen.getByRole("button", { name: "Confirmar venta" }));
 
     await waitFor(() =>
       expect(mocks.createSale).toHaveBeenCalledWith({
         paymentType: "CASH",
-        body: { cashRegisterId: OPEN_REGISTER_ID, customerId: CUSTOMER_ID, items: [{ planId: MONTHLY_PLAN_ID, quantity: 1 }], paymentMethod: "CARD" },
+        body: { cashRegisterId: OPEN_REGISTER_ID, customerId: CUSTOMER_ID, items: [{ planId: MONTHLY_PLAN_ID, quantity: 1 }], paymentMethod: "TRANSFER" },
       }, expect.any(String)),
     );
   });
@@ -341,13 +353,13 @@ describe("ChargeSalePage: failed refresh of the prices (M-7)", () => {
     const queryClient = createTestQueryClient();
     const { user } = renderCharge(queryClient);
     await findConfirmButton();
-    await user.click(screen.getByRole("radio", { name: "Tarjeta" }));
+    await user.click(screen.getByRole("radio", { name: "Transferencia" }));
 
     mocks.getProducts.mockRejectedValueOnce(new Error("offline"));
     await queryClient.refetchQueries({ queryKey: queryKeys.products.all });
 
     expect(await screen.findByText("No pudimos actualizar los precios actuales")).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Tarjeta" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Transferencia" })).toBeChecked();
     expect(screen.getByRole("button", { name: "Confirmar venta" })).toBeDisabled();
 
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
@@ -355,7 +367,7 @@ describe("ChargeSalePage: failed refresh of the prices (M-7)", () => {
     await waitFor(() =>
       expect(screen.queryByText("No pudimos actualizar los precios actuales")).not.toBeInTheDocument(),
     );
-    expect(screen.getByRole("radio", { name: "Tarjeta" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Transferencia" })).toBeChecked();
     expect(screen.getByRole("button", { name: "Confirmar venta" })).toBeEnabled();
   });
 });

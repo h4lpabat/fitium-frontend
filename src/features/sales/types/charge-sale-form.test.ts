@@ -30,6 +30,23 @@ function validate(
 }
 
 describe("createChargeSaleFormSchema", () => {
+  it("accepts cash and transfer as the payment method", () => {
+    expect(validate({ method: "CASH" })).toEqual({});
+    expect(validate({ method: "TRANSFER" })).toEqual({});
+  });
+
+  it("rejects a stale card method with a Spanish explanation", () => {
+    expect(validate({ method: "CARD" } as unknown as Partial<ChargeSaleFormValues>)).toEqual({
+      method: "El pago con tarjeta ya no se acepta. Elige Efectivo o Transferencia.",
+    });
+  });
+
+  it("rejects an unknown payment method", () => {
+    expect(validate({ method: "CHECK" } as unknown as Partial<ChargeSaleFormValues>)).toEqual({
+      method: "Elige cómo paga el cliente.",
+    });
+  });
+
   it("accepts a cash sale without customer when it has no plan", () => {
     expect(validate({ paymentType: "CASH" })).toEqual({});
   });
@@ -73,13 +90,13 @@ describe("buildCreateSaleRequest", () => {
   it("builds a cash sale with the method, and the customer only when chosen", () => {
     expect(
       buildCreateSaleRequest(
-        { ...EMPTY_CHARGE_SALE_FORM_VALUES, method: "CARD" },
+        { ...EMPTY_CHARGE_SALE_FORM_VALUES, method: "TRANSFER" },
         OPEN_REGISTER_ID,
         items,
       ),
     ).toEqual({
       paymentType: "CASH",
-      body: { cashRegisterId: OPEN_REGISTER_ID, items, paymentMethod: "CARD" },
+      body: { cashRegisterId: OPEN_REGISTER_ID, items, paymentMethod: "TRANSFER" },
     });
   });
 

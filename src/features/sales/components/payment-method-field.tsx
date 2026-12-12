@@ -3,7 +3,7 @@ import type { UseFormRegisterReturn } from "react-hook-form";
 import { FieldError } from "@/shared/ui/atoms/field-error";
 import { cn } from "@/shared/utils/utils";
 
-import { PAYMENT_METHODS } from "../api/register-payment-response";
+import { SELECTABLE_PAYMENT_METHODS } from "../types/payment-method";
 import { getSalePaymentMethodLabel } from "../utils/sale-detail";
 
 type PaymentMethodFieldProps = {
@@ -15,7 +15,7 @@ type PaymentMethodFieldProps = {
 const LABEL_ID = "payment-method-label";
 const ERROR_ID = "payment-method-error";
 
-/** How the customer pays: one of the backend methods, as native radios. */
+/** How the customer pays a new sale or payment (cash or transfer), as native radios. */
 function PaymentMethodField({
   methodFieldProps,
   error,
@@ -31,9 +31,9 @@ function PaymentMethodField({
         aria-labelledby={LABEL_ID}
         aria-describedby={error ? ERROR_ID : undefined}
         aria-invalid={error ? true : undefined}
-        className="grid gap-2 sm:grid-cols-3"
+        className="grid gap-2 sm:grid-cols-2"
       >
-        {PAYMENT_METHODS.map((method) => (
+        {SELECTABLE_PAYMENT_METHODS.map((method) => (
           <label
             key={method}
             className={cn(
