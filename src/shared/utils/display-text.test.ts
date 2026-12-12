@@ -4,6 +4,7 @@ import {
   CANONICAL_DISPLAY_TERMS,
   formatDisplayName,
   formatPersonName,
+  isPersonNameParticle,
 } from "./display-text";
 
 describe("formatDisplayName", () => {
@@ -174,5 +175,15 @@ describe("formatPersonName", () => {
     expect(formatPersonName(decomposedName)).toBe("Jos\u00e9 P\u00e9rez");
     expect(formatPersonName("12345")).toBe("12345");
     expect(formatPersonName("ana 💪")).toBe("Ana 💪");
+  });
+});
+
+describe("isPersonNameParticle", () => {
+  it("recognizes Spanish name particles in any case", () => {
+    expect(isPersonNameParticle("de")).toBe(true);
+    expect(isPersonNameParticle("De")).toBe(true);
+    expect(isPersonNameParticle("LOS")).toBe(true);
+    expect(isPersonNameParticle("Juan")).toBe(false);
+    expect(isPersonNameParticle("")).toBe(false);
   });
 });

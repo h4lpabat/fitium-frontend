@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { useAuthStore } from "@/features/auth";
 import { Button } from "@/shared/ui/atoms/button";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
-import { formatPersonName } from "@/shared/utils/display-text";
+import { formatPersonName, isPersonNameParticle } from "@/shared/utils/display-text";
 
 import { CatalogSection } from "../components/catalog-section";
 import { CustomersSection } from "../components/customers-section";
@@ -19,9 +19,17 @@ import { countFailedDashboardQueries, useDashboardQueries } from "../hooks/use-d
 const PAGE_DESCRIPTION =
   "Este es el pulso de tu gimnasio: dinero que entra, clientes, membresías e inventario.";
 
+/** First name for the greeting; the full name when it starts with a particle ("De la Hoz"). */
+function getGreetingName(userName: string | undefined): string {
+  const formattedName = formatPersonName(userName);
+  const firstWord = formattedName.split(" ")[0] ?? "";
+
+  return isPersonNameParticle(firstWord) ? formattedName : firstWord;
+}
+
 function Dashboard() {
   const user = useAuthStore((state) => state.user);
-  const firstName = formatPersonName(user?.name).split(" ")[0];
+  const greetingName = getGreetingName(user?.name);
   const { preset, setPreset, granularity, setGranularity, range } = useDashboardFilters();
   const queries = useDashboardQueries(range, granularity);
 
@@ -29,7 +37,7 @@ function Dashboard() {
     <div className="space-y-8">
       <PageHeader
         title="Dashboard"
-        description={firstName ? `Hola, ${firstName}. ${PAGE_DESCRIPTION}` : PAGE_DESCRIPTION}
+        description={greetingName ? `Hola, ${greetingName}. ${PAGE_DESCRIPTION}` : PAGE_DESCRIPTION}
         action={
           <Button asChild>
             <Link to="/cajas">

@@ -44,6 +44,20 @@ describe("Dashboard greeting", () => {
     expect(await screen.findByText(/^Hola, McKenzie\. /)).toBeInTheDocument();
   });
 
+  it("greets with the full name when the first word is a particle", async () => {
+    signInAs("DE LA HOZ");
+    renderWithProviders(<Dashboard />);
+
+    expect(await screen.findByText(/^Hola, De la Hoz\. /)).toBeInTheDocument();
+  });
+
+  it("greets by the initials when the name starts with them", async () => {
+    signInAs("J.P. MORGAN");
+    renderWithProviders(<Dashboard />);
+
+    expect(await screen.findByText(/^Hola, J\.P\.\. /)).toBeInTheDocument();
+  });
+
   it("omits the greeting for a blank name", async () => {
     signInAs("   ");
     renderWithProviders(<Dashboard />);

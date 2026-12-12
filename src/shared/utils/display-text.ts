@@ -134,6 +134,11 @@ function capitalizePersonWord(word: string) {
     .join("");
 }
 
+/** True for name particles such as "de", "la" or "los", in any case. */
+export function isPersonNameParticle(word: string): boolean {
+  return PERSON_NAME_PARTICLES.has(word.toLocaleLowerCase(DISPLAY_LOCALE));
+}
+
 /**
  * Names of customers and users: title case, with particles lowercase only between other words.
  * A particle that starts or ends the name is capitalized ("De la Hoz", "Pedro E", "Ana De").
