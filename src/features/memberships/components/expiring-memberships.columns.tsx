@@ -3,6 +3,10 @@ import { UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Button } from "@/shared/ui/atoms/button";
+import {
+  formatDisplayName,
+  formatPersonName,
+} from "@/shared/utils/display-text";
 import { createListFeatures } from "@/shared/utils/table/list-features";
 
 import type { MembershipListRow } from "../types/membership";
@@ -27,7 +31,9 @@ const expiringMembershipColumns: Array<
         second.original.customerName,
       ),
     cell: ({ row }) => (
-      <span className="font-medium">{row.original.customerName}</span>
+      <span className="font-medium">
+        {formatPersonName(row.original.customerName)}
+      </span>
     ),
   },
   {
@@ -40,7 +46,9 @@ const expiringMembershipColumns: Array<
         second.original.planName,
       ),
     cell: ({ row }) => (
-      <span className="text-muted-foreground">{row.original.planName}</span>
+      <span className="text-muted-foreground">
+        {formatDisplayName(row.original.planName)}
+      </span>
     ),
   },
   {
