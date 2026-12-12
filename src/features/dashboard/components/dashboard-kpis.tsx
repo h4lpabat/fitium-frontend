@@ -10,6 +10,7 @@ import { formatInteger } from "../utils/dashboard-format";
 import { ChangeIndicator } from "./change-indicator";
 
 type DashboardKpisProps = {
+  id?: string;
   summary: DashboardSummary;
   /** `true` while the figures still belong to the previously selected period. */
   isPlaceholderData: boolean;
@@ -31,12 +32,13 @@ function describeExpiringCustomers(expiringSoonCount: number): string {
 }
 
 /** Headline figures of the period with their change against the previous one. */
-function DashboardKpis({ summary, isPlaceholderData }: DashboardKpisProps) {
+function DashboardKpis({ id, summary, isPlaceholderData }: DashboardKpisProps) {
   const { revenue, sales, customers, memberships } = summary;
   const noPreviousSales = "Sin ventas en el periodo anterior para comparar";
 
   return (
     <section
+      id={id}
       aria-label="Indicadores del periodo"
       aria-busy={isPlaceholderData}
       className={cn(

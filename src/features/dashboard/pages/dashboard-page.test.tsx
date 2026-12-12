@@ -138,9 +138,8 @@ describe("Dashboard page", () => {
     });
     await user.click(within(summaryError).getByRole("button", { name: "Reintentar" }));
 
-    expect(
-      await screen.findByRole("region", { name: "Indicadores del periodo" }),
-    ).toBeInTheDocument();
+    const kpis = await screen.findByRole("region", { name: "Indicadores del periodo" });
+    await vi.waitFor(() => expect(kpis).toHaveFocus());
   });
 
   it("an empty period shows the empty state with a way forward", async () => {

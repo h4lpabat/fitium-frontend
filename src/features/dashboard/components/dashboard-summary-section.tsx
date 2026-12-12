@@ -8,7 +8,10 @@ import { DashboardKpis } from "./dashboard-kpis";
 import { DashboardKpisSkeleton } from "./dashboard-skeletons";
 import { OfflineStaleNotice } from "./offline-stale-notice";
 
-/** Headline KPIs with their own loading/error states (Retry returns focus to the page title). */
+/** Where Retry moves focus once the KPIs replace the error. */
+const KPIS_REGION_ID = "dashboard-kpis";
+
+/** Headline KPIs with their own loading/error states. */
 function DashboardSummarySection({ summaryQuery }: { summaryQuery: UseQueryResult<DashboardSummary> }) {
   return (
     <QueryStateView
@@ -17,6 +20,7 @@ function DashboardSummarySection({ summaryQuery }: { summaryQuery: UseQueryResul
       errorTitle="No pudimos cargar los indicadores"
       errorFallback="No se pudo cargar el resumen del periodo. Inténtalo de nuevo."
       getErrorMessage={getDashboardErrorMessage}
+      focusTarget={KPIS_REGION_ID}
       compact
       announceError={false}
       loading={
@@ -28,8 +32,16 @@ function DashboardSummarySection({ summaryQuery }: { summaryQuery: UseQueryResul
     >
       {(summary, { isPlaceholderData }) => (
         <div>
-          <OfflineStaleNotice query={summaryQuery} isPlaceholderData={isPlaceholderData} />
-          <DashboardKpis summary={summary} isPlaceholderData={isPlaceholderData} />
+          <OfflineStaleNotice
+            query={summaryQuery}
+            isPlaceholderData={isPlaceholderData}
+            focusTarget={KPIS_REGION_ID}
+          />
+          <DashboardKpis
+            id={KPIS_REGION_ID}
+            summary={summary}
+            isPlaceholderData={isPlaceholderData}
+          />
         </div>
       )}
     </QueryStateView>
