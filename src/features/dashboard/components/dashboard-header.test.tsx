@@ -31,16 +31,20 @@ describe("DashboardKpis", () => {
     expect(
       within(kpis).getByText("3 clientes vencen en los próximos 7 días y aún no renovaron."),
     ).toBeInTheDocument();
-    expect(kpis).toHaveAttribute("aria-busy", "false");
+    expect(within(kpis).getByText("Dinero cobrado").closest("[aria-busy='true']")).toBeNull();
   });
 
-  it("marks the figures as busy while they still belong to the previous period", () => {
+  it("marks only the period figures as busy while they still belong to the previous period", () => {
     render(<DashboardKpis summary={buildSummary()} isPlaceholderData />);
 
-    expect(screen.getByRole("region", { name: "Indicadores del periodo" })).toHaveAttribute(
-      "aria-busy",
-      "true",
-    );
+    expect(screen.getByText("Dinero cobrado").closest("[aria-busy='true']")).not.toBeNull();
+    expect(screen.getByText("Clientes nuevos").closest("[aria-busy='true']")).not.toBeNull();
+    // Snapshots of today: they do not change with the period, so they never dim.
+    expect(screen.getByText("Cuentas por cobrar").closest("[aria-busy='true']")).toBeNull();
+    expect(
+      screen.getByText("Clientes con membresía activa").closest("[aria-busy='true']"),
+    ).toBeNull();
+    expect(screen.getByText("Cuentas por cobrar").closest(".opacity-60")).toBeNull();
   });
 });
 
