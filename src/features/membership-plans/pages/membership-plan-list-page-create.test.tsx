@@ -274,7 +274,7 @@ describe("MembershipPlanList - nuevo plan", () => {
     expect(dialog).toBeInTheDocument();
   });
 
-  it("after a lost connection checks the list and explains that the plan was not saved", async () => {
+  it("after a lost connection checks the list and says the plan was not found there", async () => {
     vi.mocked(createMembershipPlan).mockRejectedValue(
       new AxiosError("Network Error", "ERR_NETWORK", requestConfig),
     );
@@ -289,7 +289,7 @@ describe("MembershipPlanList - nuevo plan", () => {
     ).toBeInTheDocument();
     expect(
       within(dialog).getByText(
-        "Comprobamos que el plan no se guardó. Revisa tu conexión e inténtalo de nuevo.",
+        "No encontramos el plan en la lista. Puede que no se haya guardado; revisa la lista antes de crearlo de nuevo.",
       ),
     ).toBeInTheDocument();
     expect(submitButton(dialog)).toHaveTextContent("Crear plan");

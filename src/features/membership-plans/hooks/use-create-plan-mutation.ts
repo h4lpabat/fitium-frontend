@@ -27,8 +27,9 @@ import {
 } from "../types/plan-create-form";
 
 export const DUPLICATE_PLAN_NAME_MESSAGE = "Ya existe un plan con este nombre.";
+// Honest: a slow server may still save it after our check (no idempotency key).
 export const PLAN_NOT_SAVED_MESSAGE =
-  "Comprobamos que el plan no se guardó. Revisa tu conexión e inténtalo de nuevo.";
+  "No encontramos el plan en la lista. Puede que no se haya guardado; revisa la lista antes de crearlo de nuevo.";
 export const PLAN_LIST_UNAVAILABLE_MESSAGE =
   "No pudimos revisar la lista de planes para evitar duplicados. Revisa tu conexión e inténtalo de nuevo.";
 export const PLAN_UNVERIFIED_MESSAGE =

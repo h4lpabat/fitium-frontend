@@ -258,7 +258,7 @@ describe("useCreatePlanMutation", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it("after a lost connection, if the plan is not in the list, says so and lets the user send again", async () => {
+  it("after a lost connection, if the plan is not in the list, says it was not found and lets the user send again", async () => {
     vi.mocked(createMembershipPlan).mockRejectedValueOnce(networkError());
     listAfterSend([monthlyPlan]);
     const { result, onCreated } = setup();
@@ -267,7 +267,7 @@ describe("useCreatePlanMutation", () => {
 
     await waitFor(() =>
       expect(result.current.errorMessage).toBe(
-        "Comprobamos que el plan no se guardó. Revisa tu conexión e inténtalo de nuevo.",
+        "No encontramos el plan en la lista. Puede que no se haya guardado; revisa la lista antes de crearlo de nuevo.",
       ),
     );
     expect(result.current.isPending).toBe(false);
