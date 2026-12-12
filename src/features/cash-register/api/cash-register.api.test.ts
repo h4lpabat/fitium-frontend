@@ -133,6 +133,38 @@ describe("getCashRegisterShift", () => {
     ]);
   });
 
+  it("reaches the day after the newest payment when the device clock is more than a day behind", async () => {
+    get.mockResolvedValue(buildEnvelope(SUMMARY_PAYLOAD));
+    getAllSales.mockResolvedValue([]);
+    getPayments.mockResolvedValue([
+      PAYMENT,
+      // 25 Nov 2026 at 22:00 in Bogota.
+      { ...PAYMENT, id: "payment-2", createdAt: "2026-11-26T03:00:00.000Z" },
+      { ...PAYMENT, id: "payment-3", createdAt: null },
+    ]);
+
+    // The device believes it is 22 Nov (Bogota): three days behind.
+    await getCashRegisterShift("register-1", undefined, new Date("2026-11-22T15:00:00.000Z"));
+
+    expect(getAllSales).toHaveBeenCalledWith(
+      { cashRegisterId: "register-1", startDate: "2026-11-21", endDate: "2026-11-26" },
+      expect.any(AbortSignal),
+    );
+  });
+
+  it("never ends the range before the opening day (device clock before the opening, no payments)", async () => {
+    get.mockResolvedValue(buildEnvelope(SUMMARY_PAYLOAD));
+    getAllSales.mockResolvedValue([]);
+    getPayments.mockResolvedValue([]);
+
+    await getCashRegisterShift("register-1", undefined, new Date("2026-11-10T15:00:00.000Z"));
+
+    expect(getAllSales).toHaveBeenCalledWith(
+      { cashRegisterId: "register-1", startDate: "2026-11-21", endDate: "2026-11-21" },
+      expect.any(AbortSignal),
+    );
+  });
+
   it("bounds a closed shift's sales by its Bogota closing day", async () => {
     get.mockResolvedValue(
       buildEnvelope({

@@ -1,4 +1,8 @@
-import { getAllSales, getPayments } from "@/features/sales";
+import {
+  getAllSales,
+  getPayments,
+  type PaymentListItemOutput,
+} from "@/features/sales";
 import { getApiErrorMessage, http, type ApiResponse } from "@/shared/api/http";
 import {
   parseCashRegisterSummaryResponse,
@@ -12,6 +16,7 @@ import type {
 } from "@/features/cash-register/types/cash-register.type";
 import { buildCashRegisterMovements } from "@/features/cash-register/utils/cash-register-movements";
 import { addCalendarDays, getBusinessCalendarDay } from "@/shared/utils/calendar-day";
+import { parseApiDate } from "@/shared/utils/date";
 
 export async function getCashRegisters(): Promise<CashRegisterHistoryItem[]> {
   const response =
@@ -51,18 +56,47 @@ export async function getCashRegisterSummary(
   return parseCashRegisterSummaryResponse(response.data.data);
 }
 
+function getLatestCalendarDay(calendarDays: string[]): string {
+  return calendarDays.reduce((latest, calendarDay) =>
+    calendarDay > latest ? calendarDay : latest,
+  );
+}
+
 /**
  * Bogota calendar days covering the sales of a shift: from its opening day
- * to its closing day. An open shift reaches the day after today, so a sale
- * made just after midnight is not missed if this device's clock is behind.
+ * to its closing day. An open shift ends the day after the latest of «today
+ * on this device» and «day of the newest payment», so a device clock that is
+ * behind (even by days) does not hide the newest sales. Never before the
+ * opening day.
  */
-function getShiftSalesDateRange(summary: CashRegisterSummary, now: Date) {
+function getShiftSalesDateRange(
+  summary: CashRegisterSummary,
+  payments: PaymentListItemOutput[],
+  now: Date,
+) {
   const startDate = getBusinessCalendarDay(new Date(summary.openedAt));
-  const lastDay = summary.closedAt
-    ? getBusinessCalendarDay(new Date(summary.closedAt))
-    : (addCalendarDays(getBusinessCalendarDay(now), 1) ?? startDate);
 
-  return { startDate, endDate: lastDay < startDate ? startDate : lastDay };
+  if (summary.closedAt) {
+    const closingDay = getBusinessCalendarDay(new Date(summary.closedAt));
+
+    return { startDate, endDate: getLatestCalendarDay([startDate, closingDay]) };
+  }
+
+  const paymentDays = payments.flatMap((payment) => {
+    const paidAt = parseApiDate(payment.createdAt);
+
+    return paidAt ? [getBusinessCalendarDay(paidAt)] : [];
+  });
+  const latestKnownDay = getLatestCalendarDay([
+    getBusinessCalendarDay(now),
+    ...paymentDays,
+  ]);
+  const dayAfterLatest = addCalendarDays(latestKnownDay, 1) ?? latestKnownDay;
+
+  return {
+    startDate,
+    endDate: getLatestCalendarDay([startDate, dayAfterLatest]),
+  };
 }
 
 /**
@@ -110,7 +144,7 @@ export async function getCashRegisterShift(
       getPayments({ cashRegisterId }, linkedSignal),
     ]);
     const sales = await getAllSales(
-      { cashRegisterId, ...getShiftSalesDateRange(summary, now) },
+      { cashRegisterId, ...getShiftSalesDateRange(summary, payments, now) },
       linkedSignal,
     );
 
