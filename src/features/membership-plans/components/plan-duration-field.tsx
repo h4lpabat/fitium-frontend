@@ -62,6 +62,7 @@ function PlanDurationField({
             {(a11y) => (
               <Select
                 value={field.value}
+                disabled={readOnly}
                 onValueChange={(unit) => {
                   field.onChange(unit);
                   onUnitChange();

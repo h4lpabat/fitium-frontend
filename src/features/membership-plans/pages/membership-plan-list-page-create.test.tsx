@@ -227,6 +227,9 @@ describe("MembershipPlanList - nuevo plan", () => {
       name: "Creando plan…",
     });
     expect(pendingButton).toHaveAttribute("aria-disabled", "true");
+    expect(
+      within(dialog).getByRole("combobox", { name: "Unidad de duración" }),
+    ).toBeDisabled();
 
     await user.click(pendingButton);
     await user.keyboard("{Enter}");
