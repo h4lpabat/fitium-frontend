@@ -38,7 +38,8 @@ const WHITESPACE_RUN = /\s+/g;
 /** Only letters that have case (º, ª or CJK characters are skipped). */
 const FIRST_CASED_LETTER = /[\p{Lu}\p{Ll}\p{Lt}]/u;
 const ANY_DIGIT = /\p{N}/u;
-const PERSON_WORD_SEPARATORS = /([-'’])/;
+/** Hyphen, apostrophes and the dot of initials start a new capitalized segment. */
+const PERSON_WORD_SEPARATORS = /([-'’.])/;
 
 function escapeRegularExpression(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

@@ -142,6 +142,12 @@ describe("formatPersonName", () => {
     expect(formatPersonName("d’angelo")).toBe("D’Angelo");
   });
 
+  it("treats the dot as a separator between initials", () => {
+    expect(formatPersonName("J.R.R. TOLKIEN")).toBe("J.R.R. Tolkien");
+    expect(formatPersonName("j.p. morgan")).toBe("J.P. Morgan");
+    expect(formatPersonName("JUAN E. P\u00c9REZ")).toBe("Juan E. P\u00e9rez");
+  });
+
   it("leaves intentionally mixed case unchanged", () => {
     expect(formatPersonName("McDonald")).toBe("McDonald");
     expect(formatPersonName("María De La Cruz")).toBe("María De La Cruz");
