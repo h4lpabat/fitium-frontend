@@ -142,6 +142,20 @@ describe("RevenueChart", () => {
   });
 });
 
+describe("RevenueChart caption", () => {
+  it("formats the sales count with thousands separators", () => {
+    render(
+      <RevenueChart
+        series={buildRevenueSeries({
+          totals: { payments: 100_000, salesTotal: 150_000, salesCount: 1234 },
+        })}
+      />,
+    );
+
+    expect(screen.getByText("1.234 ventas")).toBeInTheDocument();
+  });
+});
+
 describe("NewCustomersChart", () => {
   it("shows the total and an accessible table", () => {
     render(<NewCustomersChart series={buildNewCustomers()} />);

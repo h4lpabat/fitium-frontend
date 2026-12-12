@@ -2,7 +2,7 @@ import { MoneyAmount } from "@/shared/ui/atoms/money-amount";
 import { formatCurrency } from "@/shared/utils/format";
 
 import type { RevenueSeries } from "../types/dashboard";
-import { formatCompactCurrency, niceMax, toChartHeight } from "../utils/dashboard-format";
+import { formatCompactCurrency, formatInteger, niceMax, toChartHeight } from "../utils/dashboard-format";
 import { formatBucketAxisLabel, GRANULARITY_NOUN } from "../utils/dashboard-period";
 import { BucketAxisLabels, PartialBucketNote } from "./bucket-axis-labels";
 import { BucketDataTable } from "./bucket-data-table";
@@ -74,7 +74,7 @@ function RevenueChart({ series }: { series: RevenueSeries }) {
           <MoneyAmount amount={totals.salesTotal} className="font-medium text-foreground" />
         </span>
         <span>
-          {totals.salesCount} {totals.salesCount === 1 ? "venta" : "ventas"}
+          {formatInteger(totals.salesCount)} {totals.salesCount === 1 ? "venta" : "ventas"}
         </span>
       </figcaption>
 
