@@ -14,7 +14,10 @@ import type {
   CashRegisterHistoryItem,
   CashRegisterShift,
 } from "@/features/cash-register/types/cash-register.type";
-import { buildCashRegisterMovements } from "@/features/cash-register/utils/cash-register-movements";
+import {
+  buildCashRegisterMovements,
+  reconcileCashRegisterMovements,
+} from "@/features/cash-register/utils/cash-register-movements";
 import { addCalendarDays, getBusinessCalendarDay } from "@/shared/utils/calendar-day";
 import { parseApiDate } from "@/shared/utils/date";
 
@@ -148,7 +151,19 @@ export async function getCashRegisterShift(
       linkedSignal,
     );
 
-    return { summary, movements: buildCashRegisterMovements(sales, payments) };
+    const movements = buildCashRegisterMovements(sales, payments);
+
+    // The summary was read before the lists: a sale or payment made in
+    // between would raise a false «no cuadran». Re-read it once, silently;
+    // the notice shows only if the newer summary still differs.
+    if (reconcileCashRegisterMovements(movements, summary).isConsistent) {
+      return { summary, movements };
+    }
+
+    return {
+      summary: await getCashRegisterSummary(cashRegisterId, linkedSignal),
+      movements,
+    };
   });
 }
 

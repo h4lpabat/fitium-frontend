@@ -165,6 +165,54 @@ describe("getCashRegisterShift", () => {
     );
   });
 
+  it("reads the summary only once when the movements add up to it", async () => {
+    get.mockResolvedValue(buildEnvelope(SUMMARY_PAYLOAD));
+    getAllSales.mockResolvedValue([SALE]);
+    getPayments.mockResolvedValue([PAYMENT]);
+
+    await getCashRegisterShift("register-1");
+
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-reads the summary once, silently, when the movements do not add up, and keeps the newer one", async () => {
+    // A payment landed between the summary and the lists.
+    const newerSummary = {
+      ...SUMMARY_PAYLOAD,
+      paymentsByMethod: { CASH: 80_000, CARD: 0, TRANSFER: 0 },
+      expectedCashNow: 230_000,
+    };
+    get
+      .mockResolvedValueOnce(buildEnvelope(SUMMARY_PAYLOAD))
+      .mockResolvedValueOnce(buildEnvelope(newerSummary));
+    getAllSales.mockResolvedValue([SALE]);
+    getPayments.mockResolvedValue([
+      PAYMENT,
+      { ...PAYMENT, id: "payment-2", saleId: "earlier-sale", amount: 30_000 },
+    ]);
+
+    const shift = await getCashRegisterShift("register-1");
+
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(get).toHaveBeenLastCalledWith("/cash-registers/register-1/summary", {
+      signal: expect.any(AbortSignal),
+    });
+    expect(shift.summary).toEqual(newerSummary);
+  });
+
+  it("re-reads the summary only once even if it still does not add up", async () => {
+    get.mockResolvedValue(
+      buildEnvelope({ ...SUMMARY_PAYLOAD, paymentsByMethod: { CASH: 1, CARD: 0, TRANSFER: 0 } }),
+    );
+    getAllSales.mockResolvedValue([SALE]);
+    getPayments.mockResolvedValue([PAYMENT]);
+
+    const shift = await getCashRegisterShift("register-1");
+
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(shift.summary.paymentsByMethod.CASH).toBe(1);
+  });
+
   it("bounds a closed shift's sales by its Bogota closing day", async () => {
     get.mockResolvedValue(
       buildEnvelope({
