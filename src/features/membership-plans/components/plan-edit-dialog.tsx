@@ -4,9 +4,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { FormDialog } from "@/shared/ui/organisms/form-dialog";
-import { FormField } from "@/shared/ui/molecules/form-field";
 import { NumericField } from "@/shared/ui/organisms/numeric-field";
-import { Input } from "@/shared/ui";
 import { useResetOnOpen } from "@/shared/hooks/use-reset-on-open";
 import { hasChanges } from "@/shared/utils/form/has-changes";
 
@@ -18,6 +16,7 @@ import {
   type PlanEditFormValues,
 } from "./plan-edit-form-schema";
 import { focusPlanListHeading } from "./plan-list-heading";
+import { PlanNameField } from "./plan-name-field";
 
 const PLAN_EDIT_FORM_ID = "plan-edit-form";
 
@@ -103,23 +102,12 @@ function PlanEditDialog({
       returnFocusTo={returnFocusTo}
       fallbackFocus={focusPlanListHeading}
     >
-      <FormField
+      <PlanNameField
         id="plan-edit-name"
-        label="Nombre del plan"
-        icon={Tag}
         error={errors.name?.message}
-      >
-        {(fieldControl) => (
-          <Input
-            {...fieldControl}
-            type="text"
-            placeholder="Ej. Mensual, Anual…"
-            readOnly={mutation.isPending}
-            autoFocus
-            {...register("name")}
-          />
-        )}
-      </FormField>
+        readOnly={mutation.isPending}
+        registration={register("name")}
+      />
 
       <NumericField
         control={control}
