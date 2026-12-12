@@ -12,6 +12,7 @@ import type { QueryContentMeta } from "@/shared/ui/organisms/query-state-view";
 import { cn } from "@/shared/utils/utils";
 
 import { getDashboardErrorMessage } from "../api/dashboard-error";
+import { OfflineStaleNotice } from "./offline-stale-notice";
 
 type DashboardWidgetEmpty = {
   title: string;
@@ -105,7 +106,13 @@ function DashboardWidget<TData>({
           }
         >
           {(data, meta) => (
-            <div
+            <>
+              <OfflineStaleNotice
+                query={query}
+                isPlaceholderData={meta.isPlaceholderData}
+                focusTarget={titleId}
+              />
+              <div
               aria-busy={meta.isRefreshing}
               className={cn(
                 "transition-opacity duration-200",
@@ -113,7 +120,8 @@ function DashboardWidget<TData>({
               )}
             >
               {children(data, meta)}
-            </div>
+              </div>
+            </>
           )}
         </QueryStateView>
       </CardContent>

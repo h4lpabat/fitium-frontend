@@ -82,9 +82,14 @@ export function useDashboardQueries(
 
 export type DashboardQueries = ReturnType<typeof useDashboardQueries>;
 
-/** Widgets showing an error (or stuck offline without data). */
+/**
+ * Widgets showing an error, or that could not request their data offline
+ * (no data yet, or the previous period still on screen).
+ */
 export function countFailedDashboardQueries(queries: DashboardQueries): number {
   return Object.values(queries).filter(
-    (query) => query.isError || (query.isPending && query.fetchStatus === "paused"),
+    (query) =>
+      query.isError ||
+      (query.fetchStatus === "paused" && (query.isPending || query.isPlaceholderData)),
   ).length;
 }

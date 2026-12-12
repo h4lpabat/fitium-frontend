@@ -1,6 +1,8 @@
+import { onlineManager } from "@tanstack/react-query";
 import { act, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OFFLINE_MESSAGE } from "@/shared/api/http";
 import { renderWithProviders } from "@/shared/test/render";
 import { formatCurrency } from "@/shared/utils/format";
 
@@ -36,6 +38,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  onlineManager.setOnline(true);
 });
 
 describe("Dashboard page", () => {
@@ -191,5 +194,19 @@ describe("Dashboard page", () => {
       endDate: "2026-12-12",
     });
     expect(screen.getByText("13 nov 2026 – 12 dic 2026")).toBeInTheDocument();
+  });
+  it("going offline before a period change is announced as failed sections", async () => {
+    const { user } = renderWithProviders(<Dashboard />);
+    await screen.findByRole("table", { name: "Ingresos por día" });
+
+    onlineManager.setOnline(false);
+    await user.click(screen.getByRole("radio", { name: "7 días" }));
+
+    // Every period widget (7) is paused; stock does not depend on the period.
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se pudieron cargar 7 secciones del dashboard.",
+    );
+    // The KPIs and the six period cards each explain it next to the stale data.
+    expect(screen.getAllByText(OFFLINE_MESSAGE)).toHaveLength(7);
   });
 });

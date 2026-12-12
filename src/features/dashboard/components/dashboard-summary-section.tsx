@@ -6,6 +6,7 @@ import { getDashboardErrorMessage } from "../api/dashboard-error";
 import type { DashboardSummary } from "../types/dashboard";
 import { DashboardKpis } from "./dashboard-kpis";
 import { DashboardKpisSkeleton } from "./dashboard-skeletons";
+import { OfflineStaleNotice } from "./offline-stale-notice";
 
 /** Headline KPIs with their own loading/error states (Retry returns focus to the page title). */
 function DashboardSummarySection({ summaryQuery }: { summaryQuery: UseQueryResult<DashboardSummary> }) {
@@ -26,7 +27,10 @@ function DashboardSummarySection({ summaryQuery }: { summaryQuery: UseQueryResul
       }
     >
       {(summary, { isPlaceholderData }) => (
-        <DashboardKpis summary={summary} isPlaceholderData={isPlaceholderData} />
+        <div>
+          <OfflineStaleNotice query={summaryQuery} isPlaceholderData={isPlaceholderData} />
+          <DashboardKpis summary={summary} isPlaceholderData={isPlaceholderData} />
+        </div>
       )}
     </QueryStateView>
   );

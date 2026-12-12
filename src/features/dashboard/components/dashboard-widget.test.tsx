@@ -143,4 +143,16 @@ describe("DashboardWidget", () => {
     expect(screen.queryByText("Sin ventas en el periodo")).not.toBeInTheDocument();
     await act(async () => {});
   });
+  it("offline after a period change: keeps the previous data but says it is offline, with Retry", async () => {
+    const fetchSales = vi.fn<Harness["fetchSales"]>().mockResolvedValue(["Venta 1"]);
+    const { user } = renderWithProviders(<SalesWidget fetchSales={fetchSales} />);
+    await screen.findByRole("list", { name: "Ventas" });
+
+    onlineManager.setOnline(false);
+    await user.click(screen.getByRole("button", { name: "30 días" }));
+
+    expect(await screen.findByText(OFFLINE_MESSAGE)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Ventas" })).toBeInTheDocument();
+  });
 });
