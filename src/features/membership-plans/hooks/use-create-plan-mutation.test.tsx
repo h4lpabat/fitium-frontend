@@ -234,6 +234,25 @@ describe("useCreatePlanMutation", () => {
     expect(createMembershipPlan).toHaveBeenCalledTimes(1);
   });
 
+  it.each([502, 503, 504])(
+    "treats a gateway %s as uncertain: re-reads the list and finishes without sending again",
+    async (status) => {
+      vi.mocked(createMembershipPlan).mockRejectedValue(
+        serverError(status, "Bad Gateway"),
+      );
+      vi.mocked(getMembershipPlans).mockResolvedValue([
+        monthlyPlan,
+        createdBiweekly,
+      ]);
+      const { result, onCreated } = setup();
+
+      act(() => result.current.submit(biweeklyValues));
+
+      await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+      expect(createMembershipPlan).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("treats a 2xx with an unreadable body as uncertain and checks the list", async () => {
     vi.mocked(createMembershipPlan).mockRejectedValue(
       new PlanResponseContractError(new Error("bad body")),

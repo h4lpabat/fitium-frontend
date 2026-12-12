@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -40,10 +41,20 @@ type VerificationResult = "created" | "not-saved" | "unknown";
 
 const IDLE: Verification = { status: "idle" };
 
-/** No response, or a 2xx we could not read: the plan may exist. */
+/** A proxy gave up: the backend may have committed the plan anyway. */
+const GATEWAY_FAILURE_STATUSES = new Set([502, 503, 504]);
+
+/**
+ * No response, a gateway failure or a 2xx we could not read: the plan may
+ * exist. Plan creation has no idempotency key, so the only safe follow-up is
+ * re-reading the list (the shared http rule covers gateways only for money).
+ */
 function isOutcomeUnknown(error: unknown) {
   return (
-    isUncertainWriteError(error) || error instanceof PlanResponseContractError
+    isUncertainWriteError(error) ||
+    error instanceof PlanResponseContractError ||
+    (axios.isAxiosError(error) &&
+      GATEWAY_FAILURE_STATUSES.has(error.response?.status ?? 0))
   );
 }
 
