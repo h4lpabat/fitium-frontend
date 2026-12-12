@@ -24,15 +24,22 @@ const durationSchema = z
   .nullable()
   .transform((duration) => duration ?? 0);
 
-/** `CreateMembershipPlanOutput` of the backend. */
-const membershipPlanResponseSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1),
-  durationDays: durationSchema,
-  durationMonths: durationSchema,
-  price: z.number().int().nonnegative(),
-  status: z.boolean(),
-});
+/**
+ * `CreateMembershipPlanOutput` of the backend. The plan has exactly one
+ * positive duration (days XOR months), like the backend entity invariant.
+ */
+const membershipPlanResponseSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    durationDays: durationSchema,
+    durationMonths: durationSchema,
+    price: z.number().int().positive(),
+    status: z.boolean(),
+  })
+  .refine((plan) => (plan.durationDays > 0) !== (plan.durationMonths > 0), {
+    message: "The plan must have exactly one positive duration.",
+  });
 
 export function parseMembershipPlanResponse(payload: unknown): MembershipPlan {
   const parsed = membershipPlanResponseSchema.safeParse(payload);

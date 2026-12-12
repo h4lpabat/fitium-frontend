@@ -86,6 +86,10 @@ describe("createMembershipPlan", () => {
     ["with a text price", { ...createdPlanResponse, price: "35000" }],
     ["without status", { ...createdPlanResponse, status: undefined }],
     ["as null", null],
+    ["without any duration", { ...createdPlanResponse, durationDays: null }],
+    ["with both durations", { ...createdPlanResponse, durationMonths: 1 }],
+    ["with a zero duration", { ...createdPlanResponse, durationDays: 0 }],
+    ["with a zero price", { ...createdPlanResponse, price: 0 }],
   ])(
     "rejects a response %s with a contract error (never invents values)",
     async (_case, payload) => {
