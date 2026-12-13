@@ -18,7 +18,7 @@ import {
   adminNavigation,
   matchesPath,
 } from "@/shared/ui/organisms/main-nav-items";
-import { formatPersonName } from "@/shared/utils/display-text";
+import { formatPersonName, isPersonNameParticle } from "@/shared/utils/display-text";
 import { getInitials } from "@/shared/utils/initials";
 import { cn } from "@/shared/utils/utils";
 
@@ -33,6 +33,15 @@ type AccountSession = {
    */
   onLogout: (closeMenu: () => void) => void;
 };
+
+/** Initials from the first word and the next non-particle words ("María de la Cruz" -> "MC"). */
+function getUserInitials(displayedUserName: string) {
+  const significantWords = displayedUserName
+    .split(" ")
+    .filter((word, wordIndex) => wordIndex === 0 || !isPersonNameParticle(word));
+
+  return getInitials(significantWords.join(" "));
+}
 
 type MoreNavigationMenuProps = {
   pathname: string;
@@ -107,7 +116,7 @@ function MoreNavigationMenu({
             <>
               <div className="mb-1 flex items-center gap-2 rounded-xl bg-card/70 px-2 py-2">
                 <Avatar size="sm">
-                  <AvatarFallback>{getInitials(displayedUserName)}</AvatarFallback>
+                  <AvatarFallback>{getUserInitials(displayedUserName)}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{displayedUserName}</p>

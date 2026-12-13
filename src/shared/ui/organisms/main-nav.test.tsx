@@ -105,10 +105,11 @@ describe("MainNav", () => {
 
   it.each([
     ["JHON PÉREZ", "Jhon Pérez", "JP"],
-    ["maría de la cruz", "María de la Cruz", "MD"],
+    ["maría de la cruz", "María de la Cruz", "MC"],
+    ["DE LA HOZ", "De la Hoz", "DH"],
     ["Ana McDonald", "Ana McDonald", "AM"],
   ])(
-    "shows the signed-in user name %s as %s with uppercase initials",
+    "shows the signed-in user name %s as %s with uppercase initials that skip name particles",
     async (rawUserName, displayedUserName, displayedInitials) => {
       const { user } = setup(
         "/",
