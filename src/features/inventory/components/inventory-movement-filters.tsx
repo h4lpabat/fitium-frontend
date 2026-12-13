@@ -90,8 +90,8 @@ function InventoryMovementFilters({
         ) : null}
       </div>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-12">
-        <div className="space-y-2 lg:col-span-3">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-12">
+        <div className="min-w-0 space-y-2 sm:col-span-2 xl:col-span-3">
           <Label htmlFor="inventory-product-filter">Producto</Label>
           <Select
             value={productFilter}
@@ -121,7 +121,7 @@ function InventoryMovementFilters({
           onTypeFilterChange={onTypeFilterChange}
         />
 
-        <div className="space-y-2 lg:col-span-2">
+        <div className="min-w-0 space-y-2 xl:col-span-2">
           <Label id="inventory-start-date-label" htmlFor="inventory-start-date">
             Desde
           </Label>
@@ -136,7 +136,7 @@ function InventoryMovementFilters({
           />
         </div>
 
-        <div className="space-y-2 lg:col-span-2">
+        <div className="min-w-0 space-y-2 xl:col-span-2">
           <Label id="inventory-end-date-label" htmlFor="inventory-end-date">
             Hasta
           </Label>

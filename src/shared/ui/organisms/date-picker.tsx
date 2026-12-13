@@ -9,7 +9,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/shared/ui/atoms/popover"
-import { formatDate } from "@/shared/utils/format"
+import { formatDate, formatShortDate } from "@/shared/utils/format"
 import { cn } from "@/shared/utils/utils"
 
 /**
@@ -48,6 +48,8 @@ function DatePicker({
   if (fromDate) calendarDisabled.push({ before: fromDate })
   if (toDate) calendarDisabled.push({ after: toDate })
 
+  const fullDateLabel = value ? formatDate(value) : undefined
+
   const disabledDays =
     calendarDisabled.length > 0 ? calendarDisabled : undefined
 
@@ -60,7 +62,7 @@ function DatePicker({
           disabled={disabled}
           data-empty={!value}
           className={cn(
-            "w-full justify-start gap-2 text-left font-normal data-[empty=true]:text-muted-foreground dark:data-[empty=true]:text-foreground/80",
+            "w-full max-w-full min-w-0 justify-start gap-2 text-left font-normal data-[empty=true]:text-muted-foreground dark:data-[empty=true]:text-foreground/80",
             className
           )}
           {...props}
@@ -69,7 +71,16 @@ function DatePicker({
           }
         >
           <CalendarIcon className="text-muted-foreground" aria-hidden="true" />
-          <span id={valueId}>{value ? formatDate(value) : placeholder}</span>
+          {/*
+            The visible text uses the compact format so it fits narrow filter
+            columns; the full date stays in the accessible name.
+          */}
+          <span id={valueId} className="sr-only">
+            {fullDateLabel ?? placeholder}
+          </span>
+          <span aria-hidden="true" className="min-w-0 truncate">
+            {value ? formatShortDate(value) : placeholder}
+          </span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">

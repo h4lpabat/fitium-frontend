@@ -18,7 +18,7 @@ function InventoryMovementTypeFilter({
   onTypeFilterChange: (value: TypeFilter) => void;
 }) {
   return (
-    <div className="space-y-2 lg:col-span-5">
+    <div className="min-w-0 space-y-2 sm:col-span-2 xl:col-span-5">
       <span
         id="inventory-type-filter-label"
         className="block text-sm font-medium"
