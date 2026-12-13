@@ -3,13 +3,13 @@ import { AxiosError, AxiosHeaders } from "axios";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { closeCashRegister, getByIdCashRegister } from "@/features/cash-register/api/cash-register.api";
+import { closeCashRegister, getCashRegisterCloseDetail } from "@/features/cash-register/api/cash-register.api";
 import { SessionExpiredError, UNCERTAIN_WRITE_MESSAGE } from "@/shared/api/http";
 import { CloseCashRegister } from "@/features/cash-register/pages/close-cash-register-page";
 import { renderWithProviders } from "@/shared/test/render";
 import type {
   CashRegister,
-  CashRegisterDetail,
+  CashRegisterCloseDetail,
 } from "@/features/cash-register/types/cash-register.type";
 
 vi.mock("@/features/cash-register/api/cash-register.api", async (importOriginal) => {
@@ -18,7 +18,7 @@ vi.mock("@/features/cash-register/api/cash-register.api", async (importOriginal)
 
   return {
     ...original,
-    getByIdCashRegister: vi.fn(),
+    getCashRegisterCloseDetail: vi.fn(),
     closeCashRegister: vi.fn(),
   };
 });
@@ -27,18 +27,19 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }));
 
-const getByIdMock = vi.mocked(getByIdCashRegister);
+const getByIdMock = vi.mocked(getCashRegisterCloseDetail);
 const closeMock = vi.mocked(closeCashRegister);
 
 function makeRegister(
-  overrides: Partial<CashRegisterDetail> = {},
-): CashRegisterDetail {
+  overrides: Partial<CashRegisterCloseDetail> = {},
+): CashRegisterCloseDetail {
   return {
     id: "1",
     initialAmount: 100_000,
     openedAt: "2026-11-20T13:00:00.000Z",
     status: "OPEN",
     closedAt: null,
+    cashMovement: 50_000,
     expectedAmount: 150_000,
     countedAmount: null,
     ...overrides,
@@ -483,7 +484,7 @@ describe("CloseCashRegister - caracterización de estados", () => {
   });
 
   it("si la caja no existe muestra 'No encontramos esa caja'", async () => {
-    getByIdMock.mockResolvedValue(null as unknown as CashRegisterDetail);
+    getByIdMock.mockResolvedValue(null as unknown as CashRegisterCloseDetail);
     renderPage();
 
     expect(
@@ -526,8 +527,22 @@ describe("CloseCashRegister - caracterización de estados", () => {
     expect(screen.getByText(/^\$\s?150\.000$/)).toBeInTheDocument();
   });
 
-  it("sin monto esperado muestra 'No disponible' en movimientos y esperado", async () => {
-    getByIdMock.mockResolvedValue(makeRegister({ expectedAmount: null }));
+  it("con la caja abierta muestra los movimientos en efectivo y el monto esperado del turno", async () => {
+    getByIdMock.mockResolvedValue(
+      makeRegister({ initialAmount: 100_000, cashMovement: 80_000, expectedAmount: 180_000 }),
+    );
+    renderPage();
+
+    await screen.findByLabelText(/monto contado físicamente/i);
+    expect(screen.queryByText("No disponible")).not.toBeInTheDocument();
+    expect(screen.getByText(/^\+\$\s?80\.000$/)).toBeInTheDocument();
+    expect(screen.getByText(/^\$\s?180\.000$/)).toBeInTheDocument();
+  });
+
+  it("con montos dañados muestra 'No disponible' en movimientos y esperado", async () => {
+    getByIdMock.mockResolvedValue(
+      makeRegister({ cashMovement: Number.NaN, expectedAmount: null }),
+    );
     renderPage();
 
     await screen.findByLabelText(/monto contado físicamente/i);

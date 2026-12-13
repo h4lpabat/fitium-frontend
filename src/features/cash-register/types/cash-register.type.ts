@@ -28,6 +28,23 @@ export type CashRegisterDetail = CashRegisterHistoryItem & {
   expectedAmount: number | null;
 };
 
+/**
+ * What the close page needs, read from the register summary: while the
+ * register is open, `expectedAmount` is the expected cash right now (initial
+ * amount + cash payments); once closed, the amount stored at closing.
+ */
+export type CashRegisterCloseDetail = {
+  id: string;
+  status: CashRegisterStatus;
+  openedAt: string;
+  closedAt: string | null;
+  initialAmount: number;
+  /** Cash payments of sales that are not cancelled. */
+  cashMovement: number;
+  expectedAmount: number | null;
+  countedAmount: number | null;
+};
+
 export type { CashRegisterSummary } from "@/features/cash-register/api/cash-register-summary-response";
 
 export type CashRegisterMovementKind =

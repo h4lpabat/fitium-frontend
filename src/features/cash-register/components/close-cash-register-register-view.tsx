@@ -1,5 +1,5 @@
 import { ErrorState } from "@/shared/ui/molecules/state-view";
-import type { CashRegisterDetail } from "@/features/cash-register/types/cash-register.type";
+import type { CashRegisterCloseDetail } from "@/features/cash-register/types/cash-register.type";
 
 import { CloseCashRegisterClosedState } from "./close-cash-register-closed-state";
 import {
@@ -9,7 +9,7 @@ import {
 import { CloseCashRegisterBackLink } from "./close-cash-register-links";
 
 type CloseCashRegisterRegisterViewProps = {
-  register: CashRegisterDetail | null | undefined;
+  register: CashRegisterCloseDetail | null | undefined;
   initialAmount: number | null;
   formCardProps: Omit<CloseCashRegisterFormCardProps, "initialAmount">;
 };

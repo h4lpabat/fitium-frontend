@@ -4,31 +4,32 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestQueryClient } from "@/shared/test/render";
-import type { CashRegisterDetail } from "@/features/cash-register/types/cash-register.type";
+import type { CashRegisterCloseDetail } from "@/features/cash-register/types/cash-register.type";
 
 import {
   getCloseCashRegisterLoadErrorMessage,
   useCloseCashRegisterDetailQuery,
 } from "./use-close-cash-register-detail-query";
 
-const { getByIdCashRegister, getCashRegisterErrorMessage } = vi.hoisted(
+const { getCashRegisterCloseDetail, getCashRegisterErrorMessage } = vi.hoisted(
   () => ({
-    getByIdCashRegister: vi.fn(),
+    getCashRegisterCloseDetail: vi.fn(),
     getCashRegisterErrorMessage: vi.fn(),
   }),
 );
 
 vi.mock("@/features/cash-register/api/cash-register.api", () => ({
-  getByIdCashRegister,
+  getCashRegisterCloseDetail,
   getCashRegisterErrorMessage,
 }));
 
-const openRegister: CashRegisterDetail = {
+const openRegister: CashRegisterCloseDetail = {
   id: "7",
   initialAmount: 100_000,
   openedAt: "2026-11-20T13:00:00.000Z",
   status: "OPEN",
   closedAt: null,
+  cashMovement: 50_000,
   expectedAmount: 150_000,
   countedAmount: null,
 };
@@ -47,16 +48,16 @@ function renderDetailQuery(cashRegisterId: string) {
 
 describe("useCloseCashRegisterDetailQuery", () => {
   beforeEach(() => {
-    getByIdCashRegister.mockReset();
+    getCashRegisterCloseDetail.mockReset();
   });
 
   it("loads the cash register detail under the detail query key", async () => {
-    getByIdCashRegister.mockResolvedValue(openRegister);
+    getCashRegisterCloseDetail.mockResolvedValue(openRegister);
     const { result, queryClient } = renderDetailQuery("7");
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual(openRegister);
-    expect(getByIdCashRegister).toHaveBeenCalledWith("7");
+    expect(getCashRegisterCloseDetail).toHaveBeenCalledWith("7");
     expect(queryClient.getQueryData(["cash-registers", "detail", "7"])).toEqual(
       openRegister,
     );
@@ -67,15 +68,15 @@ describe("useCloseCashRegisterDetailQuery", () => {
 
     expect(result.current.fetchStatus).toBe("idle");
     expect(result.current.isPending).toBe(true);
-    expect(getByIdCashRegister).not.toHaveBeenCalled();
+    expect(getCashRegisterCloseDetail).not.toHaveBeenCalled();
   });
 
   it("does not retry a failed lookup", async () => {
-    getByIdCashRegister.mockRejectedValue(new Error("not found"));
+    getCashRegisterCloseDetail.mockRejectedValue(new Error("not found"));
     const { result } = renderDetailQuery("7");
 
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(getByIdCashRegister).toHaveBeenCalledTimes(1);
+    expect(getCashRegisterCloseDetail).toHaveBeenCalledTimes(1);
   });
 
   it("translates a load error with the connection fallback", () => {

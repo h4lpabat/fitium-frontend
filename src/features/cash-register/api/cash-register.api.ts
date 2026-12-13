@@ -1,3 +1,5 @@
+import axios from "axios";
+
 import {
   getAllSalesWithConsistency,
   getPayments,
@@ -10,6 +12,7 @@ import {
 } from "@/features/cash-register/api/cash-register-summary-response";
 import type {
   CashRegister,
+  CashRegisterCloseDetail,
   CashRegisterDetail,
   CashRegisterHistoryItem,
   CashRegisterShift,
@@ -57,6 +60,37 @@ export async function getCashRegisterSummary(
   );
 
   return parseCashRegisterSummaryResponse(response.data.data);
+}
+
+/**
+ * Register to close with its up-to-date cash totals, or `null` if it does not
+ * exist. The plain detail only has `expectedAmount` after closing, so the
+ * close page reads the summary instead.
+ */
+export async function getCashRegisterCloseDetail(
+  cashRegisterId: string,
+): Promise<CashRegisterCloseDetail | null> {
+  let summary: CashRegisterSummary;
+  try {
+    summary = await getCashRegisterSummary(cashRegisterId);
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+
+  return {
+    id: summary.id,
+    status: summary.status,
+    openedAt: summary.openedAt,
+    closedAt: summary.closedAt,
+    initialAmount: summary.initialAmount,
+    cashMovement: summary.paymentsByMethod.CASH,
+    expectedAmount:
+      summary.status === "OPEN" ? summary.expectedCashNow : summary.expectedAmount,
+    countedAmount: summary.countedAmount,
+  };
 }
 
 function getLatestCalendarDay(calendarDays: string[]): string {

@@ -1,3 +1,4 @@
+import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { get, getAllSalesWithConsistency, getPayments } = vi.hoisted(() => ({
@@ -14,6 +15,7 @@ vi.mock("@/shared/api/http", () => ({
 vi.mock("@/features/sales", () => ({ getAllSalesWithConsistency, getPayments }));
 
 import {
+  getCashRegisterCloseDetail,
   getCashRegisterShift,
   getCashRegisterSummary,
 } from "@/features/cash-register/api/cash-register.api";
@@ -94,6 +96,68 @@ describe("getCashRegisterSummary", () => {
 
     await expect(getCashRegisterSummary("register-1")).rejects.toThrow(
       INCOMPLETE_CASH_REGISTER_SUMMARY_RESPONSE_MESSAGE,
+    );
+  });
+});
+
+describe("getCashRegisterCloseDetail", () => {
+  it("reads the up-to-date summary so an open register shows its cash movements and expected amount", async () => {
+    get.mockResolvedValue(buildEnvelope(SUMMARY_PAYLOAD));
+
+    await expect(getCashRegisterCloseDetail("register-1")).resolves.toEqual({
+      id: "register-1",
+      status: "OPEN",
+      openedAt: "2026-11-22T02:30:00.000Z",
+      closedAt: null,
+      initialAmount: 150_000,
+      cashMovement: 50_000,
+      expectedAmount: 200_000,
+      countedAmount: null,
+    });
+    expect(get).toHaveBeenCalledWith("/cash-registers/register-1/summary", {
+      signal: undefined,
+    });
+  });
+
+  it("keeps the expected amount stored at closing for a closed register", async () => {
+    get.mockResolvedValue(
+      buildEnvelope({
+        ...SUMMARY_PAYLOAD,
+        status: "CLOSED",
+        closedAt: "2026-11-22T10:00:00.000Z",
+        expectedCashNow: 210_000,
+        expectedAmount: 200_000,
+        countedAmount: 198_000,
+        difference: -2_000,
+      }),
+    );
+
+    await expect(getCashRegisterCloseDetail("register-1")).resolves.toMatchObject({
+      status: "CLOSED",
+      expectedAmount: 200_000,
+      countedAmount: 198_000,
+    });
+  });
+
+  it("returns null when the register does not exist", async () => {
+    get.mockRejectedValue(
+      new AxiosError("Not Found", "ERR_BAD_REQUEST", undefined, undefined, {
+        status: 404,
+        statusText: "Not Found",
+        data: {},
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      }),
+    );
+
+    await expect(getCashRegisterCloseDetail("missing")).resolves.toBeNull();
+  });
+
+  it("propagates any other failure", async () => {
+    get.mockRejectedValue(new Error("offline"));
+
+    await expect(getCashRegisterCloseDetail("register-1")).rejects.toThrow(
+      "offline",
     );
   });
 });

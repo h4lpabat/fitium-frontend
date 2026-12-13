@@ -78,7 +78,7 @@ export function useCloseCashRegisterPage() {
     amounts: {
       initialAmount,
       expectedAmount,
-      cashMovement: getAmountDifference(expectedAmount, initialAmount),
+      cashMovement: readStoredAmount(cashRegister?.cashMovement),
       countedAmount,
       difference: getAmountDifference(countedAmount, expectedAmount),
     },
