@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { getLoginErrorMessage, login } from "@/features/auth/api/auth.api";
 import type { LoginFormValues } from "@/features/auth/types/login-form";
 import { getSafeRedirectPath } from "@/features/auth/utils/get-safe-redirect-path";
-import { formatPersonName } from "@/shared/utils/display-text";
+import { buildGreeting } from "@/shared/utils/greeting-name";
 
 type UseLoginMutationOptions = {
   onLoginError: (message: string) => void;
@@ -26,7 +26,7 @@ export function useLoginMutation({ onLoginError }: UseLoginMutationOptions) {
       login(email.trim(), password),
     onSuccess: (session) => {
       toast.success("Bienvenido de nuevo", {
-        description: `Hola, ${formatPersonName(session.user.name)}.`,
+        description: buildGreeting(session.user.name),
       });
       queryClient.clear();
 

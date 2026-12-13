@@ -87,11 +87,13 @@ describe("useLoginMutation", () => {
   });
 
   it.each([
-    ["JHON PÉREZ", "Hola, Jhon Pérez."],
-    ["maría de la cruz", "Hola, María de la Cruz."],
-    ["Ana McDonald", "Hola, Ana McDonald."],
+    ["JHON PÉREZ", "Hola, Jhon."],
+    ["maría de la cruz", "Hola, María."],
+    ["JUAN P.", "Hola, Juan."],
+    ["J.P. MORGAN", "Hola, J.P."],
+    ["McKenzie López", "Hola, McKenzie."],
   ])(
-    "greets the user %s with the display-formatted name and keeps the session name raw",
+    "greets the user %s by the display-formatted first name like the dashboard and keeps the session name raw",
     async (rawUserName, expectedGreeting) => {
       const rawSession = { ...session, user: { id: "u1", name: rawUserName } };
       login.mockResolvedValue(rawSession);
