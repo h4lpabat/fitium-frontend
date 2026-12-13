@@ -5,6 +5,7 @@ import {
   InventoryMovementQuantity,
   InventoryMovementTypeBadge,
 } from "@/features/inventory/components/inventory-movement-values";
+import type { InventoryMovementType } from "@/features/inventory/types/inventory.type";
 
 const MUTED = ["bg-muted", "text-muted-foreground"];
 
@@ -33,5 +34,16 @@ describe("caracterización de *-values", () => {
     f.unmount();
     render(<InventoryMovementQuantity quantity={0} />);
     expect(screen.getByText("0")).toHaveClass("text-muted-foreground");
+  });
+});
+
+describe("InventoryMovementTypeBadge - unknown codes", () => {
+  it("shows a Spanish fallback instead of an empty badge or a raw code", () => {
+    const unknownType = "TRANSFER" as unknown as InventoryMovementType;
+
+    render(<InventoryMovementTypeBadge type={unknownType} />);
+
+    expect(screen.getByText("Otro movimiento")).toBeInTheDocument();
+    expect(screen.queryByText("TRANSFER")).not.toBeInTheDocument();
   });
 });

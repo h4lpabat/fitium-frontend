@@ -6,12 +6,15 @@ import {
 import { Badge } from "@/shared/ui/atoms/badge";
 import { cn } from "@/shared/utils/utils";
 
+const UNKNOWN_MOVEMENT_TYPE_LABEL = "Otro movimiento";
+
 function InventoryMovementTypeBadge({
   type,
 }: {
   type: InventoryMovementType;
 }) {
-  const label = inventoryMovementTypeLabels[type];
+  // A code the backend adds later must never show up blank or raw.
+  const label = inventoryMovementTypeLabels[type] ?? UNKNOWN_MOVEMENT_TYPE_LABEL;
 
   if (type === "IN") {
     return <Badge variant="success">{label}</Badge>;
