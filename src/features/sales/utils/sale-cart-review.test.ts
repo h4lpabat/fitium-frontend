@@ -104,7 +104,7 @@ describe("describeSaleCartChange", () => {
     ).toBe("Agua: ya no tiene stock y se quitará del carrito.");
     expect(
       describeSaleCartChange({ kind: "unavailable", entryId: "a", name: "Plan Mensual", reason: "inactive" }),
-    ).toBe("Plan Mensual: está desactivado y se quitará del carrito.");
+    ).toBe("Plan mensual: está desactivado y se quitará del carrito.");
     expect(
       describeSaleCartChange({ kind: "unavailable", entryId: "a", name: "Agua", reason: "removed" }),
     ).toBe("Agua: ya no existe y se quitará del carrito.");

@@ -59,7 +59,7 @@ describe("useEditPlanMutation", () => {
     expect(editPlan).toHaveBeenCalledWith("plan-1", "Mensual Plus", 45000);
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["plans"] });
     expect(toast.success).toHaveBeenCalledWith("Plan actualizado", {
-      description: "Los cambios de «Mensual Plus» se guardaron.",
+      description: "Los cambios de «Mensual plus» se guardaron.",
     });
   });
 

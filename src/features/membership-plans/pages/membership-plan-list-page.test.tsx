@@ -580,7 +580,7 @@ describe("MembershipPlanList - comportamientos nuevos", () => {
 
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Plan actualizado", {
-        description: "Los cambios de «Mensual Plus» se guardaron.",
+        description: "Los cambios de «Mensual plus» se guardaron.",
       }),
     );
   });

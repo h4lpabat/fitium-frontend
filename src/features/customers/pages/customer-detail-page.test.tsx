@@ -98,7 +98,7 @@ describe("CustomerDetail - historial", () => {
     expect(
       screen.getByRole("heading", { name: "Membresía vigente" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Plan Mensual")).toBeInTheDocument();
+    expect(screen.getByText("Plan mensual")).toBeInTheDocument();
     expect(screen.getByText("Activa")).toBeInTheDocument();
 
     const salesTable = screen.getByRole("table", {

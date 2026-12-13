@@ -18,11 +18,38 @@ describe("formatDisplayName", () => {
     expect(formatDisplayName("CAMISETA DEPORTIVA ÉLITE")).toBe("Camiseta deportiva élite");
   });
 
-  it("leaves intentionally mixed case unchanged", () => {
+  it("keeps words with an uppercase letter right after a lowercase one as typed", () => {
     expect(formatDisplayName("CrossFit")).toBe("CrossFit");
-    expect(formatDisplayName("Plan VIP")).toBe("Plan VIP");
-    expect(formatDisplayName("Proteína ON Gold")).toBe("Proteína ON Gold");
+    expect(formatDisplayName("Cuerda CrossFit")).toBe("Cuerda CrossFit");
+    expect(formatDisplayName("BATIDO McDonald")).toBe("Batido McDonald");
+    expect(formatDisplayName("funda iPhone")).toBe("Funda iPhone");
+    expect(formatDisplayName("CUPÓN eBay")).toBe("Cupón eBay");
+  });
+
+  it("does not capitalize an intentionally mixed first word", () => {
+    expect(formatDisplayName("iPhone 15")).toBe("iPhone 15");
+    expect(formatDisplayName("eBay PROMO")).toBe("eBay promo");
+  });
+
+  it("decides the case word by word when the text mixes cases", () => {
+    expect(formatDisplayName("plan MENSUAL")).toBe("Plan mensual");
+    expect(formatDisplayName("Plan Mensual")).toBe("Plan mensual");
     expect(formatDisplayName("Plan mensual")).toBe("Plan mensual");
+    expect(formatDisplayName("proteína WHEY")).toBe("Proteína whey");
+    expect(formatDisplayName("Proteína ON Gold")).toBe("Proteína on gold");
+    expect(formatDisplayName("Ropa Deportiva")).toBe("Ropa deportiva");
+  });
+
+  it("keeps canonical terms in mixed-case text", () => {
+    expect(formatDisplayName("Plan VIP")).toBe("Plan VIP");
+    expect(formatDisplayName("plan vip trimestral")).toBe("Plan VIP trimestral");
+    expect(formatDisplayName("Plan Vip Trimestral")).toBe("Plan VIP trimestral");
+    expect(formatDisplayName("clase de Crossfit")).toBe("Clase de CrossFit");
+  });
+
+  it("lowercases hyphenated words that are not intentionally mixed", () => {
+    expect(formatDisplayName("PRE-ENTRENO")).toBe("Pre-entreno");
+    expect(formatDisplayName("Pre-Entreno Citrus")).toBe("Pre-entreno citrus");
   });
 
   it("collapses inner whitespace and trims", () => {
@@ -81,6 +108,8 @@ describe("formatDisplayName", () => {
     expect(formatDisplayName("1 MES")).toBe("1 mes");
     expect(formatDisplayName("12 SESIONES TRX")).toBe("12 sesiones TRX");
     expect(formatDisplayName("10KG MANCUERNA")).toBe("10kg mancuerna");
+    expect(formatDisplayName("2X1")).toBe("2x1");
+    expect(formatDisplayName("3 Meses VIP")).toBe("3 meses VIP");
     expect(formatDisplayName("2X1 EN PROTE\u00cdNA")).toBe("2x1 en prote\u00edna");
   });
 
@@ -154,9 +183,22 @@ describe("formatPersonName", () => {
     expect(formatPersonName("JUAN E. P\u00c9REZ")).toBe("Juan E. P\u00e9rez");
   });
 
-  it("leaves intentionally mixed case unchanged", () => {
+  it("keeps words with an uppercase letter right after a lowercase one as typed", () => {
     expect(formatPersonName("McDonald")).toBe("McDonald");
-    expect(formatPersonName("María De La Cruz")).toBe("María De La Cruz");
+    expect(formatPersonName("ANA McDonald")).toBe("Ana McDonald");
+    expect(formatPersonName("ronald MacArthur")).toBe("Ronald MacArthur");
+  });
+
+  it("capitalizes each word on its own when the name mixes cases", () => {
+    expect(formatPersonName("juan PÉREZ")).toBe("Juan Pérez");
+    expect(formatPersonName("Juan pérez")).toBe("Juan Pérez");
+    expect(formatPersonName("MARÍA de LA cruz")).toBe("María de la Cruz");
+    expect(formatPersonName("María De La Cruz")).toBe("María de la Cruz");
+    expect(formatPersonName("De La Hoz")).toBe("De la Hoz");
+    expect(formatPersonName("J.R.R. Tolkien")).toBe("J.R.R. Tolkien");
+    expect(formatPersonName("ana-MARÍA o'BRIEN")).toBe("Ana-María O'Brien");
+    expect(formatPersonName("O'Brien")).toBe("O'Brien");
+    expect(formatPersonName("d’Angelo")).toBe("D’Angelo");
   });
 
   it("collapses whitespace and handles empty input", () => {

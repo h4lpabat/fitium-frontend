@@ -73,7 +73,7 @@ describe("NewSalePage", () => {
     const catalog = await findCatalog();
     expect(screen.getByRole("region", { name: "Estado de la caja" })).toBeInTheDocument();
     expect(within(catalog).getByRole("heading", { name: "Agua" })).toBeInTheDocument();
-    expect(within(catalog).getByRole("heading", { name: "Plan Mensual" })).toBeInTheDocument();
+    expect(within(catalog).getByRole("heading", { name: "Plan mensual" })).toBeInTheDocument();
     expect(within(catalog).queryByText("Producto inactivo")).not.toBeInTheDocument();
     expect(within(catalog).queryByText("Plan desactivado")).not.toBeInTheDocument();
   });
@@ -90,8 +90,8 @@ describe("NewSalePage", () => {
     await user.clear(screen.getByRole("searchbox", { name: "Buscar producto o plan" }));
     await user.click(screen.getByRole("button", { name: "Planes" }));
     expect(within(await findCatalog()).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
-      "Plan Mensual",
-      "Plan Semanal",
+      "Plan mensual",
+      "Plan semanal",
     ]);
   });
 
@@ -124,8 +124,8 @@ describe("NewSalePage", () => {
       screen.getByRole("button", { name: /Isotónica: Ya están en el carrito todas las unidades disponibles/ }),
     ).toBeDisabled();
 
-    await user.click(screen.getByRole("button", { name: "Agregar Plan Mensual" }));
-    expect(screen.getByRole("button", { name: /Plan Semanal: Ya hay un plan en el carrito/ })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Agregar Plan mensual" }));
+    expect(screen.getByRole("button", { name: /Plan semanal: Ya hay un plan en el carrito/ })).toBeDisabled();
     expect(within(getCart()).getByText("Membresía")).toBeInTheDocument();
   });
 

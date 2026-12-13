@@ -78,14 +78,14 @@ describe("CategoryList - display names", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps mixed-case names such as «CrossFit» and «Ropa Deportiva» unchanged", async () => {
+  it("keeps «CrossFit» as typed and shows «Ropa Deportiva» in sentence case", async () => {
     renderWithProviders(<CategoryList />);
 
     const table = await screen.findByRole("table");
     expect(within(table).getByText("CrossFit")).toBeInTheDocument();
-    expect(within(table).getByText("Ropa Deportiva")).toBeInTheDocument();
+    expect(within(table).getByText("Ropa deportiva")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Activar CrossFit" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Editar Ropa Deportiva" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Editar Ropa deportiva" })).toBeInTheDocument();
   });
 
   it("quotes the formatted name in the status toggle confirmation", async () => {

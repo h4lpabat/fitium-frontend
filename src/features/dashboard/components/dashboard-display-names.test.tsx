@@ -12,13 +12,14 @@ import { SalesByCategoryChart, TopProductsChart } from "./product-rankings";
 import { StockOverviewContent } from "./stock-overview";
 
 describe("dashboard display names", () => {
-  it("top products show single-case names in sentence case and keep intentional casing", () => {
+  it("top products show names in sentence case word by word and keep intentionally mixed words", () => {
     render(
       <TopProductsChart
         topProducts={buildTopProducts({
           items: [
             { productId: "p1", name: "PROTEÍNA WHEY  10KG", quantity: 7, revenue: 350_000 },
             { productId: "p2", name: "Proteína ON Gold", quantity: 3, revenue: 150_000 },
+            { productId: "p3", name: "Cuerda CrossFit", quantity: 2, revenue: 90_000 },
           ],
         })}
       />,
@@ -26,7 +27,8 @@ describe("dashboard display names", () => {
 
     const ranking = screen.getByRole("list", { name: "Productos más vendidos" });
     expect(within(ranking).getByText("Proteína whey 10kg")).toBeInTheDocument();
-    expect(within(ranking).getByText("Proteína ON Gold")).toBeInTheDocument();
+    expect(within(ranking).getByText("Proteína on gold")).toBeInTheDocument();
+    expect(within(ranking).getByText("Cuerda CrossFit")).toBeInTheDocument();
     expect(within(ranking).queryByText("PROTEÍNA WHEY  10KG")).not.toBeInTheDocument();
   });
 

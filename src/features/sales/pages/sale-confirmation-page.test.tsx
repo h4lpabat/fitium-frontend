@@ -34,7 +34,7 @@ describe("SaleConfirmationPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Venta registrada correctamente" })).toBeInTheDocument();
     const lines = screen.getByRole("list", { name: "Productos vendidos" });
     expect(within(lines).getByText("Agua")).toBeInTheDocument();
-    expect(within(lines).getByText("Plan Mensual")).toBeInTheDocument();
+    expect(within(lines).getByText("Plan mensual")).toBeInTheDocument();
     expect(screen.getAllByText(money(86_000)).length).toBeGreaterThan(0);
     // endDate is exclusive: the last day with access is the day before.
     expect(screen.getByText("08 de enero de 2027")).toBeInTheDocument();
