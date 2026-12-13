@@ -3,10 +3,7 @@ import { UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { Button } from "@/shared/ui/atoms/button";
-import {
-  formatDisplayName,
-  formatPersonName,
-} from "@/shared/utils/display-text";
+import { formatDisplayName } from "@/shared/utils/display-text";
 import { createListFeatures } from "@/shared/utils/table/list-features";
 
 import type { MembershipListRow } from "../types/membership";
@@ -16,7 +13,7 @@ const expiringMembershipFeatures = createListFeatures();
 
 /** Tells the profile links of each row apart for screen readers. */
 function getCustomerProfileLinkLabel(row: MembershipListRow): string {
-  const displayName = formatPersonName(row.customerName);
+  const displayName = row.customerDisplayName;
 
   if (!row.isCustomerFound || !displayName) {
     return "Ver ficha del cliente";
@@ -43,7 +40,7 @@ const expiringMembershipColumns: Array<
       ),
     cell: ({ row }) => (
       <span className="font-medium">
-        {formatPersonName(row.original.customerName)}
+        {row.original.customerDisplayName}
       </span>
     ),
   },

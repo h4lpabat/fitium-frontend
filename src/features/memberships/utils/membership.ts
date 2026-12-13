@@ -1,5 +1,8 @@
-import type { Customer } from "@/features/customers/types/customer";
-import { getCustomerFullName } from "@/features/customers/utils/customer";
+import {
+  getCustomerDisplayName,
+  getCustomerFullName,
+  type Customer,
+} from "@/features/customers";
 import type { MembershipPlan } from "@/features/membership-plans/types/membership-plan";
 import { addCalendarDays, formatCalendarDay } from "@/shared/utils/calendar-day";
 
@@ -137,6 +140,9 @@ export function buildMembershipRows(
       customerId: membership.customerId,
       customerName: customer
         ? getCustomerFullName(customer)
+        : UNAVAILABLE_CUSTOMER_NAME,
+      customerDisplayName: customer
+        ? getCustomerDisplayName(customer)
         : UNAVAILABLE_CUSTOMER_NAME,
       isCustomerFound: customer !== undefined,
       customerPhone: customer?.phone ?? null,

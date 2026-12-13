@@ -269,7 +269,8 @@ describe("Memberships display names", () => {
 
     expect(
       within(table).getByRole("link", {
-        name: "Ver ficha de Cliente no disponible",
+        // Each name part is formatted on its own: lowercase "no disponible" reads "No Disponible".
+        name: "Ver ficha de Cliente No Disponible",
       }),
     ).toHaveAttribute("href", "/clientes/cus-literal");
   });

@@ -19,7 +19,10 @@ export type Membership = {
 export type MembershipListRow = {
   id: string;
   customerId: string;
+  /** Raw stored name, for sorting and filtering. */
   customerName: string;
+  /** Name shown on screen, each part formatted on its own. */
+  customerDisplayName: string;
   /** False when the membership points to a customer missing from the directory. */
   isCustomerFound: boolean;
   customerPhone: string | null;
