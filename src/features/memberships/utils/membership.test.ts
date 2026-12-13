@@ -209,6 +209,7 @@ describe("filas de membresías", () => {
         id: "membership-1",
         customerId: "cus-1",
         customerName: "Ana Torres",
+        customerDisplayName: "Ana Torres",
         isCustomerFound: true,
         customerPhone: "3001234567",
         planName: "Mensual",
@@ -227,6 +228,7 @@ describe("filas de membresías", () => {
 
     expect(rows[0]).toMatchObject({
       customerName: "Cliente no disponible",
+      customerDisplayName: "Cliente no disponible",
       isCustomerFound: false,
       customerPhone: null,
       planName: "Plan no disponible",

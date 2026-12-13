@@ -10,7 +10,7 @@ import {
   type CustomerFormMode,
   type CustomerFormValues,
 } from "@/features/customers/types/customer-form";
-import { getCustomerFullName } from "@/features/customers/utils/customer";
+import { getCustomerDisplayName } from "@/features/customers/utils/customer";
 import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
 
 type UseSaveCustomerMutationOptions = {
@@ -42,7 +42,7 @@ export function useSaveCustomerMutation({
     },
     invalidateKeys: [queryKeys.customers.all],
     successToast: (_savedCustomer, { firstName, lastName }) =>
-      copy.successToast(getCustomerFullName({ firstName, lastName })),
+      copy.successToast(getCustomerDisplayName({ firstName, lastName })),
     errorDisplay: "inline",
     errorTitle: copy.errorTitle,
     errorFallback: copy.errorFallback,

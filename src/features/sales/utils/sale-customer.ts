@@ -1,9 +1,8 @@
-import { getCustomerFullName, type Customer } from "@/features/customers";
-import { formatPersonName } from "@/shared/utils/display-text";
+import { getCustomerDisplayName, type Customer } from "@/features/customers";
 
 /** Name of a customer as shown on the sales screens (display only, never to search or sort). */
 export function getSaleCustomerDisplayName(customer: Customer): string {
-  return formatPersonName(getCustomerFullName(customer));
+  return getCustomerDisplayName(customer);
 }
 
 /** Phone, else email, of a customer for the pickers. */

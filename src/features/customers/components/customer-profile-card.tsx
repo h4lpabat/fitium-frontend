@@ -3,7 +3,7 @@ import { Mail, Pencil, Phone } from "lucide-react";
 import { Avatar, AvatarFallback, Button } from "@/shared/ui";
 import type { Customer } from "@/features/customers/types/customer";
 import {
-  getCustomerFullName,
+  getCustomerDisplayName,
   getCustomerInitials,
 } from "@/features/customers/utils/customer";
 
@@ -17,7 +17,7 @@ type CustomerProfileCardProps = {
 
 /** Datos de contacto del cliente y sus acciones principales. */
 function CustomerProfileCard({ customer, onEdit }: CustomerProfileCardProps) {
-  const name = getCustomerFullName(customer);
+  const name = getCustomerDisplayName(customer);
 
   return (
     <section aria-labelledby="customer-profile-heading" className="space-y-3">

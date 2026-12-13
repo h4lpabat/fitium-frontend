@@ -1,5 +1,9 @@
 import type { AuthUser } from "@/features/auth";
-import { getCustomerFullName, type Customer } from "@/features/customers";
+import {
+  getCustomerDisplayName,
+  getCustomerFullName,
+  type Customer,
+} from "@/features/customers";
 import { parseApiDate } from "@/shared/utils/date";
 import { formatPersonName } from "@/shared/utils/display-text";
 
@@ -8,7 +12,10 @@ import type { SalePaymentType } from "../types/sale";
 
 export type SaleListRow = SaleSummaryOutput & {
   createdAtDate: Date | null;
+  /** Raw stored name, for sorting and filtering. */
   customerName: string;
+  /** Name shown in the customer cell. */
+  customerDisplayName: string;
 };
 
 /** State of the customers query used to resolve the names. */
@@ -83,24 +90,29 @@ export function getSalePaidAmount(sale: SaleSummaryOutput): number {
   return Math.max(0, sale.total - sale.pendingBalance);
 }
 
-function getCustomerName(
+type SaleCustomerNames = Pick<SaleListRow, "customerName" | "customerDisplayName">;
+
+function getCustomerNames(
   customerId: string | null,
   customersById: Map<string, Customer>,
   customerNamesStatus: CustomerNamesStatus,
-): string {
-  if (!customerId) {
-    return "Sin cliente";
-  }
-
-  const customer = customersById.get(customerId);
+): SaleCustomerNames {
+  const customer = customerId ? customersById.get(customerId) : undefined;
 
   if (customer) {
-    return getCustomerFullName(customer);
+    return {
+      customerName: getCustomerFullName(customer),
+      customerDisplayName: getCustomerDisplayName(customer),
+    };
   }
 
-  return customerNamesStatus === "loading"
-    ? "Cargando cliente…"
-    : "Cliente no disponible";
+  const placeholder = !customerId
+    ? "Sin cliente"
+    : customerNamesStatus === "loading"
+      ? "Cargando cliente…"
+      : "Cliente no disponible";
+
+  return { customerName: placeholder, customerDisplayName: placeholder };
 }
 
 export function buildSaleListRows(
@@ -111,11 +123,7 @@ export function buildSaleListRows(
   return sales.map((sale) => ({
     ...sale,
     createdAtDate: parseApiDate(sale.createdAt),
-    customerName: getCustomerName(
-      sale.customerId,
-      customersById,
-      customerNamesStatus,
-    ),
+    ...getCustomerNames(sale.customerId, customersById, customerNamesStatus),
   }));
 }
 

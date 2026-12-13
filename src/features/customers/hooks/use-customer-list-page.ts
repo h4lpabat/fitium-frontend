@@ -6,7 +6,7 @@ import type {
   Customer,
   CustomerTableMeta,
 } from "@/features/customers/types/customer";
-import { getCustomerFullName } from "@/features/customers/utils/customer";
+import { getCustomerDisplayName } from "@/features/customers/utils/customer";
 
 import { useCustomersQuery } from "./use-customers-query";
 
@@ -56,7 +56,8 @@ export function useCustomerListPage() {
       selectedCustomer
         ? {
             id: selectedCustomer.id,
-            name: getCustomerFullName(selectedCustomer),
+            // Quoted so the shared sentence reads "el cliente «Juan de la Peña»".
+            name: `«${getCustomerDisplayName(selectedCustomer)}»`,
             active: selectedCustomer.status,
           }
         : null,

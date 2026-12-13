@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/shared/ui/atoms/button";
 import { EditStatusRowActions } from "@/shared/ui/molecules/edit-status-row-actions";
 import type { Customer } from "@/features/customers/types/customer";
-import { getCustomerFullName } from "@/features/customers/utils/customer";
+import { getCustomerDisplayName } from "@/features/customers/utils/customer";
 
 type CustomerRowActionsProps = {
   customer: Customer;
@@ -21,7 +21,7 @@ function CustomerRowActions({
   onToggleStatus,
   statusChangeDisabled = false,
 }: CustomerRowActionsProps) {
-  const name = getCustomerFullName(customer);
+  const name = getCustomerDisplayName(customer);
 
   return (
     <div className="flex justify-end gap-1">

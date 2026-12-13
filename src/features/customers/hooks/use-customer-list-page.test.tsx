@@ -84,7 +84,7 @@ describe("useCustomerListPage", () => {
     expect(result.current.openDialog).toBe("status");
     expect(result.current.statusItem).toEqual({
       id: "cus-2",
-      name: "Carlos Ramírez",
+      name: "«Carlos Ramírez»",
       active: false,
     });
     expect(result.current.getRowTrigger()).toBe(statusButton);
