@@ -1,0 +1,144 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { renderWithProviders } from "@/shared/test/render";
+
+import { CategoryList } from "./category-list-page";
+
+const {
+  getCategories,
+  getCategoryById,
+  changeStatusCategory,
+  createCategory,
+  editCategory,
+  toast,
+} = vi.hoisted(() => ({
+  getCategories: vi.fn(),
+  getCategoryById: vi.fn(),
+  changeStatusCategory: vi.fn(),
+  createCategory: vi.fn(),
+  editCategory: vi.fn(),
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
+}));
+
+vi.mock("@/features/categories/api/category.api", () => ({
+  getCategories,
+  getCategoryById,
+  changeStatusCategory,
+  createCategory,
+  editCategory,
+  getCategoryErrorMessage: (_error: unknown, fallback: string) => fallback,
+}));
+
+vi.mock("sonner", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("sonner")>()),
+  toast,
+}));
+
+type User = ReturnType<typeof renderWithProviders>["user"];
+
+const supplementsCategory = { id: "cat-1", name: "SUPLEMENTOS", status: true };
+const catalog = [
+  supplementsCategory,
+  { id: "cat-2", name: "CrossFit", status: false },
+  { id: "cat-3", name: "Ropa Deportiva", status: true },
+];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  getCategories.mockResolvedValue(catalog);
+});
+
+async function openEditDialog(user: User) {
+  await user.click(
+    await screen.findByRole("button", { name: "Editar Suplementos" }),
+  );
+  return screen.findByRole("dialog", { name: "Editar categoría" });
+}
+
+describe("CategoryList - display names", () => {
+  it("shows single-case names in sentence case in the table and row actions", async () => {
+    renderWithProviders(<CategoryList />);
+
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Suplementos")).toBeInTheDocument();
+    expect(within(table).queryByText("SUPLEMENTOS")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Editar Suplementos" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Desactivar Suplementos" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps mixed-case names such as «CrossFit» and «Ropa Deportiva» unchanged", async () => {
+    renderWithProviders(<CategoryList />);
+
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("CrossFit")).toBeInTheDocument();
+    expect(within(table).getByText("Ropa Deportiva")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Activar CrossFit" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Editar Ropa Deportiva" }),
+    ).toBeInTheDocument();
+  });
+
+  it("quotes the formatted name in the status toggle confirmation", async () => {
+    const { user } = renderWithProviders(<CategoryList />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Desactivar Suplementos" }),
+    );
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Desactivar categoría",
+    });
+
+    expect(dialog).toHaveTextContent(
+      "¿Seguro que deseas desactivar la categoría «Suplementos»?",
+    );
+  });
+
+  it("still finds a single-case name when searching in lowercase", async () => {
+    const { user } = renderWithProviders(<CategoryList />);
+    const table = await screen.findByRole("table");
+
+    await user.type(
+      screen.getByRole("textbox", { name: "Buscar categorías" }),
+      "suplementos",
+    );
+
+    await waitFor(() =>
+      expect(within(table).queryByText("CrossFit")).not.toBeInTheDocument(),
+    );
+    expect(within(table).getByText("Suplementos")).toBeInTheDocument();
+  });
+});
+
+describe("CategoryList - display names in forms and toasts", () => {
+  it("opens the edit dialog with the raw stored name in the input", async () => {
+    const { user } = renderWithProviders(<CategoryList />);
+    const dialog = await openEditDialog(user);
+
+    expect(within(dialog).getByLabelText("Nombre de la categoría")).toHaveValue(
+      "SUPLEMENTOS",
+    );
+  });
+
+  it("still detects an unchanged single-case name as no change", async () => {
+    const { user } = renderWithProviders(<CategoryList />);
+    const dialog = await openEditDialog(user);
+
+    await user.type(within(dialog).getByLabelText("Nombre de la categoría"), " ");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Guardar cambios" }),
+    );
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(editCategory).not.toHaveBeenCalled();
+    expect(toast.info).toHaveBeenCalledWith("Sin cambios", {
+      description: "La categoría conserva el mismo nombre.",
+    });
+  });
+});

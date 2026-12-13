@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 
 import type { StatusToggleItem } from "@/shared/ui/organisms/status-toggle-dialog";
 import { getCategoryErrorMessage } from "@/features/categories/api/category.api";
+import { formatDisplayName } from "@/shared/utils/display-text";
 import type {
   Category,
   CategoryTableMeta,
@@ -51,7 +52,8 @@ export function useCategoryListPage() {
       selectedCategory
         ? {
             id: selectedCategory.id,
-            name: selectedCategory.name,
+            // Quoted so the shared sentence reads "la categoría «Suplementos»".
+            name: `«${formatDisplayName(selectedCategory.name)}»`,
             active: selectedCategory.status,
           }
         : null,

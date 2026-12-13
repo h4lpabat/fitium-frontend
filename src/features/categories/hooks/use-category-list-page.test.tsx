@@ -70,7 +70,7 @@ describe("useCategoryListPage", () => {
     expect(result.current.openDialog).toBe("status");
     expect(result.current.statusItem).toEqual({
       id: "cat-2",
-      name: "Accesorios",
+      name: "«Accesorios»",
       active: false,
     });
     expect(result.current.getRowTrigger()).toBe(statusButton);

@@ -4,6 +4,7 @@ import { Tag } from "lucide-react";
 import { createListFeatures } from "@/shared/utils/table/list-features";
 import { EditStatusRowActions } from "@/shared/ui/molecules/edit-status-row-actions";
 import { EntityNameCell } from "@/shared/ui/molecules/entity-name-cell";
+import { formatDisplayName } from "@/shared/utils/display-text";
 import type {
   Category,
   CategoryTableMeta,
@@ -34,7 +35,9 @@ export const categoryColumns: Array<
     header: "Nombre",
     sortFn: (first, second) =>
       categoryCollator.compare(first.original.name, second.original.name),
-    cell: ({ row }) => <EntityNameCell icon={Tag} name={row.original.name} />,
+    cell: ({ row }) => (
+      <EntityNameCell icon={Tag} name={formatDisplayName(row.original.name)} />
+    ),
   },
   {
     id: "status",
@@ -48,7 +51,7 @@ export const categoryColumns: Array<
     enableSorting: false,
     cell: ({ row, table }) => (
       <EditStatusRowActions
-        name={row.original.name}
+        name={formatDisplayName(row.original.name)}
         active={row.original.status}
         onEdit={(trigger) => table.options.meta?.onEdit(row.original, trigger)}
         onToggleStatus={(trigger) =>

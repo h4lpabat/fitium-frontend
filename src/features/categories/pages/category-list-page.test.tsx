@@ -417,7 +417,7 @@ describe("CategoryList - activar", () => {
       name: "Activar categoría",
     });
     expect(dialog).toHaveTextContent(
-      "¿Seguro que deseas activar la categoría Accesorios?",
+      "¿Seguro que deseas activar la categoría «Accesorios»?",
     );
     await user.click(within(dialog).getByRole("button", { name: /^activar$/i }));
 
