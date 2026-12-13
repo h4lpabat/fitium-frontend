@@ -6,6 +6,7 @@ import {
 } from "@/features/inventory/components/inventory-movement-values";
 import type { InventoryMovementRow } from "@/features/inventory/types/inventory.type";
 import { parseInventoryMovementDate } from "@/features/inventory/utils/inventory";
+import { formatDisplayName } from "@/shared/utils/display-text";
 import { DateTimeStack } from "@/shared/ui/atoms/date-time-stack";
 import {
   createListFeatures,
@@ -53,7 +54,9 @@ const inventoryMovementColumns: Array<
         second.original.productName,
       ),
     cell: ({ row }) => (
-      <span className="font-medium">{row.original.productName}</span>
+      <span className="font-medium">
+        {formatDisplayName(row.original.productName)}
+      </span>
     ),
   },
   {

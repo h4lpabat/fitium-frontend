@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/shared/ui/molecules/select";
 import { DatePicker } from "@/shared/ui/organisms/date-picker";
+import { formatDisplayName } from "@/shared/utils/display-text";
 import { cn } from "@/shared/utils/utils";
 
 /** Headings focused by script: visible ring only with the keyboard. */
@@ -108,7 +109,7 @@ function InventoryMovementFilters({
               <SelectItem value="all">Todos los productos</SelectItem>
               {products.map((product) => (
                 <SelectItem key={product.id} value={product.id}>
-                  {product.name}
+                  {formatDisplayName(product.name)}
                 </SelectItem>
               ))}
             </SelectContent>
