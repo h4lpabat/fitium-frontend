@@ -8,7 +8,10 @@ import type {
   Customer,
   CustomerTableMeta,
 } from "@/features/customers/types/customer";
-import { getCustomerFullName } from "@/features/customers/utils/customer";
+import {
+  getCustomerDisplayName,
+  getCustomerFullName,
+} from "@/features/customers/utils/customer";
 
 import { CustomerRowActions } from "./customer-row-actions";
 import { CustomerStatusBadge } from "./customer-values";
@@ -55,7 +58,7 @@ export const customerColumns: Array<
             to={`/clientes/${row.original.id}`}
             className="underline-offset-4 hover:underline focus-visible:underline"
           >
-            {getCustomerFullName(row.original)}
+            {getCustomerDisplayName(row.original)}
           </Link>
         }
         subtitle={row.original.phone ?? row.original.email ?? undefined}

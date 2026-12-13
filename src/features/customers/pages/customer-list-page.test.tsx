@@ -425,7 +425,7 @@ describe("CustomerList - activar", () => {
       name: "Activar cliente",
     });
     expect(dialog).toHaveTextContent(
-      "¿Seguro que deseas activar el cliente Carlos Ramírez?",
+      "¿Seguro que deseas activar el cliente «Carlos Ramírez»?",
     );
     await user.click(within(dialog).getByRole("button", { name: /^activar$/i }));
 
