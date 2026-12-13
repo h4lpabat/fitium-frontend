@@ -11,23 +11,15 @@ export function getCustomerFullName(customer: CustomerName): string {
   return `${customer.firstName} ${customer.lastName}`.trim();
 }
 
-function isWrittenInSingleCase(text: string) {
-  return text === text.toLocaleUpperCase() || text === text.toLocaleLowerCase();
-}
-
 /**
- * Last name shown after a first name: a single case last name such as
- * "DE LA PEÑA" reads "de la Peña", because its particle is now mid-name.
+ * Last name shown after a first name: "DE LA PEÑA" or "De la Peña" reads
+ * "de la Peña", because its particle is now mid-name.
  */
 function formatLastNameAfterFirstName(lastName: string) {
   const formattedLastName = formatPersonName(lastName);
   const [firstWord, ...otherWords] = formattedLastName.split(" ");
 
-  if (
-    otherWords.length === 0 ||
-    !isPersonNameParticle(firstWord) ||
-    !isWrittenInSingleCase(lastName)
-  ) {
+  if (otherWords.length === 0 || !isPersonNameParticle(firstWord)) {
     return formattedLastName;
   }
 
@@ -37,7 +29,7 @@ function formatLastNameAfterFirstName(lastName: string) {
 /**
  * Customer name as shown on screen (display only, never to search, sort or
  * edit). Each part is formatted on its own, so "Juan" + "PÉREZ" reads
- * "Juan Pérez" while mixed case parts such as "McDonald" stay as typed.
+ * "Juan Pérez" while intentionally mixed words such as "McDonald" stay as typed.
  */
 export function getCustomerDisplayName(customer: CustomerName): string {
   const formattedFirstName = formatPersonName(customer.firstName);

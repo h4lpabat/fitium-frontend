@@ -39,10 +39,19 @@ describe("getCustomerDisplayName", () => {
     ).toBe("Juan de la Peña");
   });
 
-  it("keeps a mixed case last name that starts with a particle as written", () => {
+  it("lowercases the leading particle of a mixed case last name after the first name", () => {
     expect(
       getCustomerDisplayName({ firstName: "JUAN", lastName: "De la Hoz" }),
-    ).toBe("Juan De la Hoz");
+    ).toBe("Juan de la Hoz");
+    expect(
+      getCustomerDisplayName({ firstName: "juan", lastName: "De La HOZ" }),
+    ).toBe("Juan de la Hoz");
+  });
+
+  it("formats each word of a mixed case name on its own", () => {
+    expect(
+      getCustomerDisplayName({ firstName: "maría JOSÉ", lastName: "Pérez gómez" }),
+    ).toBe("María José Pérez Gómez");
   });
 
   it("capitalizes a leading particle when there is no first name", () => {
