@@ -260,7 +260,7 @@ describe("CategoryList - crear", () => {
     expect(createCategory).toHaveBeenCalledTimes(1);
     expect(createCategory).toHaveBeenCalledWith("Ropa");
     expect(toast.success).toHaveBeenCalledWith("Categoría creada", {
-      description: '"Ropa" ya está disponible para clasificar productos.',
+      description: "«Ropa» ya está disponible para clasificar productos.",
     });
     await waitFor(() => expect(getCategories).toHaveBeenCalledTimes(2));
     await waitFor(() =>
@@ -363,7 +363,7 @@ describe("CategoryList - editar", () => {
     expect(editCategory).toHaveBeenCalledTimes(1);
     expect(editCategory).toHaveBeenCalledWith("cat-1", "Proteínas");
     expect(toast.success).toHaveBeenCalledWith("Categoría actualizada", {
-      description: 'El nombre se cambió a "Proteínas".',
+      description: "El nombre se cambió a «Proteínas».",
     });
     await waitFor(() => expect(getCategories).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(button).toHaveFocus());

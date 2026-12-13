@@ -1,5 +1,7 @@
 import z from "zod";
 
+import { formatDisplayName } from "@/shared/utils/display-text";
+
 export const categoryFormSchema = z.object({
   name: z
     .string("El nombre es obligatorio.")
@@ -24,7 +26,7 @@ export const CATEGORY_FORM_COPY = {
     errorFallback: "Revisa los datos e inténtalo de nuevo.",
     successToast: (name: string) => ({
       title: "Categoría creada",
-      description: `"${name}" ya está disponible para clasificar productos.`,
+      description: `«${formatDisplayName(name)}» ya está disponible para clasificar productos.`,
     }),
   },
   edit: {
@@ -35,7 +37,7 @@ export const CATEGORY_FORM_COPY = {
     errorFallback: "Revisa el nombre e inténtalo de nuevo.",
     successToast: (name: string) => ({
       title: "Categoría actualizada",
-      description: `El nombre se cambió a "${name}".`,
+      description: `El nombre se cambió a «${formatDisplayName(name)}».`,
     }),
   },
 } satisfies Record<CategoryFormMode, unknown>;

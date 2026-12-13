@@ -56,6 +56,13 @@ async function openEditDialog(user: User) {
   return screen.findByRole("dialog", { name: "Editar categoría" });
 }
 
+async function openCreateDialog(user: User) {
+  await user.click(
+    await screen.findByRole("button", { name: "Nueva categoría" }),
+  );
+  return screen.findByRole("dialog", { name: "Nueva categoría" });
+}
+
 describe("CategoryList - display names", () => {
   it("shows single-case names in sentence case in the table and row actions", async () => {
     renderWithProviders(<CategoryList />);
@@ -139,6 +146,42 @@ describe("CategoryList - display names in forms and toasts", () => {
     expect(editCategory).not.toHaveBeenCalled();
     expect(toast.info).toHaveBeenCalledWith("Sin cambios", {
       description: "La categoría conserva el mismo nombre.",
+    });
+  });
+
+  it("sends the typed name on create and quotes the formatted name in the toast", async () => {
+    createCategory.mockResolvedValue({ id: "cat-9", name: "BEBIDAS", status: true });
+    const { user } = renderWithProviders(<CategoryList />);
+    const dialog = await openCreateDialog(user);
+
+    await user.type(within(dialog).getByLabelText("Nombre de la categoría"), "BEBIDAS");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Guardar categoría" }),
+    );
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(createCategory).toHaveBeenCalledWith("BEBIDAS");
+    expect(toast.success).toHaveBeenCalledWith("Categoría creada", {
+      description: "«Bebidas» ya está disponible para clasificar productos.",
+    });
+  });
+
+  it("sends the typed name on edit and quotes the formatted name in the toast", async () => {
+    editCategory.mockResolvedValue({ ...supplementsCategory, name: "PROTEÍNAS" });
+    const { user } = renderWithProviders(<CategoryList />);
+    const dialog = await openEditDialog(user);
+
+    const input = within(dialog).getByLabelText("Nombre de la categoría");
+    await user.clear(input);
+    await user.type(input, "PROTEÍNAS");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Guardar cambios" }),
+    );
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(editCategory).toHaveBeenCalledWith("cat-1", "PROTEÍNAS");
+    expect(toast.success).toHaveBeenCalledWith("Categoría actualizada", {
+      description: "El nombre se cambió a «Proteínas».",
     });
   });
 });

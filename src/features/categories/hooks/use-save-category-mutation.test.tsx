@@ -62,7 +62,7 @@ describe("useSaveCategoryMutation", () => {
     expect(createCategory).toHaveBeenCalledWith("Bebidas");
     expect(editCategory).not.toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledWith("Categoría creada", {
-      description: '"Bebidas" ya está disponible para clasificar productos.',
+      description: "«Bebidas» ya está disponible para clasificar productos.",
     });
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["categories"] });
   });
@@ -77,7 +77,7 @@ describe("useSaveCategoryMutation", () => {
     expect(editCategory).toHaveBeenCalledWith("cat-1", "Proteínas");
     expect(createCategory).not.toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledWith("Categoría actualizada", {
-      description: 'El nombre se cambió a "Proteínas".',
+      description: "El nombre se cambió a «Proteínas».",
     });
   });
 
