@@ -13,6 +13,8 @@ import type {
   ProductCategoryOption,
 } from "@/features/products/types/product-form";
 
+import { formatDisplayName } from "@/shared/utils/display-text";
+
 import { CategoriesStatusNotice } from "./categories-status-notice";
 
 type CategorySelectFieldProps = {
@@ -55,7 +57,7 @@ function CategorySelectField({
             <SelectContent>
               {options.map((category) => (
                 <SelectItem key={category.id} value={category.id}>
-                  {category.name}
+                  {formatDisplayName(category.name)}
                 </SelectItem>
               ))}
             </SelectContent>

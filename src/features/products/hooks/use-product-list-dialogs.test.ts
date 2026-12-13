@@ -91,7 +91,7 @@ describe("useProductListDialogs", () => {
 
     expect(result.current.statusItem).toEqual({
       id: "prod-1",
-      name: "Proteína whey",
+      name: "«Proteína whey»",
       active: true,
     });
   });

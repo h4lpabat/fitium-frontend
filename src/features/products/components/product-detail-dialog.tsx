@@ -6,6 +6,8 @@ import {
   getProductStockLabel,
 } from "@/features/products/utils/product";
 
+import { formatDisplayName } from "@/shared/utils/display-text";
+
 import { focusProductListHeading } from "./product-list-heading";
 import {
   ProductPrice,
@@ -29,7 +31,7 @@ function ProductDetailSummary({ product }: { product: ProductWithCategoryRow }) 
           variant="outline"
           className="border-transparent bg-muted/60 text-muted-foreground"
         >
-          {product.category.name}
+          {formatDisplayName(product.category.name)}
         </Badge>
       </div>
       <div className="space-y-1 text-right">
@@ -44,7 +46,7 @@ function ProductDetailSummary({ product }: { product: ProductWithCategoryRow }) 
 
 function getProductDetailItems(product: ProductWithCategoryRow) {
   return [
-    { label: "Producto", value: product.name },
+    { label: "Producto", value: formatDisplayName(product.name) },
     {
       label: "Precio unitario",
       value: <ProductPrice price={product.price} />,

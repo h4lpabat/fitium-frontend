@@ -658,7 +658,7 @@ describe("Products - activar / desactivar", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Activar producto",
     });
-    expect(within(dialog).getByText("Creatina")).toBeInTheDocument();
+    expect(within(dialog).getByText("«Creatina»")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: /^activar$/i }));
 
     await waitFor(() =>

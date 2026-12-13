@@ -4,6 +4,7 @@ import type { StatusToggleItem } from "@/shared/ui/organisms/status-toggle-dialo
 import type { ProductTableMeta } from "@/features/products/components/product.columns";
 import type { InventoryMovementMode } from "@/features/products/types/inventory-movement-form";
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
+import { formatDisplayName } from "@/shared/utils/display-text";
 
 export type ProductListDialog =
   | "create"
@@ -70,7 +71,8 @@ export function useProductListDialogs({
       selectedProduct
         ? {
             id: selectedProduct.id,
-            name: selectedProduct.name,
+            // Quoted so the shared sentence reads "el producto «Proteína whey»".
+            name: `«${formatDisplayName(selectedProduct.name)}»`,
             active: selectedProduct.isActive,
           }
         : null,

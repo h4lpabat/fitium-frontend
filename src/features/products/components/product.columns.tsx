@@ -10,6 +10,7 @@ import {
 import { Badge } from "@/shared/ui";
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 
+import { formatDisplayName } from "@/shared/utils/display-text";
 import { createListFeatures } from "@/shared/utils/table/list-features";
 import { ProductActionsCell } from "./product-actions-cell";
 
@@ -50,8 +51,8 @@ export const productColumns: Array<
     cell: ({ row }) => (
       <EntityNameCell
         icon={Package}
-        name={row.original.name}
-        subtitle={row.original.category.name}
+        name={formatDisplayName(row.original.name)}
+        subtitle={formatDisplayName(row.original.category.name)}
         subtitleClassName="sm:hidden"
       />
     ),
@@ -70,7 +71,7 @@ export const productColumns: Array<
         variant="outline"
         className="border-transparent bg-muted/60 text-muted-foreground"
       >
-        {row.original.category.name}
+        {formatDisplayName(row.original.category.name)}
       </Badge>
     ),
     meta: {

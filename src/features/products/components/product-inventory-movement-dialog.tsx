@@ -18,6 +18,7 @@ import {
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 import { formatUnits } from "@/features/products/utils/product";
 import { cn } from "@/shared/utils/utils";
+import { formatDisplayName } from "@/shared/utils/display-text";
 
 import { focusProductListHeading } from "./product-list-heading";
 
@@ -111,7 +112,7 @@ function ProductInventoryMovementDialog({
           <Input
             {...a11y}
             type="text"
-            value={product?.name ?? ""}
+            value={formatDisplayName(product?.name)}
             readOnly
             aria-readonly="true"
             className={cn(a11y.className, "bg-muted/40")}

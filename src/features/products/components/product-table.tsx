@@ -10,6 +10,7 @@ import type { ProductCategoryOption } from "@/features/products/types/product-fo
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 import { getProductSearchText } from "@/features/products/utils/product";
 import { ALL_CATEGORIES_FILTER } from "@/features/products/utils/product-stats";
+import { formatDisplayName } from "@/shared/utils/display-text";
 import { useListTable } from "@/shared/hooks/use-list-table";
 
 import {
@@ -32,7 +33,8 @@ type ProductTableProps = {
 
 /** Filter option name: inactive categories are told apart. */
 function getCategoryFilterLabel(category: ProductCategoryOption) {
-  return category.status ? category.name : `${category.name} (inactiva)`;
+  const categoryName = formatDisplayName(category.name);
+  return category.status ? categoryName : `${categoryName} (inactiva)`;
 }
 
 function getEmptyStateCopy(hasSearch: boolean, hasCategoryFilter: boolean) {

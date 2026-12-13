@@ -17,6 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui";
+import { formatDisplayName } from "@/shared/utils/display-text";
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 
 import type { ProductTableMeta } from "./product.columns";
@@ -51,7 +52,7 @@ function ProductActionsCell({
             variant="ghost"
             size="icon-sm"
             className="rounded-full"
-            aria-label={`Acciones para ${product.name}`}
+            aria-label={`Acciones para ${formatDisplayName(product.name)}`}
           >
             <Ellipsis />
           </Button>
