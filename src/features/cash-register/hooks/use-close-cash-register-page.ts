@@ -49,9 +49,15 @@ export function useCloseCashRegisterPage() {
   );
   const closedAmount = closeMutation.variables ?? countedAmount;
 
-  const handleCloseFormSubmit = handleSubmit((values) =>
-    confirmation.requestClose(values.countedAmount),
-  );
+  // Sales made on other devices while counting change the expected amount:
+  // read it again so the confirmation shows the up-to-date difference.
+  const handleCloseFormSubmit = handleSubmit(async (values) => {
+    const refreshed = await query.refetch();
+    if (refreshed.isError) {
+      return;
+    }
+    confirmation.requestClose(values.countedAmount);
+  });
 
   function restoreFocusAfterDialog() {
     // After a successful close the form no longer exists: focus goes to the
@@ -83,7 +89,11 @@ export function useCloseCashRegisterPage() {
       difference: getAmountDifference(countedAmount, expectedAmount),
     },
     closedAmount,
-    closedDifference: getAmountDifference(closedAmount, expectedAmount),
+    // What the server stored at closing wins over the local estimate.
+    closedDifference:
+      typeof closeMutation.data?.difference === "number"
+        ? closeMutation.data.difference
+        : getAmountDifference(closedAmount, expectedAmount),
     confirmation: {
       isOpen: confirmation.isConfirmOpen,
       pendingCountedAmount,

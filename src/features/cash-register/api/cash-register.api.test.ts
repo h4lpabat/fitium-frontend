@@ -102,7 +102,13 @@ describe("getCashRegisterSummary", () => {
 
 describe("getCashRegisterCloseDetail", () => {
   it("reads the up-to-date summary so an open register shows its cash movements and expected amount", async () => {
-    get.mockResolvedValue(buildEnvelope(SUMMARY_PAYLOAD));
+    // Card and transfer payments never reach the drawer.
+    get.mockResolvedValue(
+      buildEnvelope({
+        ...SUMMARY_PAYLOAD,
+        paymentsByMethod: { CASH: 50_000, CARD: 30_000, TRANSFER: 40_000 },
+      }),
+    );
 
     await expect(getCashRegisterCloseDetail("register-1")).resolves.toEqual({
       id: "register-1",

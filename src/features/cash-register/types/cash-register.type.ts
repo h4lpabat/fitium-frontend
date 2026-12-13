@@ -24,8 +24,12 @@ export type CashRegisterHistoryRow = CashRegisterHistoryItem & {
   resolvedStatus?: CashRegisterStatus;
 };
 
-export type CashRegisterDetail = CashRegisterHistoryItem & {
-  expectedAmount: number | null;
+/** Close response: what the server stored when it closed the register. */
+export type ClosedCashRegister = CashRegister & {
+  expectedAmount?: number | null;
+  countedAmount?: number | null;
+  /** countedAmount - expectedAmount: negative = shortage, positive = surplus. */
+  difference?: number | null;
 };
 
 /**

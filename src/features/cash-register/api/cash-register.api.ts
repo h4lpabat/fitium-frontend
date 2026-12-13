@@ -13,9 +13,9 @@ import {
 import type {
   CashRegister,
   CashRegisterCloseDetail,
-  CashRegisterDetail,
   CashRegisterHistoryItem,
   CashRegisterShift,
+  ClosedCashRegister,
 } from "@/features/cash-register/types/cash-register.type";
 import {
   buildCashRegisterMovements,
@@ -34,16 +34,6 @@ export async function getCashRegisters(): Promise<CashRegisterHistoryItem[]> {
 export async function getOpenCashRegister(): Promise<CashRegister | null> {
   const response = await http.get<ApiResponse<CashRegister | null>>(
     "/cash-registers/open",
-  );
-
-  return response.data.data;
-}
-
-export async function getByIdCashRegister(
-  cashId: string,
-): Promise<CashRegisterDetail | null> {
-  const response = await http.get<ApiResponse<CashRegisterDetail | null>>(
-    `/cash-registers/${cashId}`,
   );
 
   return response.data.data;
@@ -217,8 +207,8 @@ export async function openCashRegister(
 export async function closeCashRegister(
   cashRegisterId: string,
   countedAmount: number,
-): Promise<CashRegister> {
-  const response = await http.patch<ApiResponse<CashRegister>>(
+): Promise<ClosedCashRegister> {
+  const response = await http.patch<ApiResponse<ClosedCashRegister>>(
     `/cash-registers/close/${cashRegisterId}`,
     {
       countedAmount,

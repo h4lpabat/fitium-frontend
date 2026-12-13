@@ -119,6 +119,57 @@ describe("CloseCashRegister", () => {
     expect(closeMock).not.toHaveBeenCalled();
   });
 
+  it("vuelve a consultar los montos antes de confirmar para que la diferencia esté al día", async () => {
+    // Another device registered a $20.000 cash sale while the cashier counted.
+    getByIdMock
+      .mockResolvedValueOnce(makeRegister({ cashMovement: 50_000, expectedAmount: 150_000 }))
+      .mockResolvedValue(makeRegister({ cashMovement: 70_000, expectedAmount: 170_000 }));
+    const { user } = renderPage();
+
+    await fillAndSubmit(user, "170000");
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).not.toHaveTextContent(/sobrante/i);
+    expect(dialog).not.toHaveTextContent(/20\.000/);
+    expect(getByIdMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("si no se pueden refrescar los montos no pide confirmar ni cierra", async () => {
+    getByIdMock
+      .mockResolvedValueOnce(makeRegister({ expectedAmount: 150_000 }))
+      .mockRejectedValue(new Error("Sin conexión"));
+    const { user } = renderPage();
+
+    await fillAndSubmit(user, "150000");
+
+    expect(
+      await screen.findByText(/no pudimos consultar la caja/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(closeMock).not.toHaveBeenCalled();
+  });
+
+  it("tras cerrar muestra la diferencia que guardó el servidor", async () => {
+    getByIdMock.mockResolvedValue(makeRegister({ expectedAmount: 150_000 }));
+    closeMock.mockResolvedValue({
+      ...closedResult,
+      expectedAmount: 153_000,
+      countedAmount: 150_000,
+      difference: -3_000,
+    });
+    const { user } = renderPage();
+
+    await fillAndSubmit(user, "150000");
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: /confirmar cierre/i }),
+    );
+
+    expect(
+      await screen.findByText(/diferencia de -\$\s?3\.000/i),
+    ).toBeInTheDocument();
+  });
+
   it("confirmar llama al cierre una sola vez aunque se pulse dos veces", async () => {
     getByIdMock.mockResolvedValue(makeRegister({ expectedAmount: 150_000 }));
     closeMock.mockImplementation(() => new Promise<CashRegister>(() => {}));
@@ -289,7 +340,9 @@ describe("CloseCashRegister", () => {
   });
 
   it("tras cerrar con éxito sigue mostrando el éxito aunque la nueva consulta falle", async () => {
+    // Load + refresh before confirming succeed; the read after closing fails.
     getByIdMock
+      .mockResolvedValueOnce(makeRegister({ expectedAmount: 150_000 }))
       .mockResolvedValueOnce(makeRegister({ expectedAmount: 150_000 }))
       .mockRejectedValue(new Error("Sin conexión"));
     const { user } = renderPage();
@@ -303,7 +356,7 @@ describe("CloseCashRegister", () => {
     expect(
       await screen.findByRole("heading", { name: /caja cerrada/i }),
     ).toBeInTheDocument();
-    await waitFor(() => expect(getByIdMock.mock.calls.length).toBeGreaterThan(1));
+    await waitFor(() => expect(getByIdMock.mock.calls.length).toBeGreaterThan(2));
     expect(
       screen.queryByText(/no pudimos consultar la caja/i),
     ).not.toBeInTheDocument();
