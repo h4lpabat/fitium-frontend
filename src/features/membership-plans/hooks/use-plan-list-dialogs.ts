@@ -40,7 +40,8 @@ export function usePlanListDialogs() {
       selectedPlan
         ? {
             id: selectedPlan.id,
-            name: formatDisplayName(selectedPlan.name),
+            // Quoted so the shared sentence reads "el plan «Mensual»" and never "el plan Plan …".
+            name: `«${formatDisplayName(selectedPlan.name)}»`,
             active: selectedPlan.status,
           }
         : null,

@@ -55,7 +55,7 @@ describe("MembershipPlanList - activar", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Activar plan",
     });
-    expect(dialog).toHaveTextContent("¿Seguro que deseas activar el plan Anual?");
+    expect(dialog).toHaveTextContent("¿Seguro que deseas activar el plan «Anual»?");
     await user.click(within(dialog).getByRole("button", { name: /^activar$/i }));
 
     await waitFor(() => expect(dialog).not.toBeInTheDocument());

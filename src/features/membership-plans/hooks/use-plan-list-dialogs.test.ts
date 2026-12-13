@@ -43,7 +43,7 @@ describe("usePlanListDialogs", () => {
     expect(result.current.openDialog).toBe("status");
     expect(result.current.statusItem).toEqual({
       id: "plan-1",
-      name: "Mensual",
+      name: "«Mensual»",
       active: true,
     });
     expect(result.current.getRowTrigger()).toBe(statusButton);

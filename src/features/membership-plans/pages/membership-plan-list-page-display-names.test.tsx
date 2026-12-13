@@ -102,7 +102,7 @@ describe("MembershipPlanList - display names", () => {
     );
     const dialog = await screen.findByRole("alertdialog", { name: "Desactivar plan" });
 
-    expect(dialog).toHaveTextContent("¿Seguro que deseas desactivar el plan Plan trimestral?");
+    expect(dialog).toHaveTextContent("¿Seguro que deseas desactivar el plan «Plan trimestral»?");
   });
 
   it("opens the edit dialog with the raw stored name in the input", async () => {
