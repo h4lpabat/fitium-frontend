@@ -11,6 +11,7 @@ import {
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
+import { formatDisplayName } from "@/shared/utils/display-text";
 
 type UseInventoryMovementMutationOptions = {
   mode: InventoryMovementMode;
@@ -49,7 +50,10 @@ export function useInventoryMovementMutation({
     },
     invalidateKeys: [queryKeys.products.all],
     successToast: (_movement, values) =>
-      copy.successToast(product?.name ?? "el producto", values.quantity),
+      copy.successToast(
+        product ? formatDisplayName(product.name) : "el producto",
+        values.quantity,
+      ),
     errorDisplay: "inline",
     errorTitle: copy.errorTitle,
     errorFallback: copy.errorFallback,

@@ -60,7 +60,7 @@ describe("useUpdateProductMutation", () => {
     await waitFor(() => expect(onUpdated).toHaveBeenCalledTimes(1));
     expect(updateProduct).toHaveBeenCalledWith("prod-1", editedValues);
     expect(toast.success).toHaveBeenCalledWith("Producto actualizado", {
-      description: 'Los cambios de "Guantes" se guardaron correctamente.',
+      description: 'Los cambios de «Guantes» se guardaron correctamente.',
     });
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["products"] });
   });

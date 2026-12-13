@@ -42,7 +42,7 @@ export const INVENTORY_MOVEMENT_COPY = {
     errorFallback: "Revisa el stock e inténtalo de nuevo.",
     successToast: (productName: string, quantity: number) => ({
       title: "Inventario ajustado",
-      description: `El stock de "${productName}" quedó en ${formatUnits(quantity)}.`,
+      description: `El stock de «${productName}» quedó en ${formatUnits(quantity)}.`,
     }),
   },
   entry: {
@@ -60,7 +60,7 @@ export const INVENTORY_MOVEMENT_COPY = {
     errorFallback: "Revisa la cantidad e inténtalo de nuevo.",
     successToast: (productName: string, quantity: number) => ({
       title: "Entrada registrada",
-      description: `Se agregaron ${formatUnits(quantity)} a "${productName}".`,
+      description: `Se agregaron ${formatUnits(quantity)} a «${productName}».`,
     }),
   },
 } as const;

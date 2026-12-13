@@ -568,7 +568,7 @@ describe("Products - movimientos de inventario", () => {
     expect(toast.success).toHaveBeenCalledWith(
       "Entrada registrada",
       expect.objectContaining({
-        description: 'Se agregaron 4 unidades a "Proteína whey".',
+        description: 'Se agregaron 4 unidades a «Proteína whey».',
       }),
     );
     await waitFor(() => expect(getProducts).toHaveBeenCalledTimes(2));
@@ -608,7 +608,7 @@ describe("Products - movimientos de inventario", () => {
     expect(toast.success).toHaveBeenCalledWith(
       "Inventario ajustado",
       expect.objectContaining({
-        description: 'El stock de "Proteína whey" quedó en 1 unidad.',
+        description: 'El stock de «Proteína whey» quedó en 1 unidad.',
       }),
     );
   });

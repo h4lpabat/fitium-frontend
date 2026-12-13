@@ -3,6 +3,7 @@ import type { ProductEditFormValues } from "@/features/products/types/product-fo
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 import { queryKeys } from "@/shared/api/query-keys";
 import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
+import { formatDisplayName } from "@/shared/utils/display-text";
 
 type UseUpdateProductMutationOptions = {
   /** Product being edited; `null` while none is selected. */
@@ -25,7 +26,7 @@ export function useUpdateProductMutation({
     invalidateKeys: [queryKeys.products.all],
     successToast: (_updatedProduct, values) => ({
       title: "Producto actualizado",
-      description: `Los cambios de "${values.name}" se guardaron correctamente.`,
+      description: `Los cambios de «${formatDisplayName(values.name)}» se guardaron correctamente.`,
     }),
     errorDisplay: "inline",
     errorTitle: "No pudimos editar el producto",

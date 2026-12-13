@@ -53,7 +53,7 @@ describe("useCreateProductMutation", () => {
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
     expect(createProduct).toHaveBeenCalledWith(newProductValues);
     expect(toast.success).toHaveBeenCalledWith("Producto creado", {
-      description: '"Proteína whey" se agregó al inventario.',
+      description: '«Proteína whey» se agregó al inventario.',
     });
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["products"] });
   });

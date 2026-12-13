@@ -69,7 +69,7 @@ describe("useInventoryMovementMutation", () => {
     });
     expect(createInventoryAdjustment).not.toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledWith("Entrada registrada", {
-      description: 'Se agregaron 4 unidades a "Proteína whey".',
+      description: 'Se agregaron 4 unidades a «Proteína whey».',
     });
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["products"] });
   });
@@ -87,7 +87,7 @@ describe("useInventoryMovementMutation", () => {
     });
     expect(createInventoryEntry).not.toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledWith("Inventario ajustado", {
-      description: 'El stock de "Proteína whey" quedó en 1 unidad.',
+      description: 'El stock de «Proteína whey» quedó en 1 unidad.',
     });
   });
 
