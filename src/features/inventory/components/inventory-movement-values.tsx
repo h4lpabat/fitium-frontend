@@ -14,7 +14,10 @@ function InventoryMovementTypeBadge({
   type: InventoryMovementType;
 }) {
   // A code the backend adds later must never show up blank or raw.
-  const label = inventoryMovementTypeLabels[type] ?? UNKNOWN_MOVEMENT_TYPE_LABEL;
+  // Own keys only: "constructor" or "toString" must not resolve to Object.prototype members.
+  const label = Object.hasOwn(inventoryMovementTypeLabels, type)
+    ? inventoryMovementTypeLabels[type]
+    : UNKNOWN_MOVEMENT_TYPE_LABEL;
 
   if (type === "IN") {
     return <Badge variant="success">{label}</Badge>;

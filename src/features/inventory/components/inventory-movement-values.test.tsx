@@ -47,3 +47,16 @@ describe("InventoryMovementTypeBadge - unknown codes", () => {
     expect(screen.queryByText("TRANSFER")).not.toBeInTheDocument();
   });
 });
+
+describe("InventoryMovementTypeBadge - inherited object keys", () => {
+  it.each(["constructor", "toString", "__proto__"])(
+    "treats %s as an unknown code",
+    (inheritedKey) => {
+      const unknownType = inheritedKey as unknown as InventoryMovementType;
+
+      render(<InventoryMovementTypeBadge type={unknownType} />);
+
+      expect(screen.getByText("Otro movimiento")).toBeInTheDocument();
+    },
+  );
+});
