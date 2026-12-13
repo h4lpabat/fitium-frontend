@@ -86,6 +86,30 @@ describe("useLoginMutation", () => {
     expect(onLoginError).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["JHON PÉREZ", "Hola, Jhon Pérez."],
+    ["maría de la cruz", "Hola, María de la Cruz."],
+    ["Ana McDonald", "Hola, Ana McDonald."],
+  ])(
+    "greets the user %s with the display-formatted name and keeps the session name raw",
+    async (rawUserName, expectedGreeting) => {
+      const rawSession = { ...session, user: { id: "u1", name: rawUserName } };
+      login.mockResolvedValue(rawSession);
+      const { result } = renderLoginMutation();
+
+      act(() => {
+        result.current.mutate({ email: "ana@fitium.app", password: "secreto123" });
+      });
+
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith("Bienvenido de nuevo", {
+          description: expectedGreeting,
+        }),
+      );
+      expect(rawSession.user.name).toBe(rawUserName);
+    },
+  );
+
   it("goes to / when next is unsafe", async () => {
     login.mockResolvedValue(session);
     const { result, currentLocation } = renderLoginMutation(
