@@ -149,6 +149,55 @@ describe("CloseCashRegister", () => {
     expect(closeMock).not.toHaveBeenCalled();
   });
 
+  it("si al refrescar la caja ya fue cerrada por otra persona, lo informa y no pide confirmar", async () => {
+    getByIdMock
+      .mockResolvedValueOnce(makeRegister({ expectedAmount: 150_000 }))
+      .mockResolvedValue(
+        makeRegister({
+          status: "CLOSED",
+          closedAt: "2026-11-20T23:00:00.000Z",
+          countedAmount: 150_000,
+        }),
+      );
+    const { user } = renderPage();
+
+    await fillAndSubmit(user, "150000");
+
+    expect(
+      await screen.findByRole("heading", { name: /ya está cerrada/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(closeMock).not.toHaveBeenCalled();
+  });
+
+  it("si al refrescar la caja ya no existe, lo informa y no pide confirmar", async () => {
+    getByIdMock
+      .mockResolvedValueOnce(makeRegister({ expectedAmount: 150_000 }))
+      .mockResolvedValue(null);
+    const { user } = renderPage();
+
+    await fillAndSubmit(user, "150000");
+
+    expect(
+      await screen.findByText(/no encontramos esa caja/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("mientras revisa los montos el botón dice 'Verificando montos…', no 'Cerrando caja…'", async () => {
+    getByIdMock
+      .mockResolvedValueOnce(makeRegister({ expectedAmount: 150_000 }))
+      .mockImplementation(() => new Promise<CashRegisterCloseDetail>(() => {}));
+    const { user } = renderPage();
+
+    await fillAndSubmit(user, "150000");
+
+    expect(
+      await screen.findByRole("button", { name: /verificando montos/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/cerrando caja/i)).not.toBeInTheDocument();
+  });
+
   it("tras cerrar muestra la diferencia que guardó el servidor", async () => {
     getByIdMock.mockResolvedValue(makeRegister({ expectedAmount: 150_000 }));
     closeMock.mockResolvedValue({
@@ -311,6 +360,8 @@ describe("CloseCashRegister", () => {
 
   it("tras cerrar con éxito sigue mostrando el éxito aunque la nueva consulta traiga la caja CERRADA", async () => {
     getByIdMock
+      // Load + refresh before confirming: still open.
+      .mockResolvedValueOnce(makeRegister({ expectedAmount: 150_000 }))
       .mockResolvedValueOnce(makeRegister({ expectedAmount: 150_000 }))
       .mockResolvedValue(
         makeRegister({
@@ -367,6 +418,8 @@ describe("CloseCashRegister", () => {
 
   it("si el cierre falla porque otra persona ya cerró la caja, vuelve a consultar y lo informa", async () => {
     getByIdMock
+      // Load + refresh before confirming: still open.
+      .mockResolvedValueOnce(makeRegister({ expectedAmount: 150_000 }))
       .mockResolvedValueOnce(makeRegister({ expectedAmount: 150_000 }))
       .mockResolvedValue(
         makeRegister({

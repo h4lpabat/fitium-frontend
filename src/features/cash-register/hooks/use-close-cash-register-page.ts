@@ -53,7 +53,11 @@ export function useCloseCashRegisterPage() {
   // read it again so the confirmation shows the up-to-date difference.
   const handleCloseFormSubmit = handleSubmit(async (values) => {
     const refreshed = await query.refetch();
-    if (refreshed.isError) {
+    // Failed read, register gone or closed by someone else: the page shows
+    // that state instead, so there is nothing to confirm.
+    const isStillOpen =
+      refreshed.data?.status === "OPEN" && !refreshed.data.closedAt;
+    if (refreshed.isError || !isStillOpen) {
       return;
     }
     confirmation.requestClose(values.countedAmount);

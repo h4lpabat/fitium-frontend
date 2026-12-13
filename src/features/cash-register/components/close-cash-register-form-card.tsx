@@ -141,7 +141,7 @@ function CloseCashRegisterFormCard({
           form="close-cash-form"
           pending={isClosing || isSubmitting}
           label="Confirmar cierre de caja"
-          pendingLabel="Cerrando caja…"
+          pendingLabel={isClosing ? "Cerrando caja…" : "Verificando montos…"}
           icon={Lock}
         />
       </CardFooter>
