@@ -65,7 +65,6 @@ function DatePicker({
             "w-full max-w-full min-w-0 justify-start gap-2 text-left font-normal data-[empty=true]:text-muted-foreground dark:data-[empty=true]:text-foreground/80",
             className
           )}
-          title={fullDateLabel}
           {...props}
           aria-labelledby={
             ariaLabelledBy ? `${ariaLabelledBy} ${valueId}` : undefined
@@ -74,7 +73,7 @@ function DatePicker({
           <CalendarIcon className="text-muted-foreground" aria-hidden="true" />
           {/*
             The visible text uses the compact format so it fits narrow filter
-            columns; the full date stays in the accessible name and tooltip.
+            columns; the full date stays in the accessible name.
           */}
           <span id={valueId} className="sr-only">
             {fullDateLabel ?? placeholder}

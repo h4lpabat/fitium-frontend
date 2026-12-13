@@ -45,8 +45,10 @@ describe("DatePicker - nombre accesible", () => {
 
 describe("DatePicker - long dates do not overflow the trigger", () => {
   const longDate = new Date(2026, 11, 13);
+  // Some ICU builds abbreviate with a trailing dot ("dic."): accept both.
+  const compactDatePattern = /^13 dic\.? 2026$/;
 
-  it("shows the compact date in the trigger and keeps the full date as its accessible name and tooltip", () => {
+  it("shows the compact date in the trigger and announces the full date only once", () => {
     renderWithProviders(
       <>
         <Label id="until-label" htmlFor="until">
@@ -60,8 +62,11 @@ describe("DatePicker - long dates do not overflow the trigger", () => {
       name: "Hasta 13 de diciembre de 2026",
     });
 
-    expect(trigger).toHaveAttribute("title", "13 de diciembre de 2026");
-    expect(trigger).toHaveTextContent("13 dic 2026");
+    // A title would be exposed as the accessible description and make screen
+    // readers read the date twice.
+    expect(trigger).not.toHaveAttribute("title");
+    expect(trigger).toHaveAccessibleDescription("");
+    expect(screen.getByText(compactDatePattern)).toBeInTheDocument();
   });
 
   it("uses the full date as the accessible name when no label is linked", () => {
@@ -76,7 +81,7 @@ describe("DatePicker - long dates do not overflow the trigger", () => {
     renderWithProviders(<DatePicker value={longDate} />);
 
     const trigger = screen.getByRole("button");
-    const visibleDate = screen.getByText("13 dic 2026");
+    const visibleDate = screen.getByText(compactDatePattern);
 
     expect(trigger).toHaveClass("min-w-0", "max-w-full");
     expect(visibleDate).toHaveClass("min-w-0", "truncate");
