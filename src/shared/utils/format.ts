@@ -4,6 +4,13 @@ const dateFormatter = new Intl.DateTimeFormat("es-ES", {
   year: "numeric",
 });
 
+/** Compact date ("13 dic 2026") for narrow controls such as date-picker triggers. */
+const shortDateFormatter = new Intl.DateTimeFormat("es-ES", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
+
 const dateTimeFormatter = new Intl.DateTimeFormat("es-ES", {
   dateStyle: "long",
   timeStyle: "short",
@@ -37,6 +44,10 @@ function formatDate(date: Date) {
   return dateFormatter.format(date);
 }
 
+function formatShortDate(date: Date) {
+  return shortDateFormatter.format(date);
+}
+
 function formatDateTime(date: Date) {
   return dateTimeFormatter.format(date);
 }
@@ -65,6 +76,7 @@ export {
   formatCurrency,
   formatDate,
   formatDateTime,
+  formatShortDate,
   formatSignedCurrency,
   formatTime,
   roundCurrency,

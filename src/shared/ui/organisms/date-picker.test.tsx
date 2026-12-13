@@ -42,3 +42,49 @@ describe("DatePicker - nombre accesible", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("DatePicker - long dates do not overflow the trigger", () => {
+  const longDate = new Date(2026, 11, 13);
+
+  it("shows the compact date in the trigger and keeps the full date as its accessible name and tooltip", () => {
+    renderWithProviders(
+      <>
+        <Label id="until-label" htmlFor="until">
+          Hasta
+        </Label>
+        <DatePicker id="until" aria-labelledby="until-label" value={longDate} />
+      </>,
+    );
+
+    const trigger = screen.getByRole("button", {
+      name: "Hasta 13 de diciembre de 2026",
+    });
+
+    expect(trigger).toHaveAttribute("title", "13 de diciembre de 2026");
+    expect(trigger).toHaveTextContent("13 dic 2026");
+  });
+
+  it("uses the full date as the accessible name when no label is linked", () => {
+    renderWithProviders(<DatePicker value={longDate} />);
+
+    expect(
+      screen.getByRole("button", { name: "13 de diciembre de 2026" }),
+    ).toBeInTheDocument();
+  });
+
+  it("lets the trigger shrink with its column and truncates the visible text", () => {
+    renderWithProviders(<DatePicker value={longDate} />);
+
+    const trigger = screen.getByRole("button");
+    const visibleDate = screen.getByText("13 dic 2026");
+
+    expect(trigger).toHaveClass("min-w-0", "max-w-full");
+    expect(visibleDate).toHaveClass("min-w-0", "truncate");
+  });
+
+  it("does not set a tooltip while empty", () => {
+    renderWithProviders(<DatePicker placeholder="Sin límite" />);
+
+    expect(screen.getByRole("button")).not.toHaveAttribute("title");
+  });
+});
