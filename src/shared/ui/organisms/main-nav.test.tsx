@@ -103,6 +103,29 @@ describe("MainNav", () => {
     expect(within(dialog).getByText("AP")).toBeInTheDocument();
   });
 
+  it.each([
+    ["JHON PÉREZ", "Jhon Pérez", "JP"],
+    ["maría de la cruz", "María de la Cruz", "MC"],
+    ["DE LA HOZ", "De la Hoz", "DH"],
+    ["Ana McDonald", "Ana McDonald", "AM"],
+  ])(
+    "shows the signed-in user name %s as %s with uppercase initials that skip name particles",
+    async (rawUserName, displayedUserName, displayedInitials) => {
+      const { user } = setup(
+        "/",
+        createAccountSession({ userName: rawUserName }),
+      );
+
+      await user.click(moreButton());
+
+      const dialog = await screen.findByRole("dialog", {
+        name: "Más opciones",
+      });
+      expect(within(dialog).getByText(displayedUserName)).toBeInTheDocument();
+      expect(within(dialog).getByText(displayedInitials)).toBeInTheDocument();
+    },
+  );
+
   it("sin usuario ofrece iniciar sesión en lugar de cerrar sesión", async () => {
     const { user } = setup("/", createAccountSession({ userName: null }));
 

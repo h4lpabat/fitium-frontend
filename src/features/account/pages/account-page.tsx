@@ -13,6 +13,7 @@ import {
 } from "@/shared/ui/atoms/card";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { EmptyState } from "@/shared/ui/molecules/state-view";
+import { formatPersonName } from "@/shared/utils/display-text";
 
 function Account() {
   const user = useAuthStore((state) => state.user);
@@ -55,7 +56,7 @@ function Account() {
             <UserRound className="size-4" aria-hidden="true" />
             <span className="text-xs font-medium">Cuenta</span>
           </div>
-          <CardTitle as="h2" className="text-xl">{user.name}</CardTitle>
+          <CardTitle as="h2" className="text-xl">{formatPersonName(user.name)}</CardTitle>
           <CardDescription>Sesión activa en este dispositivo.</CardDescription>
         </CardHeader>
 

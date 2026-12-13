@@ -118,4 +118,23 @@ describe("Account", () => {
       screen.getByRole("heading", { level: 2, name: "Ana Pérez" }),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ["JHON PÉREZ", "Jhon Pérez"],
+    ["maría de la cruz", "María de la Cruz"],
+    ["Ana McDonald", "Ana McDonald"],
+  ])(
+    "shows the signed-in user name %s as %s and keeps the stored name raw",
+    (rawUserName, displayedUserName) => {
+      useAuthStore.setState({
+        user: { id: "1", name: rawUserName } as never,
+      });
+      setup();
+
+      expect(
+        screen.getByRole("heading", { level: 2, name: displayedUserName }),
+      ).toBeInTheDocument();
+      expect(useAuthStore.getState().user?.name).toBe(rawUserName);
+    },
+  );
 });
