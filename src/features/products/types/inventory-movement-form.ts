@@ -60,7 +60,7 @@ export const INVENTORY_MOVEMENT_COPY = {
     errorFallback: "Revisa la cantidad e inténtalo de nuevo.",
     successToast: (productName: string, quantity: number) => ({
       title: "Entrada registrada",
-      description: `Se agregaron ${formatUnits(quantity)} a «${productName}».`,
+      description: `${quantity === 1 ? "Se agregó" : "Se agregaron"} ${formatUnits(quantity)} a «${productName}».`,
     }),
   },
 } as const;
