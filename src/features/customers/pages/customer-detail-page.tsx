@@ -15,7 +15,7 @@ import { CustomerProfileCard } from "@/features/customers/components/customer-pr
 import { CustomerSaleDetailDialog } from "@/features/customers/components/customer-sale-detail-dialog";
 import { CustomerSalesHistorySection } from "@/features/customers/components/customer-sales-history-section";
 import { useCustomerDetailPage } from "@/features/customers/hooks/use-customer-detail-page";
-import { getCustomerFullName } from "@/features/customers/utils/customer";
+import { getCustomerDisplayName } from "@/features/customers/utils/customer";
 
 function CustomerDetail() {
   const { id } = useParams<{ id: string }>();
@@ -34,7 +34,7 @@ function CustomerDetail() {
 
   const customer = historyQuery.data?.customer ?? null;
   const pageTitle = customer
-    ? `Historial de ${getCustomerFullName(customer)}`
+    ? `Historial de ${getCustomerDisplayName(customer)}`
     : "Historial del cliente";
 
   return (
