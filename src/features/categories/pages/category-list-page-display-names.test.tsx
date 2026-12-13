@@ -84,12 +84,8 @@ describe("CategoryList - display names", () => {
     const table = await screen.findByRole("table");
     expect(within(table).getByText("CrossFit")).toBeInTheDocument();
     expect(within(table).getByText("Ropa Deportiva")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Activar CrossFit" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Editar Ropa Deportiva" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Activar CrossFit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Editar Ropa Deportiva" })).toBeInTheDocument();
   });
 
   it("quotes the formatted name in the status toggle confirmation", async () => {
@@ -183,5 +179,20 @@ describe("CategoryList - display names in forms and toasts", () => {
     expect(toast.success).toHaveBeenCalledWith("Categoría actualizada", {
       description: "El nombre se cambió a «Proteínas».",
     });
+  });
+
+  it("saves a case-only edit instead of treating it as no change", async () => {
+    editCategory.mockResolvedValue({ ...supplementsCategory, name: "Suplementos" });
+    const { user } = renderWithProviders(<CategoryList />);
+    const dialog = await openEditDialog(user);
+
+    const input = within(dialog).getByLabelText("Nombre de la categoría");
+    await user.clear(input);
+    await user.type(input, "Suplementos");
+    await user.click(within(dialog).getByRole("button", { name: "Guardar cambios" }));
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(editCategory).toHaveBeenCalledWith("cat-1", "Suplementos");
+    expect(toast.info).not.toHaveBeenCalled();
   });
 });
