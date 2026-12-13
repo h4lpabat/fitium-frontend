@@ -10,6 +10,7 @@ import {
   TableRow,
 } from "@/shared/ui";
 import { EmptyState } from "@/shared/ui/molecules/state-view";
+import { formatDisplayName } from "@/shared/utils/display-text";
 import type { CustomerMembership } from "@/features/customers/types/customer-history";
 
 import {
@@ -58,7 +59,7 @@ function CustomerMembershipSection({
           <TableBody>
             <TableRow>
               <TableCell className="font-medium">
-                {membership.planName}
+                {formatDisplayName(membership.planName)}
               </TableCell>
               <TableCell>
                 <CustomerMembershipDate value={membership.startDate} />
