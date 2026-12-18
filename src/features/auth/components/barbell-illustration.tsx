@@ -19,7 +19,7 @@ function BarbellIllustration({ className }: BarbellIllustrationProps) {
       <rect x="236" y="0" width="26" height="160" rx="8" className="fill-secondary" />
       <rect x="266" y="14" width="22" height="132" rx="8" className="fill-accent-foreground" />
       <rect x="292" y="34" width="16" height="92" rx="6" className="fill-muted-foreground" />
-      <rect x="312" y="62" width="10" height="36" rx="4" className="fill-highlight" />
+      <rect x="312" y="62" width="10" height="36" rx="4" className="fill-input" />
     </svg>
   );
 }

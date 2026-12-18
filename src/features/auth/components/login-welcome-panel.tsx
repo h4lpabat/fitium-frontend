@@ -38,7 +38,7 @@ function LoginWelcomePanel() {
     >
       <h2
         id={WELCOME_TITLE_ID}
-        className="max-w-sm text-3xl font-semibold tracking-tight text-balance"
+        className="max-w-sm text-lg font-semibold tracking-tight text-balance"
       >
         Abre la caja y empieza el día
       </h2>
