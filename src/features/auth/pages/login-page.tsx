@@ -15,10 +15,10 @@ function Login() {
   return (
     <div className="flex min-h-svh flex-col bg-background font-sans text-foreground">
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-6 py-10">
-        <div className="space-y-8">
+        <div className="mx-auto w-full max-w-md space-y-6">
           <PageHeader
             title="Iniciar sesión"
-            description="Accede con tu cuenta para gestionar la caja y las ventas del gimnasio."
+            description="Ingresa tu correo y contraseña para empezar a trabajar."
           />
 
           <LoginForm

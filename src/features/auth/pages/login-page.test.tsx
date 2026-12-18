@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { toast } from "sonner";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -156,9 +156,16 @@ describe("Login: caracterización (formulario)", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Iniciar sesión" }),
     ).toBeInTheDocument();
+  });
+
+  it("presents the form under a single title, without a second welcome heading", () => {
+    renderWithProviders(<Login />);
+
     expect(
-      screen.getByRole("heading", { level: 2, name: "Bienvenido de nuevo" }),
-    ).toBeInTheDocument();
+      within(screen.getByRole("main")).getAllByRole("heading"),
+    ).toHaveLength(1);
+    expect(screen.queryByText("Bienvenido de nuevo")).not.toBeInTheDocument();
+    expect(screen.queryByText("Acceso al sistema")).not.toBeInTheDocument();
   });
 
   it("valida el correo al salir del campo y lo enlaza con aria-describedby", async () => {

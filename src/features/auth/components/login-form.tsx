@@ -1,17 +1,10 @@
-import { Info, LockKeyhole, LogIn, Mail, ShieldCheck } from "lucide-react";
+import { Info, LockKeyhole, LogIn, Mail } from "lucide-react";
 import type { FormEventHandler } from "react";
 import type { FieldErrors, UseFormRegister } from "react-hook-form";
 
 import type { LoginFormValues } from "@/features/auth/types/login-form";
 import { SESSION_EXPIRED_MESSAGE } from "@/shared/api/http";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/shared/ui/atoms/card";
+import { Card, CardContent, CardFooter } from "@/shared/ui/atoms/card";
 import { Input } from "@/shared/ui/atoms/input";
 import { FormField } from "@/shared/ui/molecules/form-field";
 import { SubmitButton } from "@/shared/ui/molecules/submit-button";
@@ -41,18 +34,7 @@ function LoginForm({
   onFormSubmit,
 }: LoginFormProps) {
   return (
-    <Card className="mx-auto w-full max-w-md">
-      <CardHeader>
-        <div className="mb-1 flex items-center gap-2 text-muted-foreground">
-          <ShieldCheck className="size-4" aria-hidden="true" />
-          <span className="text-xs font-medium">Acceso al sistema</span>
-        </div>
-        <CardTitle as="h2" className="text-xl">Bienvenido de nuevo</CardTitle>
-        <CardDescription>
-          Ingresa tu correo y contraseña para comenzar a operar.
-        </CardDescription>
-      </CardHeader>
-
+    <Card>
       <form id="login-form" onSubmit={onFormSubmit} noValidate>
         <CardContent className="space-y-5">
           {shouldShowSessionExpiredNotice ? (
