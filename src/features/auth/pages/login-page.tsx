@@ -1,4 +1,5 @@
 import { LoginForm } from "@/features/auth/components/login-form";
+import { LoginWelcomePanel } from "@/features/auth/components/login-welcome-panel";
 import { useLoginForm } from "@/features/auth/hooks/use-login-form";
 import { BrandLogo } from "@/shared/ui/atoms/brand-logo";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
@@ -21,8 +22,8 @@ function Login() {
         <ThemeToggle />
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-6 py-10">
-        <div className="mx-auto w-full max-w-md space-y-6">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 content-center gap-10 px-6 py-10 lg:grid-cols-2 lg:gap-16">
+        <div className="mx-auto w-full max-w-md space-y-6 lg:py-10">
           <PageHeader
             title="Iniciar sesión"
             description="Ingresa tu correo y contraseña para empezar a trabajar."
@@ -37,6 +38,8 @@ function Login() {
             onFormSubmit={handleFormSubmit}
           />
         </div>
+
+        <LoginWelcomePanel />
       </main>
     </div>
   );

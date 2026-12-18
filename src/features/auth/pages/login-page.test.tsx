@@ -161,9 +161,11 @@ describe("Login: caracterización (formulario)", () => {
   it("presents the form under a single title, without a second welcome heading", () => {
     renderWithProviders(<Login />);
 
-    expect(
-      within(screen.getByRole("main")).getAllByRole("heading"),
-    ).toHaveLength(1);
+    const panel = screen.getByRole("complementary");
+    const formHeadings = within(screen.getByRole("main"))
+      .getAllByRole("heading")
+      .filter((heading) => !panel.contains(heading));
+    expect(formHeadings).toHaveLength(1);
     expect(screen.queryByText("Bienvenido de nuevo")).not.toBeInTheDocument();
     expect(screen.queryByText("Acceso al sistema")).not.toBeInTheDocument();
   });
@@ -322,6 +324,16 @@ describe("Login: page structure", () => {
     expect(localStorage.getItem("fitium-theme")).toBe("light");
     expect(
       screen.getByRole("button", { name: "Cambiar a modo oscuro" }),
+    ).toBeInTheDocument();
+  });
+
+  it("accompanies the form with the welcome panel", () => {
+    renderWithProviders(<Login />);
+
+    expect(
+      screen.getByRole("complementary", {
+        name: "Abre la caja y empieza el día",
+      }),
     ).toBeInTheDocument();
   });
 });
