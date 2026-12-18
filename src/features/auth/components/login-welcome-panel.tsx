@@ -1,5 +1,6 @@
 import { IdCard, Package, Wallet, type LucideIcon } from "lucide-react";
 
+import { BarbellIllustration } from "@/features/auth/components/barbell-illustration";
 import { IconTile } from "@/shared/ui/atoms/icon-tile";
 
 type WelcomeTask = {
@@ -41,6 +42,9 @@ function LoginWelcomePanel() {
       >
         Abre la caja y empieza el día
       </h2>
+
+      {/* The bar enters from the panel edge, so it cancels the left padding. */}
+      <BarbellIllustration className="-ml-10" />
 
       <ul className="space-y-5">
         {WELCOME_TASKS.map((task) => (
