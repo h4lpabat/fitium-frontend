@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { LoginWelcomePanel } from "./login-welcome-panel";
 
 describe("LoginWelcomePanel", () => {
-  it("is a complementary region named by its heading", () => {
+  it("is a region named by its heading", () => {
     render(<LoginWelcomePanel />);
 
-    const panel = screen.getByRole("complementary", {
+    const panel = screen.getByRole("region", {
       name: "Abre la caja y empieza el día",
     });
     expect(

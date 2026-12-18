@@ -161,7 +161,7 @@ describe("Login: caracterización (formulario)", () => {
   it("presents the form under a single title, without a second welcome heading", () => {
     renderWithProviders(<Login />);
 
-    const panel = screen.getByRole("complementary");
+    const panel = screen.getByRole("region");
     const formHeadings = within(screen.getByRole("main"))
       .getAllByRole("heading")
       .filter((heading) => !panel.contains(heading));
@@ -331,7 +331,7 @@ describe("Login: page structure", () => {
     renderWithProviders(<Login />);
 
     expect(
-      screen.getByRole("complementary", {
+      screen.getByRole("region", {
         name: "Abre la caja y empieza el día",
       }),
     ).toBeInTheDocument();

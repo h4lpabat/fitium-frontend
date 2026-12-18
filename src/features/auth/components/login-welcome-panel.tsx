@@ -32,7 +32,7 @@ const WELCOME_TITLE_ID = "login-welcome-title";
 /** Desktop-only companion of the login form: phones go straight to the form. */
 function LoginWelcomePanel() {
   return (
-    <aside
+    <section
       aria-labelledby={WELCOME_TITLE_ID}
       className="hidden flex-col justify-between gap-10 overflow-hidden rounded-2xl bg-card p-10 shadow-sm ring-1 ring-black/[0.03] lg:flex dark:ring-white/[0.04]"
     >
@@ -59,7 +59,7 @@ function LoginWelcomePanel() {
           </li>
         ))}
       </ul>
-    </aside>
+    </section>
   );
 }
 
