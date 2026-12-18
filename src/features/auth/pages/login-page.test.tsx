@@ -302,3 +302,26 @@ describe("Login: caracterización (formulario)", () => {
     });
   });
 });
+
+describe("Login: page structure", () => {
+  it("shows the brand in the page header", () => {
+    renderWithProviders(<Login />);
+
+    const brand = screen.getByText("Fitium");
+    expect(brand.closest("header")).not.toBeNull();
+    expect(screen.getByRole("main")).not.toContainElement(brand);
+  });
+
+  it("lets the user change the theme before signing in", async () => {
+    const { user } = renderWithProviders(<Login />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Cambiar a modo claro" }),
+    );
+
+    expect(localStorage.getItem("fitium-theme")).toBe("light");
+    expect(
+      screen.getByRole("button", { name: "Cambiar a modo oscuro" }),
+    ).toBeInTheDocument();
+  });
+});
