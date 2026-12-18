@@ -17,7 +17,12 @@ function Login() {
 
   return (
     <div className="flex min-h-svh flex-col bg-background font-sans text-foreground">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-6">
+      {/* Pressing the header keeps the focus in the form, so switching the theme
+          does not trigger the blur validation of a field still being filled. */}
+      <header
+        className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-6"
+        onMouseDown={(event) => event.preventDefault()}
+      >
         <BrandLogo />
         <ThemeToggle />
       </header>

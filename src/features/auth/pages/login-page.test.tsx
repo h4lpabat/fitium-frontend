@@ -336,4 +336,19 @@ describe("Login: page structure", () => {
       }),
     ).toBeInTheDocument();
   });
+
+  it("changing the theme keeps the focus and does not flag the empty email", async () => {
+    const { user } = renderWithProviders(<Login />);
+    const email = screen.getByLabelText("Correo electrónico");
+    expect(email).toHaveFocus();
+
+    await user.click(
+      screen.getByRole("button", { name: "Cambiar a modo claro" }),
+    );
+    await screen.findByRole("button", { name: "Cambiar a modo oscuro" });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(email).toHaveFocus();
+    expect(email).not.toHaveAttribute("aria-invalid");
+  });
 });
