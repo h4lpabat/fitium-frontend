@@ -1,7 +1,7 @@
-import { Dumbbell } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { Link, Outlet, useLocation } from "react-router-dom"
 
+import { BrandLogo } from "@/shared/ui/atoms/brand-logo"
 import { MainNav } from "@/shared/ui/organisms/main-nav"
 import type { AccountSession } from "@/shared/ui/organisms/more-navigation-menu"
 import { ThemeToggle } from "@/shared/ui/molecules/theme-toggle"
@@ -64,12 +64,9 @@ function AppLayout({ accountSession }: AppLayoutProps) {
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl bg-card/80 px-4 py-3 shadow-sm ring-1 ring-black/[0.04] backdrop-blur-xl dark:ring-white/[0.06]">
           <Link
             to="/"
-            className="flex items-center gap-2 rounded-full text-sm font-semibold tracking-tight focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+            className="rounded-full focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
           >
-            <span className="grid size-8 place-items-center rounded-full bg-accent text-accent-foreground shadow-xs ring-1 ring-black/[0.03] dark:ring-white/[0.05]">
-              <Dumbbell className="size-4" aria-hidden="true" />
-            </span>
-            Fitium
+            <BrandLogo />
           </Link>
 
           <MainNav accountSession={accountSession} />
