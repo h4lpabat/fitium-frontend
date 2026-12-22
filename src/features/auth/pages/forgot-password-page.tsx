@@ -4,6 +4,10 @@ import { AuthPageShell } from "@/features/auth/components/auth-page-shell";
 import { AuthTextLink } from "@/features/auth/components/auth-text-link";
 import { ForgotPasswordForm } from "@/features/auth/components/forgot-password-form";
 import { useForgotPasswordForm } from "@/features/auth/hooks/use-forgot-password-form";
+import {
+  FOCUS_TARGET_CLASS_NAME,
+  focusOnAttach,
+} from "@/features/auth/utils/focus-on-attach";
 import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { Alert, AlertDescription } from "@/shared/ui/organisms/alert";
 
@@ -30,7 +34,13 @@ function ForgotPasswordPage() {
 
       {isRequestSent ? (
         <div className="space-y-4">
-          <Alert variant="success" role="alert">
+          <Alert
+            variant="success"
+            role="alert"
+            ref={focusOnAttach}
+            tabIndex={-1}
+            className={FOCUS_TARGET_CLASS_NAME}
+          >
             <MailCheck aria-hidden="true" />
             <AlertDescription>
               Si el correo está registrado, te enviamos un enlace para

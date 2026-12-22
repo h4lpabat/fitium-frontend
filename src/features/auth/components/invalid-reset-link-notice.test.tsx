@@ -15,5 +15,8 @@ describe("InvalidResetLinkNotice", () => {
     expect(
       screen.getByRole("link", { name: "Pedir un enlace nuevo" }),
     ).toHaveAttribute("href", "/olvide-contrasena");
+    expect(
+      screen.getByRole("link", { name: "Volver a iniciar sesión" }),
+    ).toHaveAttribute("href", "/login");
   });
 });

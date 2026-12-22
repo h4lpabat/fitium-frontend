@@ -18,7 +18,7 @@ function ResetPasswordContent({ token }: { token: string }) {
   } = useResetPasswordForm(token);
 
   if (isLinkRejected) {
-    return <InvalidResetLinkNotice />;
+    return <InvalidResetLinkNotice shouldTakeFocus />;
   }
 
   return (

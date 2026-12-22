@@ -48,6 +48,7 @@ describe("ForgotPasswordPage", () => {
 
     expect(await screen.findByText(SENT_MESSAGE)).toBeInTheDocument();
     expect(requestPasswordReset).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert")).toHaveFocus();
     expect(screen.queryByLabelText("Correo electrónico")).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Volver a iniciar sesión" }),

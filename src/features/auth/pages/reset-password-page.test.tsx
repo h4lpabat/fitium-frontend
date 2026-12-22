@@ -104,6 +104,7 @@ describe("ResetPasswordPage", () => {
 
     await fillAndSave(user);
     expect(await screen.findByText(INVALID_LINK)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveFocus();
 
     await user.click(screen.getByRole("link", { name: "other link" }));
     expect(screen.getByLabelText("Nueva contraseña")).toHaveValue("");

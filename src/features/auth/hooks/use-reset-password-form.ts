@@ -7,6 +7,7 @@ import {
   isInvalidResetTokenError,
   resetPassword,
 } from "@/features/auth/api/auth.api";
+import { useAuthStore } from "@/features/auth/store/auth.store";
 import {
   resetPasswordFormSchema,
   type ResetPasswordFormValues,
@@ -35,6 +36,8 @@ export function useResetPasswordForm(token: string) {
     mutationFn: ({ newPassword }: ResetPasswordFormValues) =>
       resetPassword(token, newPassword),
     onSuccess: () => {
+      // The server revokes every session with the new password.
+      useAuthStore.getState().clearSession(null);
       navigate("/login", { replace: true, state: { passwordReset: true } });
     },
   });

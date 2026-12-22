@@ -357,16 +357,33 @@ describe("Login: password recovery", () => {
   const UPDATED_MESSAGE =
     "Contraseña actualizada. Ya puedes iniciar sesión con la nueva.";
 
-  function renderAfterReset() {
+  function HistoryState() {
+    const location = useLocation();
+    return (
+      <output aria-label="history state">
+        {JSON.stringify(location.state)} {location.search}
+      </output>
+    );
+  }
+
+  function renderAfterReset(target = "/login") {
     return renderWithProviders(
       <Routes>
         <Route
           path="/"
           element={
-            <Navigate to="/login" replace state={{ passwordReset: true }} />
+            <Navigate to={target} replace state={{ passwordReset: true }} />
           }
         />
-        <Route path="/login" element={<Login />} />
+        <Route
+          path="/login"
+          element={
+            <>
+              <Login />
+              <HistoryState />
+            </>
+          }
+        />
       </Routes>,
     );
   }
@@ -394,6 +411,17 @@ describe("Login: password recovery", () => {
   it("confirms the password change after a reset", () => {
     renderAfterReset();
 
+    expect(screen.getByText(UPDATED_MESSAGE)).toBeInTheDocument();
+  });
+
+  it("forgets the confirmation in history so a reload does not repeat it", async () => {
+    renderAfterReset("/login?next=%2Fcajas");
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("history state")).toHaveTextContent(
+        "null ?next=%2Fcajas",
+      ),
+    );
     expect(screen.getByText(UPDATED_MESSAGE)).toBeInTheDocument();
   });
 

@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetPassword } from "@/features/auth/api/auth.api";
+import { useAuthStore } from "@/features/auth/store/auth.store";
 import { buildApiError } from "@/features/auth/test/api-error";
 import { renderWithProviders } from "@/shared/test/render";
 
@@ -94,5 +95,41 @@ describe("useResetPasswordForm", () => {
       ),
     );
     expect(screen.getByLabelText("rejected")).toHaveTextContent("no");
+  });
+});
+
+describe("useResetPasswordForm: local session", () => {
+  function seedSession() {
+    useAuthStore.getState().setSession({
+      accessToken: "access",
+      refreshToken: "refresh",
+      user: { id: "u1", name: "Ana" },
+    });
+  }
+
+  it("is closed without a reason once the password is saved", async () => {
+    seedSession();
+    vi.mocked(resetPassword).mockResolvedValue();
+
+    await submitPassword();
+    await screen.findByText('/login {"passwordReset":true}');
+
+    expect(useAuthStore.getState().accessToken).toBeNull();
+    expect(useAuthStore.getState().refreshToken).toBeNull();
+    expect(useAuthStore.getState().endReason).toBeNull();
+  });
+
+  it("is kept when the password could not be saved", async () => {
+    seedSession();
+    vi.mocked(resetPassword).mockRejectedValue(
+      buildApiError(503, "UNAVAILABLE", "Servicio no disponible."),
+    );
+
+    await submitPassword();
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("server error")).not.toBeEmptyDOMElement(),
+    );
+    expect(useAuthStore.getState().accessToken).toBe("access");
   });
 });

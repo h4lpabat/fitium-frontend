@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { useLoginMutation } from "@/features/auth/hooks/use-login-mutation";
 import { useAuthStore } from "@/features/auth/store/auth.store";
@@ -20,9 +21,21 @@ export function useLoginForm() {
   );
 
   const location = useLocation();
-  const hasResetPassword =
+  const navigate = useNavigate();
+  const isArrivingFromPasswordReset =
     (location.state as { passwordReset?: boolean } | null)?.passwordReset ===
     true;
+  const [hasResetPassword] = useState(isArrivingFromPasswordReset);
+
+  // Kept for this visit only: history state would repeat the notice on reload.
+  useEffect(() => {
+    if (isArrivingFromPasswordReset) {
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: null },
+      );
+    }
+  }, [isArrivingFromPasswordReset, location.pathname, location.search, navigate]);
 
   const {
     register,

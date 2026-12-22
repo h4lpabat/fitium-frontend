@@ -1,5 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestQueryClient } from "@/shared/test/render";
@@ -65,5 +66,35 @@ describe("App routes", { timeout: 30_000 }, () => {
     expect(
       await screen.findByRole("link", { name: "¿Olvidaste tu contraseña?" }),
     ).toHaveAttribute("href", "#/olvide-contrasena");
+  });
+
+  it("resets the password from the emailed link and ends the local session", async () => {
+    const token = `aB3_-${"x".repeat(38)}`;
+    await renderAppAt(`#/restablecer-contrasena?token=${token}`);
+    const { http } = await import("@/shared/api/http");
+    const { useAuthStore } = await import("@/features/auth/store/auth.store");
+    const post = vi.spyOn(http, "post").mockResolvedValue({ data: {} });
+    const user = userEvent.setup();
+
+    await user.type(
+      await screen.findByLabelText("Nueva contraseña"),
+      "Nueva123!",
+    );
+    await user.type(screen.getByLabelText("Confirmar contraseña"), "Nueva123!");
+    await user.click(
+      screen.getByRole("button", { name: "Guardar contraseña" }),
+    );
+
+    expect(
+      await screen.findByText(
+        "Contraseña actualizada. Ya puedes iniciar sesión con la nueva.",
+      ),
+    ).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith("/auth/reset-password", {
+      token,
+      newPassword: "Nueva123!",
+    });
+    await waitFor(() => expect(window.location.hash).toBe("#/login"));
+    expect(useAuthStore.getState().accessToken).toBeNull();
   });
 });
