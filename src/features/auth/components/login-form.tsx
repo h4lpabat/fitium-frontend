@@ -1,7 +1,8 @@
-import { Info, LockKeyhole, LogIn, Mail } from "lucide-react";
+import { CheckCircle2, Info, LockKeyhole, LogIn, Mail } from "lucide-react";
 import type { FormEventHandler } from "react";
 import type { FieldErrors, UseFormRegister } from "react-hook-form";
 
+import { AuthTextLink } from "@/features/auth/components/auth-text-link";
 import type { LoginFormValues } from "@/features/auth/types/login-form";
 import { SESSION_EXPIRED_MESSAGE } from "@/shared/api/http";
 import { Card, CardContent, CardFooter } from "@/shared/ui/atoms/card";
@@ -22,6 +23,7 @@ type LoginFormProps = {
   isPending: boolean;
   isSubmitting: boolean;
   shouldShowSessionExpiredNotice: boolean;
+  shouldShowPasswordResetNotice: boolean;
   onFormSubmit: FormEventHandler<HTMLFormElement>;
 };
 
@@ -31,6 +33,7 @@ function LoginForm({
   isPending,
   isSubmitting,
   shouldShowSessionExpiredNotice,
+  shouldShowPasswordResetNotice,
   onFormSubmit,
 }: LoginFormProps) {
   return (
@@ -42,6 +45,15 @@ function LoginForm({
               <Info />
               <AlertTitle>Sesión expirada</AlertTitle>
               <AlertDescription>{SESSION_EXPIRED_MESSAGE}</AlertDescription>
+            </Alert>
+          ) : null}
+
+          {shouldShowPasswordResetNotice ? (
+            <Alert variant="success" role="alert">
+              <CheckCircle2 aria-hidden="true" />
+              <AlertDescription>
+                Contraseña actualizada. Ya puedes iniciar sesión con la nueva.
+              </AlertDescription>
             </Alert>
           ) : null}
 
@@ -64,17 +76,24 @@ function LoginForm({
             )}
           </FormField>
 
-          <PasswordField
-            id="login-password"
-            label="Contraseña"
-            icon={LockKeyhole}
-            error={errors.password?.message}
-            autoComplete="current-password"
-            placeholder="Tu contraseña"
-            readOnly={isPending}
-            toggleDisabled={isPending}
-            {...register("password")}
-          />
+          <div className="space-y-1">
+            <PasswordField
+              id="login-password"
+              label="Contraseña"
+              icon={LockKeyhole}
+              error={errors.password?.message}
+              autoComplete="current-password"
+              placeholder="Tu contraseña"
+              readOnly={isPending}
+              toggleDisabled={isPending}
+              {...register("password")}
+            />
+            <div className="flex justify-end">
+              <AuthTextLink to="/olvide-contrasena">
+                ¿Olvidaste tu contraseña?
+              </AuthTextLink>
+            </div>
+          </div>
 
           <FormErrorAlert
             title="No pudimos iniciar sesión"

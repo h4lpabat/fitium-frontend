@@ -507,3 +507,35 @@ describe("helpers de errores de escritura y conexión", () => {
     expect(httpModule.isUncertainWriteError(undefined)).toBe(false);
   });
 });
+
+describe("password recovery endpoints", () => {
+  it.each(["/auth/forgot-password", "/auth/reset-password"])(
+    "%s is public: no bearer token and no session refresh",
+    async (url) => {
+      seedSession();
+      adapter.mockImplementation((config) => respond(config, 401, {}));
+
+      await expect(httpModule.http.post(url, {})).rejects.toBeInstanceOf(
+        AxiosError,
+      );
+
+      expect(adapter).toHaveBeenCalledTimes(1);
+      expect(adapter.mock.calls[0][0].headers.Authorization).toBeUndefined();
+      expect(storeModule.useAuthStore.getState().accessToken).toBe("old-access");
+    },
+  );
+
+  it("a timed out forgot-password request is not reported as an uncertain save", async () => {
+    adapter.mockImplementation((config) =>
+      Promise.reject(
+        new AxiosError("timeout", AxiosError.ECONNABORTED, config),
+      ),
+    );
+
+    const error = await httpModule.http
+      .post("/auth/forgot-password", {})
+      .catch((failure: unknown) => failure);
+
+    expect(httpModule.isUncertainWriteError(error)).toBe(false);
+  });
+});

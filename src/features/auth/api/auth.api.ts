@@ -1,3 +1,5 @@
+import axios from "axios";
+
 import { getApiErrorMessage, http, type ApiResponse } from "@/shared/api/http";
 import { useAuthStore } from "@/features/auth/store/auth.store";
 import type {
@@ -56,6 +58,38 @@ export async function findUserById(id: string): Promise<null> {
   const response = await http.get<ApiResponse<null>>(`/auth/${id}`);
 
   return response.data.data;
+}
+
+const INVALID_RESET_TOKEN_CODE = "AUTH_PASSWORD_RESET_TOKEN_INVALID";
+
+/** Asks for a reset link. The answer is the same whether the email exists or not. */
+export async function requestPasswordReset(
+  email: string,
+): Promise<{ message: string }> {
+  const response = await http.post<ApiResponse<{ message: string }>>(
+    "/auth/forgot-password",
+    { email },
+  );
+
+  return response.data.data;
+}
+
+export async function resetPassword(
+  token: string,
+  newPassword: string,
+): Promise<void> {
+  await http.post<ApiResponse<null>>("/auth/reset-password", {
+    token,
+    newPassword,
+  });
+}
+
+/** `true` when the reset link is unknown, expired or already used. */
+export function isInvalidResetTokenError(error: unknown): boolean {
+  return (
+    axios.isAxiosError<ApiResponse<unknown>>(error) &&
+    error.response?.data?.code === INVALID_RESET_TOKEN_CODE
+  );
 }
 
 export function getLoginErrorMessage(

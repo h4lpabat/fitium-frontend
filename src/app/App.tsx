@@ -17,7 +17,9 @@ import { CustomerList } from "@/features/customers/pages/customer-list-page";
 import { CustomerDetail } from "@/features/customers/pages/customer-detail-page";
 import { Dashboard } from "@/features/dashboard";
 import { InventoryMovements } from "@/features/inventory/pages/inventory-movements-page";
+import { ForgotPasswordPage } from "@/features/auth/pages/forgot-password-page";
 import { Login } from "@/features/auth/pages/login-page";
+import { ResetPasswordPage } from "@/features/auth/pages/reset-password-page";
 import { CurrentMembershipsPage } from "@/features/memberships/pages/current-memberships-page";
 import { ExpiringMembershipsPage } from "@/features/memberships/pages/expiring-memberships-page";
 import { NotFoundPage } from "@/app/pages/not-found";
@@ -36,6 +38,16 @@ const router = createHashRouter([
   {
     path: "/login",
     element: <Login />,
+    errorElement: <RouteErrorPage />,
+  },
+  {
+    path: "/olvide-contrasena",
+    element: <ForgotPasswordPage />,
+    errorElement: <RouteErrorPage />,
+  },
+  {
+    path: "/restablecer-contrasena",
+    element: <ResetPasswordPage />,
     errorElement: <RouteErrorPage />,
   },
   {

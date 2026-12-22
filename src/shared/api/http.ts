@@ -46,6 +46,8 @@ const PUBLIC_AUTH_ENDPOINTS = [
   "/auth/login",
   "/auth/register",
   "/auth/refresh",
+  "/auth/forgot-password",
+  "/auth/reset-password",
 ] as const;
 
 function isPublicAuthEndpoint(url?: string) {
@@ -54,22 +56,23 @@ function isPublicAuthEndpoint(url?: string) {
   );
 }
 
-// Login, refresh and logout only manage the session: a failure there is never
-// "we do not know whether it was saved". The rest of /auth/* (register,
-// change-password, change-status...) does save data and is treated like any
-// other write.
-const SESSION_AUTH_ENDPOINTS = [
+// Login, refresh and logout only manage the session, and forgot-password only
+// asks for an email: a failure there is never "we do not know whether it was
+// saved". The rest of /auth/* (register, change-password, reset-password...)
+// does save data and is treated like any other write.
+const NON_SAVING_AUTH_ENDPOINTS = [
   "/auth/login",
   "/auth/refresh",
   "/auth/logout",
+  "/auth/forgot-password",
 ] as const;
 
-function isSessionAuthEndpoint(url?: string) {
+function isNonSavingAuthEndpoint(url?: string) {
   const path = url?.split(/[?#]/)[0];
 
   return Boolean(
     path &&
-      SESSION_AUTH_ENDPOINTS.some(
+      NON_SAVING_AUTH_ENDPOINTS.some(
         (endpoint) => path === endpoint || path.endsWith(endpoint),
       ),
   );
@@ -118,7 +121,7 @@ function isGatewayUncertainWrite(error: AxiosError, method: string): boolean {
 function isUncertainAxiosWrite(error: AxiosError): boolean {
   const method = error.config?.method?.toLowerCase();
 
-  if (!method || !WRITE_METHODS.has(method) || isSessionAuthEndpoint(error.config?.url)) {
+  if (!method || !WRITE_METHODS.has(method) || isNonSavingAuthEndpoint(error.config?.url)) {
     return false;
   }
 

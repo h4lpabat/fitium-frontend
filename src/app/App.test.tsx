@@ -5,16 +5,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestQueryClient } from "@/shared/test/render";
 
 /** The router is created when App is imported, so the hash must be set first. */
-async function renderAppAt(hash: string) {
+async function renderAppAt(hash: string, { isSignedIn = true } = {}) {
   window.location.hash = hash;
   vi.resetModules();
 
   const { useAuthStore } = await import("@/features/auth/store/auth.store");
-  useAuthStore.setState({
-    accessToken: "access-token",
-    refreshToken: "refresh-token",
-    user: { id: "1", name: "Ana Pérez" },
-  });
+  useAuthStore.setState(
+    isSignedIn
+      ? {
+          accessToken: "access-token",
+          refreshToken: "refresh-token",
+          user: { id: "1", name: "Ana Pérez" },
+        }
+      : { accessToken: null, refreshToken: null, user: null },
+  );
   const { default: App } = await import("./App");
 
   render(
@@ -43,4 +47,23 @@ describe("App routes", { timeout: 30_000 }, () => {
       ).toBeInTheDocument();
     },
   );
+
+  it.each([
+    ["#/olvide-contrasena", "Recuperar contraseña"],
+    ["#/restablecer-contrasena", "Nueva contraseña"],
+  ])("serves %s without a session", async (hash, title) => {
+    await renderAppAt(hash, { isSignedIn: false });
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: title }),
+    ).toBeInTheDocument();
+  });
+
+  it("links the login to the recovery screen through the hash router", async () => {
+    await renderAppAt("#/login", { isSignedIn: false });
+
+    expect(
+      await screen.findByRole("link", { name: "¿Olvidaste tu contraseña?" }),
+    ).toHaveAttribute("href", "#/olvide-contrasena");
+  });
 });

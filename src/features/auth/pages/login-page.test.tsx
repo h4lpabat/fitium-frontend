@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { toast } from "sonner";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { login } from "@/features/auth/api/auth.api";
@@ -350,5 +350,68 @@ describe("Login: page structure", () => {
 
     expect(email).toHaveFocus();
     expect(email).not.toHaveAttribute("aria-invalid");
+  });
+});
+
+describe("Login: password recovery", () => {
+  const UPDATED_MESSAGE =
+    "Contraseña actualizada. Ya puedes iniciar sesión con la nueva.";
+
+  function renderAfterReset() {
+    return renderWithProviders(
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <Navigate to="/login" replace state={{ passwordReset: true }} />
+          }
+        />
+        <Route path="/login" element={<Login />} />
+      </Routes>,
+    );
+  }
+
+  it("links to the forgot password screen", () => {
+    renderWithProviders(<Login />);
+
+    expect(
+      screen.getByRole("link", { name: "¿Olvidaste tu contraseña?" }),
+    ).toHaveAttribute("href", "/olvide-contrasena");
+  });
+
+  it("following the link does not flag the empty email first", async () => {
+    const { user } = renderWithProviders(<Login />);
+    const email = screen.getByLabelText("Correo electrónico");
+
+    await user.click(
+      screen.getByRole("link", { name: "¿Olvidaste tu contraseña?" }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(email).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("confirms the password change after a reset", () => {
+    renderAfterReset();
+
+    expect(screen.getByText(UPDATED_MESSAGE)).toBeInTheDocument();
+  });
+
+  it("does not show the confirmation on a regular visit", () => {
+    renderWithProviders(<Login />);
+
+    expect(screen.queryByText(UPDATED_MESSAGE)).not.toBeInTheDocument();
+  });
+
+  it("hides the confirmation once a login attempt fails", async () => {
+    vi.mocked(login).mockRejectedValue(new Error("boom"));
+    const { user } = renderAfterReset();
+
+    await user.type(screen.getByLabelText("Correo electrónico"), "ana@fitium.app");
+    await user.type(screen.getByLabelText("Contraseña"), "secreto123");
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+
+    await screen.findByRole("alert");
+    expect(screen.queryByText(UPDATED_MESSAGE)).not.toBeInTheDocument();
   });
 });

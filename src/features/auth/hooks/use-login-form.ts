@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { useLocation } from "react-router-dom";
 
 import { useLoginMutation } from "@/features/auth/hooks/use-login-mutation";
 import { useAuthStore } from "@/features/auth/store/auth.store";
@@ -10,13 +11,18 @@ import {
 
 /**
  * Login form state: validation on blur, one request at a time, server errors
- * shown inline (focus back to the password) and the "session expired" notice
- * while no login attempt has failed.
+ * shown inline (focus back to the password) and the "session expired" or
+ * "password updated" notice while no login attempt has failed.
  */
 export function useLoginForm() {
   const isSessionExpired = useAuthStore(
     (state) => state.endReason === "expired",
   );
+
+  const location = useLocation();
+  const hasResetPassword =
+    (location.state as { passwordReset?: boolean } | null)?.passwordReset ===
+    true;
 
   const {
     register,
@@ -59,7 +65,9 @@ export function useLoginForm() {
     errors,
     isSubmitting,
     isPending: loginMutation.isPending,
-    shouldShowSessionExpiredNotice: isSessionExpired && !loginMutation.isError,
+    shouldShowSessionExpiredNotice:
+      isSessionExpired && !hasResetPassword && !loginMutation.isError,
+    shouldShowPasswordResetNotice: hasResetPassword && !loginMutation.isError,
     handleFormSubmit: handleSubmit(submitLoginValues),
   };
 }
