@@ -171,7 +171,7 @@ Para contenedores de tabla o casos donde el padding interno debe ser 0, usa un `
 ### 6.2 Navegación
 
 - Navegación principal: Dashboard, Caja, Ventas, Membresías, Clientes, Productos e inventario y Planes.
-- Accesos de segundo nivel en el menú `Más`: Administración (Administración, Categorías, Rutinas) y Mi cuenta (Mi cuenta, Cambiar contraseña, Iniciar/Cerrar sesión).
+- Accesos de segundo nivel en el menú `Más`: Catálogos (Categorías) y Mi cuenta (Mi cuenta, Cambiar contraseña, Iniciar/Cerrar sesión).
 - Contenedor: `rounded-full bg-muted/50 p-1`.
 - Enlace activo: `bg-secondary font-semibold text-secondary-foreground` (verde suave; el verde sólido queda para la acción principal).
 - Enlace inactivo: `text-muted-foreground hover:bg-card/70 hover:text-foreground`.
@@ -374,7 +374,7 @@ La página de referencia es `src/pages/members.tsx`.
 
 - Idioma: español.
 - Tono: directo, cálido y profesional.
-- Títulos de página: sustantivo corto (“Socios”, “Rutinas”, “Progreso”).
+- Títulos de página: sustantivo corto (“Socios”, “Ventas”, “Progreso”).
 - Descripciones: una frase, máximo dos líneas.
 - Botones: verbo + objeto (“Nuevo socio”, “Guardar cambios”, “Eliminar”).
 - Estados: “Activo”, “Pausado”, “Inactivo”.

@@ -78,7 +78,7 @@ function MoreNavigationMenu({
             isMoreActive &&
               "border-secondary-foreground/40 bg-secondary text-secondary-foreground",
           )}
-          aria-label="Más: administración y cuenta"
+          aria-label="Más: catálogos y cuenta"
         >
           <Ellipsis />
           <span className="hidden sm:inline">Más</span>
@@ -93,7 +93,7 @@ function MoreNavigationMenu({
       >
         <div className="rounded-xl bg-muted/30 p-1.5">
           <p className="px-2 py-1 text-xs font-medium text-muted-foreground">
-            Administración
+            Catálogos
           </p>
           {adminNavigation.map((navigationItem) => (
             <NavLinkItem

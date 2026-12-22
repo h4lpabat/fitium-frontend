@@ -339,10 +339,8 @@ Se corrigieron los dos errores preexistentes que bloqueaban `pnpm build`:
 
 Se agrupan en el menú `Más` (`Popover`):
 
-- **Administración**
-  - Administración → `#/administracion`
+- **Catálogos**
   - Categorías → `#/categorias`
-  - Rutinas → `#/rutinas`
 - **Mi cuenta**
   - Mi cuenta → `#/mi-cuenta`
   - Cambiar contraseña → `#/mi-cuenta/contrasena`
@@ -353,7 +351,7 @@ Se agrupan en el menú `Más` (`Popover`):
 
 - `MainNav` marca la ruta activa con `aria-current="page"`.
 - Caja permanece activa en `#/cajas/historial`, `#/abrir` y `#/cerrar/:id`.
-- El menú `Más` se resalta cuando la ruta pertenece a Administración o Mi cuenta.
+- El menú `Más` se resalta cuando la ruta pertenece a Catálogos o Mi cuenta.
 - En pantallas menores a `xl`, la navegación ocupa una fila completa y se desplaza horizontalmente.
 - El menú `Más` cierra al seleccionar una opción.
 - `#/` ahora renderiza el Dashboard; el cambio de contraseña se movió a `#/mi-cuenta/contrasena`.

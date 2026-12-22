@@ -62,13 +62,22 @@ describe("navigation config", () => {
       "/planes",
     ]);
     expect(adminNavigation.map((navigationItem) => navigationItem.to)).toEqual([
-      "/administracion",
       "/categorias",
-      "/rutinas",
     ]);
     expect(accountNavigation.map((navigationItem) => navigationItem.to)).toEqual([
       "/mi-cuenta",
       "/mi-cuenta/contrasena",
     ]);
+  });
+
+  it("does not offer the removed routines and administration screens", () => {
+    const allLabels = [
+      ...primaryNavigation,
+      ...adminNavigation,
+      ...accountNavigation,
+    ].map((navigationItem) => navigationItem.label);
+
+    expect(allLabels).not.toContain("Rutinas");
+    expect(allLabels).not.toContain("Administración");
   });
 });

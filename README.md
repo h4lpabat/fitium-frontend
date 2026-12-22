@@ -58,12 +58,11 @@ frontend-fitium/
 
 ## Navegación
 
-La app usa `react-router-dom` con `HashRouter`, compatible con Tauri, y tiene cuatro vistas:
+La app usa `react-router-dom` con `HashRouter`, compatible con Tauri, y tiene tres vistas:
 
 | Ruta         | Vista    | Contenido                                                          |
 | ------------ | -------- | ------------------------------------------------------------------ |
 | `#/`         | Inicio   | Estadísticas, actividad reciente y meta semanal                    |
-| `#/rutinas`  | Rutinas  | Catálogo filtrable de rutinas de ejemplo                           |
 | `#/progreso` | Progreso | Evolución del peso, récords personales y logros                    |
 | `#/socios`   | Socios   | Tabla mock, búsqueda, diálogos de alta/edición y confirmación      |
 

@@ -7,7 +7,6 @@ import {
 import { AuthGuard } from "@/features/auth/components/auth-guard";
 import { ConnectedAppLayout } from "@/app/layout/connected-app-layout";
 import { Account } from "@/features/account/pages/account-page";
-import { Administration } from "@/features/placeholders/pages/administration";
 import { CashRegister } from "@/features/cash-register/pages/cash-register-status-page";
 import { CloseCashRegister } from "@/features/cash-register/pages/close-cash-register-page";
 import { CashRegisterHistory } from "@/features/cash-register/pages/cash-register-history-page";
@@ -24,7 +23,6 @@ import { ExpiringMembershipsPage } from "@/features/memberships/pages/expiring-m
 import { NotFoundPage } from "@/app/pages/not-found";
 import { Products } from "@/features/products/pages/products-page";
 import { RouteErrorPage } from "@/app/pages/route-error";
-import RoutinesPage from "@/features/placeholders/pages/routines";
 import { CancelSalePage } from "@/features/sales/pages/cancel-sale-page";
 import { ChargeSalePage } from "@/features/sales/pages/charge-sale-page";
 import { NewSalePage } from "@/features/sales/pages/new-sale-page";
@@ -78,10 +76,8 @@ const router = createHashRouter([
       { path: "productos", element: <Products /> },
       { path: "productos/movimientos", element: <InventoryMovements /> },
       { path: "planes", element: <MembershipPlanList /> },
-      { path: "administracion", element: <Administration /> },
       { path: "mi-cuenta", element: <Account /> },
       { path: "mi-cuenta/contrasena", element: <ChangeUserPassword /> },
-      { path: "rutinas", element: <RoutinesPage /> },
       { path: "categorias", element: <CategoryList /> },
       { path: "*", element: <NotFoundPage /> },
     ],

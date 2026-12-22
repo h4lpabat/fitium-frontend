@@ -1,13 +1,11 @@
 import type { LucideIcon } from "lucide-react";
 import {
   CreditCard,
-  Dumbbell,
   KeyRound,
   Layers,
   LayoutDashboard,
   Package,
   ReceiptText,
-  Settings,
   Tags,
   UserRound,
   Users,
@@ -33,9 +31,7 @@ const primaryNavigation: NavigationItem[] = [
 ];
 
 const adminNavigation: NavigationItem[] = [
-  { to: "/administracion", label: "Administración", icon: Settings, end: true },
   { to: "/categorias", label: "Categorías", icon: Tags, end: true },
-  { to: "/rutinas", label: "Rutinas", icon: Dumbbell, end: true },
 ];
 
 const accountNavigation: NavigationItem[] = [

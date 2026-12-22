@@ -57,7 +57,7 @@ describe("MainNav", () => {
     },
   );
 
-  it.each(["/administracion", "/mi-cuenta"])("resalta Más en %s", (route) => {
+  it.each(["/categorias", "/mi-cuenta"])("resalta Más en %s", (route) => {
     setup(route);
 
     expect(moreButton().className).toContain("bg-secondary");
@@ -89,6 +89,23 @@ describe("MainNav", () => {
     expect(
       within(dialog).getByRole("link", { name: "Categorías" }),
     ).toBeInTheDocument();
+  });
+
+  it("groups the Categorías link under Catálogos", async () => {
+    const { user } = setup("/");
+
+    await user.click(
+      screen.getByRole("button", { name: "Más: catálogos y cuenta" }),
+    );
+
+    const dialog = await screen.findByRole("dialog", { name: "Más opciones" });
+    expect(within(dialog).getByText("Catálogos")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("link", { name: "Categorías" }),
+    ).toHaveAttribute("href", "/categorias");
+    expect(
+      within(dialog).queryByRole("link", { name: /Rutinas|Administración/ }),
+    ).not.toBeInTheDocument();
   });
 
   // The account section is presentational: it receives the session via props.
