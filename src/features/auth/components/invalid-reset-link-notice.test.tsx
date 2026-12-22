@@ -19,4 +19,12 @@ describe("InvalidResetLinkNotice", () => {
       screen.getByRole("link", { name: "Volver a iniciar sesión" }),
     ).toHaveAttribute("href", "/login");
   });
+
+  it("tells a user whose password may already have changed to log in", () => {
+    renderWithProviders(<InvalidResetLinkNotice />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Si ya cambiaste la contraseña con este enlace, inicia sesión con la nueva.",
+    );
+  });
 });

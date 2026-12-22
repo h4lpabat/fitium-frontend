@@ -35,7 +35,8 @@ function InvalidResetLinkNotice({
           <TriangleAlert aria-hidden="true" />
           <AlertTitle>El enlace no es válido o ya venció</AlertTitle>
           <AlertDescription>
-            Cada enlace sirve una sola vez y dura 30 minutos.
+            Cada enlace sirve una sola vez y dura 30 minutos. Si ya
+            cambiaste la contraseña con este enlace, inicia sesión con la nueva.
           </AlertDescription>
         </Alert>
       </CardContent>
