@@ -368,7 +368,6 @@ Se agrupan en el menú `Más` (`Popover`):
 - `src/pages/administration.tsx`
 - `src/pages/account.tsx`
 - `src/pages/module-placeholder.tsx`
-- `src/components/quick-link-card.tsx`
 
 ### Verificación
 
