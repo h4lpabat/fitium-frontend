@@ -521,3 +521,39 @@ describe("InventoryMovements - sin red y recargas (pendientes 8 y 10)", () => {
     });
   });
 });
+
+describe("InventoryMovements - product search", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getProducts.mockResolvedValue([
+      { ...product, id: "prod-water", name: "Agua 600 ml" },
+      { ...product, id: "prod-protein", name: "Proteína" },
+    ]);
+    getInventoryMovements.mockResolvedValue(movements);
+  });
+
+  it("finds a product by typing part of its name", async () => {
+    const { user } = renderWithProviders(<InventoryMovements />);
+
+    const trigger = await screen.findByRole("combobox", {
+      name: "Filtrar por producto",
+    });
+    await waitFor(() => expect(trigger).toBeEnabled());
+    await user.click(trigger);
+    await user.type(
+      screen.getByRole("combobox", { name: "Buscar producto" }),
+      "prot",
+    );
+
+    expect(
+      screen.queryByRole("option", { name: "Agua 600 ml" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("option", { name: "Proteína" }));
+
+    await waitFor(() =>
+      expect(getInventoryMovements).toHaveBeenLastCalledWith(
+        expect.objectContaining({ productId: "prod-protein" }),
+      ),
+    );
+  });
+});

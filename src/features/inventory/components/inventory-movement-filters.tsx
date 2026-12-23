@@ -6,13 +6,7 @@ import { InventoryMovementTypeFilter } from "@/features/inventory/components/inv
 import type { InventoryMovementTypeFilter as TypeFilter } from "@/features/inventory/types/inventory.type";
 import { Button } from "@/shared/ui/atoms/button";
 import { Label } from "@/shared/ui/atoms/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui/molecules/select";
+import { SearchableSelect } from "@/shared/ui/molecules/searchable-select";
 import { DatePicker } from "@/shared/ui/organisms/date-picker";
 import { formatDisplayName } from "@/shared/utils/display-text";
 import { cn } from "@/shared/utils/utils";
@@ -93,27 +87,24 @@ function InventoryMovementFilters({
       <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-12">
         <div className="min-w-0 space-y-2 sm:col-span-2 xl:col-span-3">
           <Label htmlFor="inventory-product-filter">Producto</Label>
-          <Select
+          <SearchableSelect
+            id="inventory-product-filter"
+            aria-label="Filtrar por producto"
             value={productFilter}
             onValueChange={onProductFilterChange}
+            options={[
+              { value: "all", label: "Todos los productos" },
+              ...products.map((product) => ({
+                value: product.id,
+                label: formatDisplayName(product.name),
+              })),
+            ]}
+            pinnedValues={["all"]}
+            searchLabel="Buscar producto"
+            searchPlaceholder="Buscar producto…"
+            emptyMessage="Ningún producto coincide"
             disabled={isLoadingProducts || products.length === 0}
-          >
-            <SelectTrigger
-              id="inventory-product-filter"
-              className="w-full"
-              aria-label="Filtrar por producto"
-            >
-              <SelectValue placeholder="Todos los productos" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos los productos</SelectItem>
-              {products.map((product) => (
-                <SelectItem key={product.id} value={product.id}>
-                  {formatDisplayName(product.name)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         </div>
 
         <InventoryMovementTypeFilter
