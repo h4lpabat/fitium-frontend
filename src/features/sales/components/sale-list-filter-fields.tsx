@@ -76,6 +76,11 @@ function CashRegisterFilterField({
               {getCashRegisterLabel(cashRegister)}
             </SelectItem>
           ))}
+          {!isLoading && cashRegisters.length === 0 ? (
+            <SelectItem value="none-open" disabled>
+              No hubo cajas abiertas este día
+            </SelectItem>
+          ) : null}
           {isSelectedListed ? null : (
             <SelectItem value={value}>Caja seleccionada</SelectItem>
           )}

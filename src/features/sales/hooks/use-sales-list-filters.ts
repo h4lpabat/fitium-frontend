@@ -169,6 +169,7 @@ export function useSalesListFilters() {
   return {
     draft: {
       date: draftDate,
+      day: draft.day,
       cashRegisterId: draft.cashRegisterId,
       userId: draft.userId,
       status: draft.status,

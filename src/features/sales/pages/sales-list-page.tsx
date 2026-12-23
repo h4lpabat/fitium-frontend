@@ -25,6 +25,7 @@ import {
   getCustomerNamesStatus,
   summarizeSaleListRows,
 } from "../utils/sale-list";
+import { getCashRegistersOpenOnDay } from "../utils/sale-list-cash-registers";
 
 /** Stable empty list while the sales are not loaded (loading or error). */
 const NO_SALES: SaleSummaryOutput[] = [];
@@ -73,6 +74,15 @@ function SalesListPage() {
     [sales, currentUser, filters.draft.userId],
   );
 
+  const dayCashRegisters = useMemo(
+    () =>
+      getCashRegistersOpenOnDay(
+        cashRegistersQuery.data ?? [],
+        filters.draft.day,
+      ),
+    [cashRegistersQuery.data, filters.draft.day],
+  );
+
   function handleFiltersApply() {
     const isSameRequest = filters.applyFilters();
 
@@ -113,8 +123,9 @@ function SalesListPage() {
       <SaleListFilters
         date={filters.draft.date}
         onDateChange={filters.setDate}
-        cashRegisters={cashRegistersQuery.data ?? []}
-        isLoadingCashRegisters={cashRegistersQuery.isPending}
+        cashRegisters={dayCashRegisters}
+        // Without the history (loading or failed) the day cannot be judged.
+        isLoadingCashRegisters={cashRegistersQuery.data === undefined}
         cashRegisterId={filters.draft.cashRegisterId}
         onCashRegisterChange={filters.setCashRegisterId}
         users={userOptions}

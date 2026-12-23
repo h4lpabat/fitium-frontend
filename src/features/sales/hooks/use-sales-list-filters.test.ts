@@ -1,7 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { calendarDayToLocalDate } from "@/shared/utils/calendar-day";
+import {
+  calendarDayToLocalDate,
+  getBusinessCalendarDay,
+} from "@/shared/utils/calendar-day";
 
 import { useSalesListFilters } from "./use-sales-list-filters";
 
@@ -191,5 +194,15 @@ describe("useSalesListFilters", () => {
     });
     expect(result.current.draft.status).toBe("all");
     expect(result.current.hasFilters).toBe(false);
+  });
+
+  it("exposes the draft day as a calendar day", () => {
+    const { result } = renderHook(() => useSalesListFilters());
+
+    expect(result.current.draft.day).toBe(getBusinessCalendarDay());
+
+    act(() => result.current.setDate(localDateOf("2026-12-09")));
+
+    expect(result.current.draft.day).toBe("2026-12-09");
   });
 });

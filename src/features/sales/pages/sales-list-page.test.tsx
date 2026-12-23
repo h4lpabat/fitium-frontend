@@ -2,8 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuthStore } from "@/features/auth";
+import { queryKeys } from "@/shared/api/query-keys";
 import { renderWithProviders } from "@/shared/test/render";
-import { formatCurrency } from "@/shared/utils/format";
+import { formatCurrency, formatDateTime } from "@/shared/utils/format";
 
 import type { SaleSummaryOutput } from "../api/sale-response";
 import { SalesListPage } from "./sales-list-page";
@@ -398,6 +399,58 @@ describe("SalesListPage", () => {
     );
     expect(within(table).getByText("Carlos Ruiz")).toBeInTheDocument();
     expect(within(getTotalsRegion()).getByText("1")).toBeInTheDocument();
+  });
+
+  it("offers only the cash registers open on the picked day", async () => {
+    // Noon of December 9 in Bogota.
+    vi.setSystemTime(new Date("2026-12-09T17:00:00Z"));
+    getCashRegisters.mockResolvedValue([
+      {
+        id: "cash-a",
+        initialAmount: 0,
+        openedAt: "2026-12-10T13:00:00Z",
+        closedAt: "2026-12-10T22:00:00Z",
+      },
+      {
+        id: "cash-b",
+        initialAmount: 0,
+        openedAt: "2026-12-10T04:30:00Z",
+        closedAt: "2026-12-10T15:00:00Z",
+      },
+      {
+        id: "cash-c",
+        initialAmount: 0,
+        openedAt: "2026-12-08T14:00:00Z",
+        closedAt: null,
+      },
+    ]);
+    const { user } = renderPage();
+    await screen.findByRole("table", { name: "Lista de ventas del día" });
+
+    await user.click(screen.getByRole("combobox", { name: "Filtrar por caja" }));
+
+    const options = await screen.findAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "Todas las cajas",
+      `${formatDateTime(new Date("2026-12-10T04:30:00Z"))} · Cerrada`,
+      `${formatDateTime(new Date("2026-12-08T14:00:00Z"))} · Caja`,
+    ]);
+  });
+
+  it("does not claim there were no cash registers when the history fails", async () => {
+    getCashRegisters.mockRejectedValue(new Error("offline"));
+    const { queryClient } = renderPage();
+    await screen.findByRole("table", { name: "Lista de ventas del día" });
+
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState(queryKeys.cashRegisters.history())?.status,
+      ).toBe("error"),
+    );
+
+    expect(
+      screen.getByRole("combobox", { name: "Filtrar por caja" }),
+    ).toBeDisabled();
   });
 
   it("I-1: clicking the selected day again keeps the date, so the request stays bounded", async () => {
