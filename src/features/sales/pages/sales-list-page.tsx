@@ -32,10 +32,10 @@ const NO_SALES: SaleSummaryOutput[] = [];
 
 function SalesListPage() {
   const currentUser = useAuthStore((state) => state.user);
-  const filters = useSalesListFilters();
+  const cashRegistersQuery = useCashRegisterHistoryQuery();
+  const filters = useSalesListFilters(cashRegistersQuery.data);
   const salesQuery = useSalesListQuery(filters.requestFilters);
   const customersQuery = useCustomersQuery();
-  const cashRegistersQuery = useCashRegisterHistoryQuery();
 
   const sales = salesQuery.data ?? NO_SALES;
   const customerNamesStatus = getCustomerNamesStatus({

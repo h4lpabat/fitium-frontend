@@ -8,6 +8,39 @@ import {
 
 import { useSalesListFilters } from "./use-sales-list-filters";
 
+// A: only December 10. B: from 23:30 of December 9 to December 10 in Bogota.
+const cashRegisterHistory = [
+  {
+    id: "cash-a",
+    initialAmount: 0,
+    openedAt: "2026-12-10T13:00:00Z",
+    closedAt: "2026-12-10T22:00:00Z",
+  },
+  {
+    id: "cash-b",
+    initialAmount: 0,
+    openedAt: "2026-12-10T04:30:00Z",
+    closedAt: "2026-12-10T15:00:00Z",
+  },
+  {
+    id: "cash-c",
+    initialAmount: 0,
+    openedAt: "2026-12-08T14:00:00Z",
+    closedAt: null,
+  },
+];
+// Noon in Bogota.
+const NOON_DECEMBER_10 = new Date("2026-12-10T17:00:00Z");
+const NOON_DECEMBER_11 = new Date("2026-12-11T17:00:00Z");
+
+function renderOnDecember10WithRegister(cashRegisterId: string) {
+  vi.setSystemTime(NOON_DECEMBER_10);
+  const rendered = renderHook(() => useSalesListFilters(cashRegisterHistory));
+  act(() => rendered.result.current.setCashRegisterId(cashRegisterId));
+
+  return rendered;
+}
+
 // 22:00 of December 7 in Bogota, already December 8 in UTC: the list must
 // use the Bogota day whatever the machine time zone is.
 const LATE_EVENING_IN_BOGOTA = new Date("2026-12-08T03:00:00Z");
@@ -204,5 +237,58 @@ describe("useSalesListFilters", () => {
     act(() => result.current.setDate(localDateOf("2026-12-09")));
 
     expect(result.current.draft.day).toBe("2026-12-09");
+  });
+
+  it("keeps the selected register when it was also open on the new day", () => {
+    const { result } = renderOnDecember10WithRegister("cash-b");
+
+    act(() => result.current.setDate(localDateOf("2026-12-09")));
+
+    expect(result.current.draft.cashRegisterId).toBe("cash-b");
+  });
+
+  it("resets the register to all when it was closed on the new day", () => {
+    const { result } = renderOnDecember10WithRegister("cash-a");
+
+    act(() => result.current.setDate(localDateOf("2026-12-09")));
+
+    expect(result.current.draft.cashRegisterId).toBe("all");
+  });
+
+  it("resets a stale register when moving to the previous day", () => {
+    const { result } = renderOnDecember10WithRegister("cash-a");
+    act(() => {
+      result.current.applyFilters();
+    });
+
+    act(() => result.current.showPreviousDay());
+
+    expect(result.current.draft.cashRegisterId).toBe("all");
+    expect(result.current.applied.cashRegisterId).toBe("all");
+  });
+
+  it("resets a stale register when the pending toggle moves to today", () => {
+    const { result } = renderOnDecember10WithRegister("cash-a");
+    act(() => {
+      result.current.applyFilters();
+    });
+
+    vi.setSystemTime(NOON_DECEMBER_11);
+    act(() => result.current.togglePendingOnly());
+
+    expect(result.current.draft.cashRegisterId).toBe("all");
+    expect(result.current.applied.cashRegisterId).toBe("all");
+  });
+
+  it("resets a stale register when applying moves to today", () => {
+    const { result } = renderOnDecember10WithRegister("cash-a");
+
+    vi.setSystemTime(NOON_DECEMBER_11);
+    act(() => {
+      result.current.applyFilters();
+    });
+
+    expect(result.current.draft.cashRegisterId).toBe("all");
+    expect(result.current.requestFilters.cashRegisterId).toBeUndefined();
   });
 });

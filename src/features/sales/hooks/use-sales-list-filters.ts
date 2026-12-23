@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 
+import type { CashRegisterHistoryItem } from "@/features/cash-register";
 import {
   addCalendarDays,
   calendarDayToLocalDate,
@@ -10,6 +11,7 @@ import {
 import type { SaleListRangeFilters } from "../api/sale.api";
 import type { SaleStatus } from "../types/sale";
 import { ALL_USERS } from "../utils/sale-list";
+import { isCashRegisterOpenOnDay } from "../utils/sale-list-cash-registers";
 
 export type SaleListStatusFilter = SaleStatus | "all";
 
@@ -45,6 +47,28 @@ function toRequestFilters(filters: SaleListFilterValues): SaleListRangeFilters {
   };
 }
 
+/**
+ * The filters on another day: the selected cash register is kept only if it
+ * was open that day, otherwise the list would come back empty.
+ */
+function moveToDay(
+  filters: SaleListFilterValues,
+  day: string,
+  cashRegisters: CashRegisterHistoryItem[],
+): SaleListFilterValues {
+  const isStillOpen = cashRegisters.some(
+    (cashRegister) =>
+      cashRegister.id === filters.cashRegisterId &&
+      isCashRegisterOpenOnDay(cashRegister, day),
+  );
+
+  return {
+    ...filters,
+    day,
+    cashRegisterId: isStillOpen ? filters.cashRegisterId : ALL_CASH_REGISTERS,
+  };
+}
+
 /** Local `Date` shown by the date picker for a (always valid) calendar day. */
 function toPickerDate(calendarDay: string): Date {
   return calendarDayToLocalDate(calendarDay) ?? new Date();
@@ -66,7 +90,9 @@ function isSameRequest(
  * follows "today" when filters are applied after midnight. A date can never
  * be cleared: the list must never ask for every sale in the database.
  */
-export function useSalesListFilters() {
+export function useSalesListFilters(
+  cashRegisters: CashRegisterHistoryItem[] = [],
+) {
   const [businessToday, setBusinessToday] = useState(() =>
     getBusinessCalendarDay(),
   );
@@ -91,7 +117,8 @@ export function useSalesListFilters() {
     }
 
     setHasPickedDay(true);
-    setDraft((current) => ({ ...current, day: localDateToCalendarDay(date) }));
+    const pickedDay = localDateToCalendarDay(date);
+    setDraft((current) => moveToDay(current, pickedDay, cashRegisters));
   }
 
   function setCashRegisterId(cashRegisterId: string) {
@@ -114,7 +141,7 @@ export function useSalesListFilters() {
     const currentBusinessToday = getBusinessCalendarDay();
     const nextApplied = hasPickedDay
       ? draft
-      : { ...draft, day: currentBusinessToday };
+      : moveToDay(draft, currentBusinessToday, cashRegisters);
 
     setBusinessToday(currentBusinessToday);
     setDraft(nextApplied);
@@ -150,11 +177,16 @@ export function useSalesListFilters() {
     }
 
     const currentBusinessToday = getBusinessCalendarDay();
-    const nextDay = { day: currentBusinessToday, status: nextStatus };
+    const moveToToday = (current: SaleListFilterValues) =>
+      moveToDay(
+        { ...current, status: nextStatus },
+        currentBusinessToday,
+        cashRegisters,
+      );
 
     setBusinessToday(currentBusinessToday);
-    setDraft((current) => ({ ...current, ...nextDay }));
-    setApplied((current) => ({ ...current, ...nextDay }));
+    setDraft(moveToToday);
+    setApplied(moveToToday);
   }
 
   /** Empty-state action: the day before the applied one. */
@@ -162,8 +194,10 @@ export function useSalesListFilters() {
     const previousDay = addCalendarDays(applied.day, -1) ?? applied.day;
 
     setHasPickedDay(true);
-    setDraft((current) => ({ ...current, day: previousDay }));
-    setApplied((current) => ({ ...current, day: previousDay }));
+    const moveToPreviousDay = (current: SaleListFilterValues) =>
+      moveToDay(current, previousDay, cashRegisters);
+    setDraft(moveToPreviousDay);
+    setApplied(moveToPreviousDay);
   }
 
   return {
