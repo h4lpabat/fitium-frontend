@@ -437,6 +437,42 @@ describe("SalesListPage", () => {
     ]);
   });
 
+  it("keeps the picked cash register when it was also open on the new day", async () => {
+    // Noon of December 10 in Bogota.
+    vi.setSystemTime(new Date("2026-12-10T17:00:00Z"));
+    getCashRegisters.mockResolvedValue([
+      {
+        id: "cash-b",
+        initialAmount: 0,
+        openedAt: "2026-12-10T04:30:00Z",
+        closedAt: "2026-12-10T15:00:00Z",
+      },
+    ]);
+    const { user } = renderPage();
+    await screen.findByRole("table", { name: "Lista de ventas del día" });
+
+    await user.click(screen.getByRole("combobox", { name: "Filtrar por caja" }));
+    await user.click(
+      await screen.findByRole("option", {
+        name: `${formatDateTime(new Date("2026-12-10T04:30:00Z"))} · Cerrada`,
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: /^Fecha / }));
+    const previousDay = (await screen.findAllByRole("gridcell"))
+      .map((cell) => cell.querySelector("button"))
+      .find((button) => button?.textContent === "9");
+    await user.click(previousDay as HTMLButtonElement);
+    await user.click(screen.getByRole("button", { name: "Filtrar" }));
+
+    await waitFor(() =>
+      expect(getAllSales.mock.lastCall?.[0]).toEqual({
+        startDate: "2026-12-09",
+        endDate: "2026-12-09",
+        cashRegisterId: "cash-b",
+      }),
+    );
+  });
+
   it("does not claim there were no cash registers when the history fails", async () => {
     getCashRegisters.mockRejectedValue(new Error("offline"));
     const { queryClient } = renderPage();
