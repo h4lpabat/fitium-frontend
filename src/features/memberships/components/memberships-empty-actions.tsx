@@ -35,25 +35,12 @@ function CurrentMembershipsEmptyAction({
   );
 }
 
-type ExpiringMembershipsEmptyActionProps = {
+type LongestRangeEmptyActionProps = {
   isLongestRange: boolean;
   onShowLongestRange: () => void;
 };
 
-/** Widens the range to 30 days; at 30 days, goes to the current ones. */
-function ExpiringMembershipsEmptyAction({
-  isLongestRange,
-  onShowLongestRange,
-}: ExpiringMembershipsEmptyActionProps) {
-  if (!isLongestRange) {
-    return (
-      <Button type="button" variant="outline" onClick={onShowLongestRange}>
-        <CalendarRange aria-hidden="true" />
-        Ver los próximos 30 días
-      </Button>
-    );
-  }
-
+function CurrentMembershipsLink() {
   return (
     <Button asChild variant="outline">
       <Link to="/membresias/vigentes">
@@ -64,4 +51,48 @@ function ExpiringMembershipsEmptyAction({
   );
 }
 
-export { CurrentMembershipsEmptyAction, ExpiringMembershipsEmptyAction };
+/** Widens the range to 30 days; at 30 days, goes to the current ones. */
+function ExpiringMembershipsEmptyAction({
+  isLongestRange,
+  onShowLongestRange,
+}: LongestRangeEmptyActionProps) {
+  if (!isLongestRange) {
+    return (
+      <Button type="button" variant="outline" onClick={onShowLongestRange}>
+        <CalendarRange aria-hidden="true" />
+        Ver los próximos 30 días
+      </Button>
+    );
+  }
+
+  return <CurrentMembershipsLink />;
+}
+
+/** Widens the range to one year; at one year, goes to the current ones. */
+function ExpiredMembershipsEmptyAction({
+  isLongestRange,
+  isRefreshing,
+  onShowLongestRange,
+}: LongestRangeEmptyActionProps & { isRefreshing: boolean }) {
+  if (!isLongestRange) {
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        disabled={isRefreshing}
+        onClick={onShowLongestRange}
+      >
+        <CalendarRange aria-hidden="true" />
+        Buscar en el último año
+      </Button>
+    );
+  }
+
+  return <CurrentMembershipsLink />;
+}
+
+export {
+  CurrentMembershipsEmptyAction,
+  ExpiredMembershipsEmptyAction,
+  ExpiringMembershipsEmptyAction,
+};

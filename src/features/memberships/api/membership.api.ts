@@ -15,6 +15,8 @@ export type MembershipListFilters = {
   status?: MembershipStatus;
   /** Calendar day `YYYY-MM-DD`: memberships covering it, never cancelled ones. */
   activeOn?: string;
+  /** Calendar day `YYYY-MM-DD`: `endDate >= endDateFrom`, never cancelled ones. */
+  endDateFrom?: string;
   page?: number;
   pageSize?: number;
 };

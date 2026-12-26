@@ -1,26 +1,13 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { UserRound } from "lucide-react";
-import { Link } from "react-router-dom";
 
-import { Button } from "@/shared/ui/atoms/button";
 import { formatDisplayName } from "@/shared/utils/display-text";
 import { createListFeatures } from "@/shared/utils/table/list-features";
 
 import type { MembershipListRow } from "../types/membership";
+import { MembershipCustomerLink } from "./membership-customer-link";
 import { MembershipDate } from "./membership-date";
 
 const expiringMembershipFeatures = createListFeatures();
-
-/** Tells the profile links of each row apart for screen readers. */
-function getCustomerProfileLinkLabel(row: MembershipListRow): string {
-  const displayName = row.customerDisplayName;
-
-  if (!row.isCustomerFound || !displayName) {
-    return "Ver ficha del cliente";
-  }
-
-  return `Ver ficha de ${displayName}`;
-}
 
 const expiringMembershipCollator = new Intl.Collator("es", {
   sensitivity: "base",
@@ -88,17 +75,7 @@ const expiringMembershipColumns: Array<
     id: "actions",
     header: "Acciones",
     enableSorting: false,
-    cell: ({ row }) => (
-      <Button asChild variant="ghost" size="sm">
-        <Link
-          to={`/clientes/${row.original.customerId}`}
-          aria-label={getCustomerProfileLinkLabel(row.original)}
-        >
-          <UserRound aria-hidden="true" />
-          Ver ficha
-        </Link>
-      </Button>
-    ),
+    cell: ({ row }) => <MembershipCustomerLink row={row.original} />,
     meta: {
       className: "text-right",
       headerClassName: "text-right",

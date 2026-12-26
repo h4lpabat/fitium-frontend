@@ -122,6 +122,9 @@ describe("CurrentMembershipsPage", () => {
     expect(
       screen.getByRole("link", { name: "Ver membresías por vencer" }),
     ).toHaveAttribute("href", "/membresias/por-vencer");
+    expect(
+      screen.getByRole("link", { name: "Ver membresías vencidas" }),
+    ).toHaveAttribute("href", "/membresias/vencidas");
 
     const table = await screen.findByRole("table", {
       name: "Membresías vigentes en la fecha consultada",

@@ -4,9 +4,14 @@ import {
   type Customer,
 } from "@/features/customers";
 import type { MembershipPlan } from "@/features/membership-plans/types/membership-plan";
-import { addCalendarDays, formatCalendarDay } from "@/shared/utils/calendar-day";
+import {
+  addCalendarDays,
+  formatCalendarDay,
+  parseCalendarDay,
+} from "@/shared/utils/calendar-day";
 
 import type {
+  ExpiredRange,
   Membership,
   MembershipDirectoryFilters,
   MembershipListRow,
@@ -18,6 +23,12 @@ export const ALL_PLANS = "all";
 const UNAVAILABLE_CUSTOMER_NAME = "Cliente no disponible";
 
 export const EXPIRING_RANGE_OPTIONS = [3, 7, 15, 30] as const;
+
+export const EXPIRED_RANGE_OPTIONS: readonly ExpiredRange[] = [
+  7, 15, 30, 90, 365,
+];
+
+const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 
 const collator = new Intl.Collator("es", { sensitivity: "base" });
 
@@ -120,6 +131,74 @@ export function filterExpiringMemberships(
   });
 }
 
+/** Days since the last day with access; `null` if a date is invalid. */
+export function getDaysSinceExpiration(
+  endDate: string,
+  today: string,
+): number | null {
+  const lastAccessDay = getLastAccessCalendarDay(endDate);
+  const lastAccessDate = lastAccessDay ? parseCalendarDay(lastAccessDay) : null;
+  const todayDate = parseCalendarDay(today);
+
+  if (!lastAccessDate || !todayDate) {
+    return null;
+  }
+
+  return Math.round(
+    (todayDate.getTime() - lastAccessDate.getTime()) / DAY_MILLISECONDS,
+  );
+}
+
+/**
+ * Server filter of "Membresías vencidas": everything ending since the start
+ * of the range. No status is sent, so renewals come too and the customers who
+ * already renewed can be left out.
+ */
+export function getExpiredMembershipsRequestFilters(
+  today: string,
+  days: number,
+): MembershipDirectoryFilters {
+  // `endDate` is exclusive: the last day with access is the day before.
+  return { endDateFrom: addCalendarDays(today, 1 - days) ?? today };
+}
+
+/**
+ * Latest membership of each customer when it is already over and its last day
+ * with access is within the last `days` days. A customer with a running or
+ * scheduled membership is up to date, so they are not listed.
+ */
+export function filterExpiredMemberships(
+  memberships: Membership[],
+  today: string,
+  days: number,
+): Membership[] {
+  const latestByCustomer = new Map<string, Membership>();
+
+  for (const membership of memberships) {
+    const latest = latestByCustomer.get(membership.customerId);
+
+    if (
+      membership.status !== "CANCELLED" &&
+      (!latest || membership.endDate > latest.endDate)
+    ) {
+      latestByCustomer.set(membership.customerId, membership);
+    }
+  }
+
+  return [...latestByCustomer.values()].filter((membership) => {
+    const daysSinceExpiration = getDaysSinceExpiration(
+      membership.endDate,
+      today,
+    );
+
+    return (
+      daysSinceExpiration !== null &&
+      daysSinceExpiration >= 1 &&
+      daysSinceExpiration <= days
+    );
+  });
+}
+
 /** Resuelve nombres y teléfono de las membresías a partir de sus catálogos. */
 export function buildMembershipRows(
   memberships: Membership[],
@@ -145,6 +224,7 @@ export function buildMembershipRows(
         ? getCustomerDisplayName(customer)
         : UNAVAILABLE_CUSTOMER_NAME,
       isCustomerFound: customer !== undefined,
+      isCustomerInactive: customer?.status === false,
       customerPhone: customer?.phone ?? null,
       planName: plan?.name ?? "Plan no disponible",
       startDate: membership.startDate,

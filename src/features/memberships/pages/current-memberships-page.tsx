@@ -1,4 +1,4 @@
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, CalendarX } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
@@ -83,12 +83,20 @@ function CurrentMembershipsPage() {
         title="Membresías vigentes"
         description="Consulta qué clientes tenían una membresía activa en la fecha seleccionada."
         action={
-          <Button asChild variant="outline">
-            <Link to="/membresias/por-vencer">
-              <CalendarClock aria-hidden="true" />
-              Ver membresías por vencer
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="outline">
+              <Link to="/membresias/por-vencer">
+                <CalendarClock aria-hidden="true" />
+                Ver membresías por vencer
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/membresias/vencidas">
+                <CalendarX aria-hidden="true" />
+                Ver membresías vencidas
+              </Link>
+            </Button>
+          </>
         }
       />
 

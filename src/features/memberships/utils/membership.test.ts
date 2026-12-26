@@ -7,9 +7,12 @@ import type { Membership } from "../types/membership";
 import {
   buildMembershipRows,
   filterCurrentMemberships,
+  filterExpiredMemberships,
   filterExpiringMemberships,
   formatMembershipCalendarDay,
   getCurrentMembershipsRequestFilters,
+  getDaysSinceExpiration,
+  getExpiredMembershipsRequestFilters,
   getLastAccessCalendarDay,
 } from "./membership";
 
@@ -211,6 +214,7 @@ describe("filas de membresías", () => {
         customerName: "Ana Torres",
         customerDisplayName: "Ana Torres",
         isCustomerFound: true,
+        isCustomerInactive: false,
         customerPhone: "3001234567",
         planName: "Mensual",
         startDate: "2026-12-01",
@@ -233,5 +237,70 @@ describe("filas de membresías", () => {
       customerPhone: null,
       planName: "Plan no disponible",
     });
+  });
+});
+
+describe("filterExpiredMemberships", () => {
+  const today = "2026-12-07";
+
+  function getExpiredIds(memberships: Membership[], days = 7) {
+    return filterExpiredMemberships(memberships, today, days).map(
+      (expiredMembership) => expiredMembership.id,
+    );
+  }
+
+  it("includes both ends of the range and nothing outside it", () => {
+    const memberships = [
+      membership("still-valid", { customerId: "a", endDate: "2026-12-08" }),
+      membership("yesterday", { customerId: "b", endDate: "2026-12-07" }),
+      membership("oldest", { customerId: "c", endDate: "2026-12-01" }),
+      membership("too-old", { customerId: "d", endDate: "2026-11-30" }),
+    ];
+
+    expect(getExpiredIds(memberships)).toEqual(["yesterday", "oldest"]);
+  });
+
+  it("leaves out customers who renewed, even after a gap", () => {
+    expect(
+      getExpiredIds([
+        membership("expired", { endDate: "2026-12-02", status: "EXPIRED" }),
+        membership("renewed", {
+          startDate: "2026-12-05",
+          endDate: "2027-01-05",
+        }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("lists each customer once, with their latest membership", () => {
+    expect(
+      getExpiredIds([
+        membership("older", { endDate: "2026-12-02", status: "EXPIRED" }),
+        membership("latest", { endDate: "2026-12-05", status: "EXPIRED" }),
+      ]),
+    ).toEqual(["latest"]);
+  });
+
+  it("ignores cancelled renewals", () => {
+    expect(
+      getExpiredIds([
+        membership("expired", { endDate: "2026-12-02", status: "EXPIRED" }),
+        membership("cancelled", { endDate: "2027-01-05", status: "CANCELLED" }),
+      ]),
+    ).toEqual(["expired"]);
+  });
+});
+
+describe("expired membership dates", () => {
+  it("asks the server from the first exclusive end date of the range", () => {
+    expect(getExpiredMembershipsRequestFilters("2026-12-07", 7)).toEqual({
+      endDateFrom: "2026-12-01",
+    });
+  });
+
+  it("counts the days since the last day with access", () => {
+    expect(getDaysSinceExpiration("2026-12-07", "2026-12-07")).toBe(1);
+    expect(getDaysSinceExpiration("2026-11-30", "2026-12-07")).toBe(8);
+    expect(getDaysSinceExpiration("invalid", "2026-12-07")).toBeNull();
   });
 });

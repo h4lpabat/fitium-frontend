@@ -28,12 +28,14 @@ export type MembershipDirectory = {
 function toRequestFilters({
   status,
   activeOn,
+  endDateFrom,
 }: MembershipDirectoryFilters): MembershipDirectoryFilters {
   // The backend uses a strict schema: never send `undefined` keys, and keep
   // the cache key free of them too.
   return {
     ...(status === undefined ? {} : { status }),
     ...(activeOn === undefined ? {} : { activeOn }),
+    ...(endDateFrom === undefined ? {} : { endDateFrom }),
   };
 }
 

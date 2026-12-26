@@ -21,6 +21,7 @@ import { ForgotPasswordPage } from "@/features/auth/pages/forgot-password-page";
 import { Login } from "@/features/auth/pages/login-page";
 import { ResetPasswordPage } from "@/features/auth/pages/reset-password-page";
 import { CurrentMembershipsPage } from "@/features/memberships/pages/current-memberships-page";
+import { ExpiredMembershipsPage } from "@/features/memberships/pages/expired-memberships-page";
 import { ExpiringMembershipsPage } from "@/features/memberships/pages/expiring-memberships-page";
 import { NotFoundPage } from "@/app/pages/not-found";
 import { Products } from "@/features/products/pages/products-page";
@@ -82,6 +83,10 @@ const router = createHashRouter([
       {
         path: "membresias/por-vencer",
         element: <ExpiringMembershipsPage />,
+      },
+      {
+        path: "membresias/vencidas",
+        element: <ExpiredMembershipsPage />,
       },
       { path: "clientes", element: <CustomerList /> },
       { path: "clientes/:id", element: <CustomerDetail /> },
