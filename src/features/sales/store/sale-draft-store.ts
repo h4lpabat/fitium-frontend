@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { useAuthStore } from "@/features/auth";
+import { createUniqueId } from "@/shared/utils/create-unique-id";
 
 import type { SaleCartLine, SaleCatalogEntry } from "../types/sale-cart";
 import {
@@ -57,7 +58,7 @@ const useSaleDraftStore = create<SaleDraftState>()(
         set((state) => ({
           lines: addEntryToLines(state.lines, entry),
           ownerUserId: getCurrentUserId(),
-          draftId: state.draftId ?? crypto.randomUUID(),
+          draftId: state.draftId ?? createUniqueId(),
         })),
       increaseQuantity: (entryId) =>
         set((state) => ({ lines: changeLineQuantity(state.lines, entryId, 1) })),
@@ -71,7 +72,7 @@ const useSaleDraftStore = create<SaleDraftState>()(
         set((state) => ({
           lines: normalizePersistedSaleLines(lines),
           ownerUserId: getCurrentUserId(),
-          draftId: state.draftId ?? crypto.randomUUID(),
+          draftId: state.draftId ?? createUniqueId(),
         })),
       clear: () => set({ lines: [], ownerUserId: null, draftId: null }),
     }),

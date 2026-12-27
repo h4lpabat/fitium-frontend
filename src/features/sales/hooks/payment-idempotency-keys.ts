@@ -1,5 +1,7 @@
 import z from "zod";
 
+import { createUniqueId } from "@/shared/utils/create-unique-id";
+
 import { PAYMENT_METHODS, type PaymentMethod } from "../api/register-payment-response";
 
 const PAYMENT_KEYS_STORAGE_KEY = "fitium:payment-attempt-keys";
@@ -62,7 +64,7 @@ export function getPaymentIdempotencyKey(
     return storedKey.idempotencyKey;
   }
 
-  const idempotencyKey = crypto.randomUUID();
+  const idempotencyKey = createUniqueId();
   writeStoredKeys({
     ...storedKeys,
     [saleId]: { idempotencyKey, ...paymentRequest, knownPaymentIds: [...knownPaymentIds] },

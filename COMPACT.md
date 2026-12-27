@@ -60,7 +60,7 @@ Proyecto: `frontend-fitium` (Vite + React + TypeScript + Tauri). Se siguió el s
 - `GET /cash-registers/:id`
 - `PATCH /cash-registers/close/:id`
 
-Base URL: `VITE_API_URL` o `http://localhost:3000`.
+Base URL: `VITE_API_URL` o `http://localhost:3000` (en desarrollo, el puerto `3000` del equipo que sirve la página).
 
 ### Archivos principales creados/modificados
 

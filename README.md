@@ -23,6 +23,7 @@ pnpm install
 | `pnpm build`       | Compila TypeScript y genera el build de producción |
 | `pnpm preview`     | Previsualiza el build de producción                |
 | `pnpm lint`        | Ejecuta Oxlint                                     |
+| `pnpm dev:phone`   | Igual, visible desde un celular en la misma Wi-Fi (puerto `5174`) |
 | `pnpm tauri:dev`   | Inicia la app de escritorio en modo desarrollo     |
 | `pnpm tauri:build` | Genera el instalador de la app de escritorio       |
 

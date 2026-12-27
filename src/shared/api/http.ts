@@ -3,6 +3,8 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 
+import { resolveApiBaseUrl } from "./api-base-url";
+
 export type ApiResponse<T> = {
   success: boolean;
   statusCode: number;
@@ -13,7 +15,11 @@ export type ApiResponse<T> = {
   path: string;
 };
 
-const baseURL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+const baseURL = resolveApiBaseUrl({
+  configuredUrl: import.meta.env.VITE_API_URL,
+  isDevelopment: import.meta.env.DEV,
+  pageHostname: window.location.hostname,
+});
 
 /** Maximum wait per request, so the UI never hangs. */
 export const HTTP_TIMEOUT_MS = 15_000;

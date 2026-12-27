@@ -7,6 +7,7 @@ import { queryKeys } from "@/shared/api/query-keys";
 import { useToastMutation } from "@/shared/hooks/use-toast-mutation";
 import { getBusinessCalendarDay } from "@/shared/utils/calendar-day";
 import { formatCurrency } from "@/shared/utils/format";
+import { createUniqueId } from "@/shared/utils/create-unique-id";
 
 import {
   createSale,
@@ -70,7 +71,7 @@ function getAttemptIdempotencyKey(request: CreateSaleRequest): string {
     return previousRecord.attempt.idempotencyKey;
   }
 
-  return crypto.randomUUID();
+  return createUniqueId();
 }
 
 /**
