@@ -356,7 +356,7 @@ function clearSessionKeepingReason() {
 async function withRefreshLock<T>(callback: () => Promise<T>): Promise<T> {
   // Web Locks serializes the refresh across same-origin tabs. Without it, two
   // tabs can rotate the same refresh token and trigger the backend's reuse
-  // detection, which revokes every session.
+  // detection, which closes this device's session.
   if (typeof navigator !== "undefined" && navigator.locks) {
     return navigator.locks.request(REFRESH_LOCK_NAME, () => callback());
   }

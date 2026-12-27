@@ -31,7 +31,7 @@ describe("ForgotPasswordPage", () => {
         "Escribe el correo con el que entras a Fitium y te enviaremos un enlace.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("Fitium")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Fitium" })).toBeInTheDocument();
   });
 
   it("replaces the form with the neutral message and sends only once", async () => {

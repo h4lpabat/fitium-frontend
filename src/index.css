@@ -30,7 +30,10 @@
   --secondary: #dcfce7;
   --secondary-foreground: #166534;
 
-  /* Icon chips, avatars, logo. */
+  /* Logo symbol. */
+  --brand: #12a352;
+
+  /* Icon chips and avatars. */
   --accent: #e7f6ec;
   --accent-foreground: #166534;
 
@@ -81,6 +84,8 @@
 
   --secondary: #1d3a28;
   --secondary-foreground: #8ff0aa;
+
+  --brand: #1ceb63;
 
   --accent: #213328;
   --accent-foreground: #8ff0aa;
@@ -133,6 +138,8 @@
 
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-brand: var(--brand);
 
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
