@@ -79,13 +79,18 @@ function AppLayout({ accountSession }: AppLayoutProps) {
         id="contenido-principal"
         ref={mainRef}
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 px-6 py-10 outline-none [&_h1]:outline-none"
+        className="w-full flex-1 px-6 py-10 outline-none [&_h1]:outline-none"
       >
-        <Outlet />
+        {/* Padding outside the max width, as in the header, so both edges line up. */}
+        <div className="mx-auto w-full max-w-6xl">
+          <Outlet />
+        </div>
       </main>
 
-      <footer className="mx-auto w-full max-w-6xl px-6 pb-8 text-sm text-muted-foreground">
-        Fitium · Gestión integral del gimnasio
+      <footer className="px-6 pb-8 text-sm text-muted-foreground">
+        <div className="mx-auto w-full max-w-6xl">
+          Fitium · Gestión integral del gimnasio
+        </div>
       </footer>
     </div>
   )
