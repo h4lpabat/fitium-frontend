@@ -31,7 +31,7 @@ function ListDataTableToolbar({
       <h2 {...headingProps} className="sr-only">
         {title}
       </h2>
-      <div className="relative min-w-0 flex-1 sm:max-w-sm">
+      <div className="relative min-w-0 flex-1">
         {search ? (
           <TableSearchInput
             value={searchValue}

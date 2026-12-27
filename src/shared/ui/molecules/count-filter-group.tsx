@@ -40,7 +40,7 @@ function CountFilterGroup<TValue extends string>({
             aria-pressed={isSelected}
             onClick={() => onValueChange(option.value)}
             className={cn(
-              "flex min-h-11 min-w-0 flex-wrap items-baseline justify-center gap-x-1.5 border-b-2 border-transparent px-1 py-2.5 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:text-sm",
+              "flex min-h-11 min-w-0 flex-wrap content-center items-baseline justify-center gap-x-1.5 border-b-2 border-transparent px-1 py-2.5 lg:min-h-10 lg:py-1.5 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:text-sm",
               isSelected && "border-b-primary bg-muted/40 font-medium text-foreground",
             )}
           >
