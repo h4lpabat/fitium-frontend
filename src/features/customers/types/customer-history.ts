@@ -18,6 +18,7 @@ export type CustomerMembership = {
 
 export type CustomerSale = {
   id: string;
+  saleNumber: number;
   /** Fecha ISO 8601. */
   createdAt: string;
   paymentType: CustomerSaleType;

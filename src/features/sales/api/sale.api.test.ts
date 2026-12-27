@@ -13,6 +13,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 
 import { buildCancelledSaleDetailPayload } from "../test/sale-detail-fixtures";
 import {
+  findSaleByNumber,
   getAllSales,
   getAllSalesWithConsistency,
   getSaleById,
@@ -37,6 +38,7 @@ function buildSaleSummaryPayload(id: string) {
     cancelledAt: null,
     cancelledById: null,
     cancellationReason: null,
+    saleNumber: 45,
   };
 }
 
@@ -81,6 +83,24 @@ describe("getSales", () => {
         pageSize: 100,
       },
     });
+  });
+});
+
+describe("findSaleByNumber", () => {
+  it("asks for the single sale with that number", async () => {
+    get.mockResolvedValue(buildEnvelope(buildPage(["sale-1"], 1, 1)));
+
+    await expect(findSaleByNumber(45)).resolves.toMatchObject({ id: "sale-1" });
+    expect(get).toHaveBeenCalledWith("/sales", {
+      params: { saleNumber: 45, page: 1, pageSize: 1 },
+      signal: undefined,
+    });
+  });
+
+  it("resolves to null when no sale has that number", async () => {
+    get.mockResolvedValue(buildEnvelope(buildPage([], 1, 0)));
+
+    await expect(findSaleByNumber(999)).resolves.toBeNull();
   });
 });
 

@@ -12,7 +12,7 @@ import { RegisterPaymentLoadingSkeleton } from "../components/register-payment-l
 import { SaleNotFoundState } from "../components/sale-not-found-state";
 import { useSaleDetailQuery } from "../hooks/use-sale-detail-query";
 import { useUncertainPaymentReconciliation } from "../hooks/use-uncertain-payment-reconciliation";
-import { getSaleShortNumber } from "../utils/sale-list";
+import { formatSaleNumber } from "../utils/sale-number";
 
 const LOADING_LABEL = "Cargando la venta";
 
@@ -32,7 +32,7 @@ function RegisterPaymentPage() {
   // Only a loaded sale names the title: the raw URL id may not be a sale.
   const loadedSale = saleQuery.data;
   const pageTitle = loadedSale
-    ? `Registrar abono a la venta #${getSaleShortNumber(loadedSale.id)}`
+    ? `Registrar abono a la venta ${formatSaleNumber(loadedSale.saleNumber)}`
     : "Registrar abono";
   const backPath = saleId ? `/ventas/${encodeURIComponent(saleId)}` : "/ventas";
 

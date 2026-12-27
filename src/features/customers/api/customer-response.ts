@@ -34,6 +34,7 @@ const membershipResponseSchema = z.object({
 
 const saleResponseSchema = z.object({
   id: z.string().min(1),
+  saleNumber: z.number().int().positive(),
   createdAt: isoDateTimeSchema,
   paymentType: z.enum(["CASH", "INSTALLMENTS"]),
   total: z.number(),

@@ -263,7 +263,7 @@ describe("SaleDetailPage - success", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Detalle de venta #SALE-1",
+        name: "Detalle de venta V-000045",
       }),
     ).toBeInTheDocument();
     expect(

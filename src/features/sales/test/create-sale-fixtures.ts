@@ -12,6 +12,7 @@ export const CUSTOMER_ID = "c7a1c2a4-5b6d-4e8f-9a0b-1c2d3e4f5a01";
 export function buildCreatedSalePayload(overrides: Record<string, unknown> = {}) {
   return {
     id: CREATED_SALE_ID,
+    saleNumber: 45,
     cashRegisterId: OPEN_REGISTER_ID,
     customerId: CUSTOMER_ID,
     paymentType: "CASH",

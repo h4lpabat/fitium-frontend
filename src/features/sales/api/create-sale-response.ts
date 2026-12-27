@@ -36,6 +36,8 @@ const createdSaleMembershipSchema = z.object({
  */
 export const createdSaleResponseSchema = z.object({
   id: z.string().min(1),
+  /** Consecutive number, the same on every screen (shown as V-000045). */
+  saleNumber: z.number().int().positive(),
   cashRegisterId: z.string().min(1),
   customerId: z.string().nullable(),
   paymentType: z.enum(["CASH", "INSTALLMENTS"]),

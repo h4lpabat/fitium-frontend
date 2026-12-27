@@ -15,6 +15,7 @@ import { INCOMPLETE_PAYMENTS_LIST_RESPONSE_MESSAGE } from "./payment-list-respon
 const PAYMENT_PAYLOAD = {
   id: "payment-1",
   saleId: "sale-1",
+  saleNumber: 45,
   cashRegisterId: "register-1",
   userId: "user-1",
   amount: 50_000,

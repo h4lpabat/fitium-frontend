@@ -9,6 +9,8 @@ const isoDateTimeSchema = z.iso.datetime({ offset: true });
 /** Sale header returned by `GET /sales` (backend `SaleOutput`). */
 const saleSummaryResponseSchema = z.object({
   id: z.string().min(1),
+  /** Consecutive number, the same on every screen (shown as V-000045). */
+  saleNumber: z.number().int().positive(),
   cashRegisterId: z.string().min(1),
   userId: z.string().min(1),
   customerId: z.string().nullable(),

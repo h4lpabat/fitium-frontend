@@ -61,6 +61,8 @@ export type CashRegisterMovement = {
   id: string;
   kind: CashRegisterMovementKind;
   saleId: string;
+  /** Consecutive number of the sale. */
+  saleNumber: number;
   occurredAt: string | null;
   /** Integer COP collected. An installments sale without payment is worth 0. */
   amount: number;

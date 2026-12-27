@@ -47,6 +47,7 @@ const SHIFT: CashRegisterShift = {
       id: "payment-2",
       kind: "INSTALLMENT_PAYMENT",
       saleId: "bbbbbbbb-0000-4000-8000-000000000002",
+      saleNumber: 45,
       occurredAt: "2026-11-21T16:00:00Z",
       amount: 30000,
       method: "TRANSFER",
@@ -56,6 +57,7 @@ const SHIFT: CashRegisterShift = {
       id: "payment-1",
       kind: "CASH_SALE",
       saleId: "aaaaaaaa-0000-4000-8000-000000000001",
+      saleNumber: 46,
       occurredAt: "2026-11-21T15:45:00Z",
       amount: 50000,
       method: "CASH",
@@ -119,7 +121,7 @@ describe("CashRegister", () => {
     expect(
       screen.getByRole("table", { name: "Movimientos del turno" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ver venta AAAAAAAA" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Ver venta V-000046" })).toHaveAttribute(
       "href",
       "/ventas/aaaaaaaa-0000-4000-8000-000000000001",
     );

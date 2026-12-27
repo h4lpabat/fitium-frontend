@@ -158,6 +158,7 @@ describe("getCustomerHistory", () => {
       {
         id: "sale-old",
         createdAt: "2026-11-01T10:00:00.000Z",
+        saleNumber: 45,
         paymentType: "INSTALLMENTS",
         total: 200000,
         pendingBalance: 50000,
@@ -166,6 +167,7 @@ describe("getCustomerHistory", () => {
       {
         id: "sale-new",
         createdAt: "2026-11-20T10:00:00.000Z",
+        saleNumber: 45,
         paymentType: "CASH",
         total: 120000,
         pendingBalance: 0,

@@ -16,6 +16,7 @@ import { SaleListFilters } from "../components/sale-list-filters";
 import { SaleListLoadingSkeleton } from "../components/sale-list-loading-skeleton";
 import { SaleListTable } from "../components/sale-list-table";
 import { SaleListTotals } from "../components/sale-list-totals";
+import { SaleNumberSearch } from "../components/sale-number-search";
 import { useSalesListFilters } from "../hooks/use-sales-list-filters";
 import { useSalesListQuery } from "../hooks/use-sales-list-query";
 import {
@@ -117,6 +118,8 @@ function SalesListPage() {
           </div>
         }
       />
+
+      <SaleNumberSearch />
 
       {/* Outside the query states: after an error the user can still query
           another day or filter. */}

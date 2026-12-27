@@ -6,10 +6,12 @@ export const INCOMPLETE_PAYMENTS_LIST_RESPONSE_MESSAGE =
 
 const isoDateTimeSchema = z.iso.datetime({ offset: true });
 
-/** Payment returned by `GET /payments` (backend `PaymentOutput`, COP integers). */
+/** Payment returned by `GET /payments` (backend `PaymentListItemOutput`, COP integers). */
 const paymentListItemResponseSchema = z.object({
   id: z.string().min(1),
   saleId: z.string().min(1),
+  /** Consecutive number of its sale. */
+  saleNumber: z.number().int().positive(),
   /** Register that was open when the money came in. */
   cashRegisterId: z.string().min(1),
   userId: z.string().min(1),

@@ -6,7 +6,7 @@ import type {
   SaleItemOutput,
   SalePaymentOutput,
 } from "../api/sale-response";
-import { getSaleShortNumber, getSaleUserFallbackName } from "./sale-list";
+import { getShortId, getSaleUserFallbackName } from "./sale-list";
 
 const PAYMENT_METHOD_LABELS: Record<SalePaymentOutput["method"], string> = {
   CASH: "Efectivo",
@@ -39,7 +39,7 @@ export function getSaleAttendeeName(
 
 /** Short label of the cash register (registers have no sequential number). */
 export function getSaleCashRegisterLabel(cashRegisterId: string): string {
-  return `#${getSaleShortNumber(cashRegisterId)}`;
+  return `#${getShortId(cashRegisterId)}`;
 }
 
 export function getSalePaymentMethodLabel(

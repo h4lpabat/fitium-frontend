@@ -25,6 +25,7 @@ function buildSale(
     cancelledAt: null,
     cancelledById: null,
     cancellationReason: null,
+    saleNumber: 45,
     ...overrides,
   };
 }
@@ -35,6 +36,7 @@ function buildPayment(
 ): PaymentListItemOutput {
   return {
     cashRegisterId: "register-1",
+    saleNumber: 45,
     userId: "user-1",
     amount: 50_000,
     method: "CASH",
@@ -102,6 +104,7 @@ describe("buildCashRegisterMovements", () => {
         id: "sale-installments-sale",
         kind: "NO_PAYMENT_SALE",
         saleId: "installments-sale",
+        saleNumber: 45,
         occurredAt: "2026-11-21T15:10:00.000Z",
         amount: 0,
         method: null,
@@ -150,6 +153,7 @@ describe("buildCashRegisterMovements", () => {
         id: "earlier-shift-payment",
         kind: "INSTALLMENT_PAYMENT",
         saleId: "earlier-sale",
+        saleNumber: 45,
         occurredAt: "2026-11-21T15:00:00.000Z",
         amount: 50_000,
         method: "CASH",

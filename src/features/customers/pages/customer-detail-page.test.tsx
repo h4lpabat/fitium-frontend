@@ -49,6 +49,7 @@ const history = {
     {
       id: "sale-2",
       createdAt: "2026-11-10T10:00:00.000Z",
+      saleNumber: 45,
       paymentType: "INSTALLMENTS" as const,
       total: 200000,
       pendingBalance: 45000,
@@ -57,6 +58,7 @@ const history = {
     {
       id: "sale-1",
       createdAt: "2026-11-20T15:30:00.000Z",
+      saleNumber: 45,
       paymentType: "CASH" as const,
       total: 120000,
       pendingBalance: 0,
@@ -104,6 +106,7 @@ describe("CustomerDetail - historial", () => {
     const salesTable = screen.getByRole("table", {
       name: "Historial de ventas del cliente",
     });
+    expect(within(salesTable).getAllByText("V-000045")).toHaveLength(2);
     expect(within(salesTable).getByText("Contado")).toBeInTheDocument();
     expect(within(salesTable).getByText("Cuotas")).toBeInTheDocument();
     expect(within(salesTable).getByText("Pagada")).toBeInTheDocument();
@@ -195,7 +198,7 @@ describe("CustomerDetail - historial", () => {
     });
     expect(within(dialog).getByText("Cuotas")).toBeInTheDocument();
     expect(within(dialog).getAllByText("Pendiente").length).toBeGreaterThan(0);
-    expect(within(dialog).getByText("sale-2")).toBeInTheDocument();
+    expect(within(dialog).getByText("V-000045")).toBeInTheDocument();
     expect(
       within(dialog).getAllByText(/45\.000/).length,
     ).toBeGreaterThan(0);
@@ -223,7 +226,7 @@ describe("CustomerDetail - historial", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Detalle de la venta",
     });
-    expect(within(dialog).getByText("sale-2")).toBeInTheDocument();
+    expect(within(dialog).getByText("V-000045")).toBeInTheDocument();
     expect(
       within(dialog).getByRole("link", { name: "Registrar abono" }),
     ).toHaveAttribute("href", "/ventas/sale-2/abono");
@@ -241,7 +244,7 @@ describe("CustomerDetail - historial", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Detalle de la venta",
     });
-    expect(within(dialog).getByText("sale-1")).toBeInTheDocument();
+    expect(within(dialog).getByText("V-000045")).toBeInTheDocument();
     expect(
       within(dialog).queryByRole("link", { name: "Registrar abono" }),
     ).not.toBeInTheDocument();

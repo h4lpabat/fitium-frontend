@@ -10,7 +10,7 @@ import { CancelSaleContent } from "../components/cancel-sale-content";
 import { CancelSaleLoadingSkeleton } from "../components/cancel-sale-loading-skeleton";
 import { SaleNotFoundState } from "../components/sale-not-found-state";
 import { useSaleDetailQuery } from "../hooks/use-sale-detail-query";
-import { getSaleShortNumber } from "../utils/sale-list";
+import { formatSaleNumber } from "../utils/sale-number";
 
 /**
  * Cancel a sale (`/ventas/:id/anular`): what the cancellation does, the
@@ -25,7 +25,7 @@ function CancelSalePage() {
   // Only a loaded sale names the title: the raw URL id may not be a sale.
   const loadedSale = saleQuery.data;
   const pageTitle = loadedSale
-    ? `Anular venta #${getSaleShortNumber(loadedSale.id)}`
+    ? `Anular venta ${formatSaleNumber(loadedSale.saleNumber)}`
     : "Anular venta";
   const backPath = saleId ? `/ventas/${encodeURIComponent(saleId)}` : "/ventas";
 

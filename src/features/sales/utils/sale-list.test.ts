@@ -9,7 +9,7 @@ import {
   getCustomerNamesStatus,
   getSalePaidAmount,
   getSalePaymentTypeLabel,
-  getSaleShortNumber,
+  getShortId,
   summarizeSaleListRows,
 } from "./sale-list";
 
@@ -38,6 +38,7 @@ function buildSale(
     cancelledAt: null,
     cancelledById: null,
     cancellationReason: null,
+    saleNumber: 45,
     ...overrides,
   };
 }
@@ -181,6 +182,6 @@ describe("sale-list utils", () => {
   it("labels the payment type and shortens the sale id", () => {
     expect(getSalePaymentTypeLabel("CASH")).toBe("Contado");
     expect(getSalePaymentTypeLabel("INSTALLMENTS")).toBe("Abonos");
-    expect(getSaleShortNumber("abcdef12-3456")).toBe("ABCDEF12");
+    expect(getShortId("abcdef12-3456")).toBe("ABCDEF12");
   });
 });

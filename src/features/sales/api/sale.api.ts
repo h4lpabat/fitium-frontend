@@ -29,6 +29,7 @@ export type SaleListFilters = {
   customerId?: string;
   paymentType?: SalePaymentType;
   status?: SaleStatus;
+  saleNumber?: number;
   startDate?: string;
   endDate?: string;
   page?: number;
@@ -38,7 +39,7 @@ export type SaleListFilters = {
 /** Filters of `getAllSales`: always a bounded date range. */
 export type SaleListRangeFilters = Omit<
   SaleListFilters,
-  "page" | "pageSize" | "startDate" | "endDate"
+  "page" | "pageSize" | "startDate" | "endDate" | "saleNumber"
 > & {
   startDate: string;
   endDate: string;
@@ -55,6 +56,15 @@ export async function getSales(
   });
 
   return parseSalesListResponse(response.data.data);
+}
+
+/** Sale of any day with this consecutive number, or `null`. */
+export async function findSaleByNumber(
+  saleNumber: number,
+): Promise<SaleSummaryOutput | null> {
+  const salesPage = await getSales({ saleNumber, page: 1, pageSize: 1 });
+
+  return salesPage.items[0] ?? null;
 }
 
 export type SalePagesWalk = {
@@ -176,6 +186,13 @@ export function isSaleNotFoundError(error: unknown): boolean {
 export function getSaleDetailErrorMessage(
   error: unknown,
   fallback = "No se pudo cargar la venta. Inténtalo de nuevo.",
+): string {
+  return getApiErrorMessage(error, fallback);
+}
+
+export function getSaleSearchErrorMessage(
+  error: unknown,
+  fallback = "No se pudo buscar la venta. Inténtalo de nuevo.",
 ): string {
   return getApiErrorMessage(error, fallback);
 }

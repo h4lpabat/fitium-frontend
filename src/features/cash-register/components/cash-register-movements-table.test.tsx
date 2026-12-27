@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { CashRegisterMovementsTable } from "@/features/cash-register/components/cash-register-movements-table";
@@ -9,6 +9,7 @@ const COUNTED_MOVEMENT: CashRegisterMovement = {
   id: "payment-1",
   kind: "CASH_SALE",
   saleId: "abcdef12-0000-4000-8000-000000000001",
+  saleNumber: 45,
   occurredAt: "2026-11-21T15:45:00.000Z",
   amount: 50_000,
   method: "CASH",
@@ -19,6 +20,7 @@ const EXCLUDED_MOVEMENT: CashRegisterMovement = {
   id: "payment-2",
   kind: "INSTALLMENT_PAYMENT",
   saleId: "99999999-0000-4000-8000-000000000002",
+  saleNumber: 45,
   occurredAt: "2026-11-21T15:30:00.000Z",
   amount: 70_000,
   method: "TRANSFER",
@@ -41,7 +43,7 @@ describe("CashRegisterMovementsTable", () => {
     expect(within(table).getByText("Efectivo")).toBeInTheDocument();
     expect(within(table).getByText(/50\.000/)).toHaveClass("tabular-nums");
     expect(
-      within(table).getByRole("link", { name: "Ver venta ABCDEF12" }),
+      within(table).getByRole("link", { name: "Ver venta V-000045" }),
     ).toHaveAttribute("href", `/ventas/${COUNTED_MOVEMENT.saleId}`);
   });
 
@@ -55,6 +57,25 @@ describe("CashRegisterMovementsTable", () => {
     expect(
       screen.getByText(/Los pagos de ventas anuladas se muestran pero no suman/),
     ).toBeInTheDocument();
+  });
+
+  it.each(["45", "V-45", "V-000045"])("finds a sale by typing «%s»", async (text) => {
+    const { user } = renderWithProviders(
+      <CashRegisterMovementsTable
+        movements={[COUNTED_MOVEMENT, { ...EXCLUDED_MOVEMENT, saleNumber: 78 }]}
+      />,
+    );
+
+    await user.type(screen.getByRole("textbox"), text);
+
+    expect(
+      await screen.findByRole("link", { name: "Ver venta V-000045" }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("link", { name: "Ver venta V-000078" }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it("shows an empty state with a way to register the first sale", () => {

@@ -19,6 +19,7 @@ export function buildSaleDetailPayload(
     cancelledAt: null,
     cancelledById: null,
     cancellationReason: null,
+    saleNumber: 45,
     items: [
       {
         id: "item-1",

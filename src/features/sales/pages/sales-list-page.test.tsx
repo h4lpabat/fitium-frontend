@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { AxiosError, AxiosHeaders } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuthStore } from "@/features/auth";
@@ -9,7 +10,13 @@ import { formatCurrency, formatDateTime } from "@/shared/utils/format";
 import type { SaleSummaryOutput } from "../api/sale-response";
 import { SalesListPage } from "./sales-list-page";
 
-const { getAllSales, getCustomers, getCashRegisters } = vi.hoisted(() => ({
+const {
+  findSaleByNumber,
+  getAllSales,
+  getCustomers,
+  getCashRegisters,
+} = vi.hoisted(() => ({
+  findSaleByNumber: vi.fn(),
   getAllSales: vi.fn(),
   getCustomers: vi.fn(),
   getCashRegisters: vi.fn(),
@@ -19,7 +26,7 @@ vi.mock("@/features/sales/api/sale.api", async (importOriginal) => {
   const original =
     await importOriginal<typeof import("@/features/sales/api/sale.api")>();
 
-  return { ...original, getAllSales };
+  return { ...original, findSaleByNumber, getAllSales };
 });
 
 vi.mock("@/features/customers/api/customer.api", async (importOriginal) => {
@@ -89,6 +96,7 @@ function buildSale(
     cancelledAt: null,
     cancelledById: null,
     cancellationReason: null,
+    saleNumber: 45,
     ...overrides,
   };
 }
@@ -97,6 +105,7 @@ const testSales = [
   buildSale(),
   buildSale({
     id: "sale-2",
+    saleNumber: 46,
     userId: "user-2",
     customerId: "customer-2",
     paymentType: "INSTALLMENTS",
@@ -107,6 +116,7 @@ const testSales = [
   }),
   buildSale({
     id: "sale-3",
+    saleNumber: 47,
     customerId: null,
     status: "CANCELLED",
     total: 30_000,
@@ -205,7 +215,7 @@ describe("SalesListPage", () => {
         within(table).getByRole("columnheader", { name: columnName }),
       ).toBeInTheDocument();
     }
-    expect(within(table).getByText("#SALE-1")).toBeInTheDocument();
+    expect(within(table).getAllByText("V-000045").length).toBeGreaterThan(0);
     expect(within(table).getByText("María López")).toBeInTheDocument();
     expect(within(table).getByText("Carlos Ruiz")).toBeInTheDocument();
     expect(within(table).getByText("Sin cliente")).toBeInTheDocument();
@@ -340,11 +350,76 @@ describe("SalesListPage", () => {
       name: "Lista de ventas del día",
     });
     const saleLink = within(table).getByRole("link", {
-      name: "Ver venta #SALE-1",
+      name: "Ver venta V-000045",
     });
 
     expect(saleLink).toHaveAttribute("href", "/ventas/sale-1");
-    expect(saleLink).toHaveTextContent("#SALE-1");
+    expect(saleLink).toHaveTextContent("V-000045");
+  });
+
+  describe("search by sale number", () => {
+    function getNumberInput() {
+      return screen.getByRole("textbox", { name: "Número de venta" });
+    }
+
+    it("opens the sale of any day by its number", async () => {
+      findSaleByNumber.mockResolvedValue(buildSale({ id: "old-sale" }));
+      const { user } = renderPage();
+
+      await user.type(getNumberInput(), "v-45{Enter}");
+
+      expect(await screen.findByTestId("other-route")).toBeInTheDocument();
+      expect(findSaleByNumber).toHaveBeenCalledWith(45);
+    });
+
+    it("says when no sale has that number and clears it on typing", async () => {
+      findSaleByNumber.mockResolvedValue(null);
+      const { user } = renderPage();
+
+      await user.type(getNumberInput(), "999");
+      await user.click(screen.getByRole("button", { name: "Buscar venta" }));
+
+      expect(
+        await screen.findByText("No existe la venta V-000999."),
+      ).toBeInTheDocument();
+      expect(getNumberInput()).toBeInvalid();
+
+      await user.type(getNumberInput(), "9");
+      expect(getNumberInput()).toBeValid();
+    });
+
+    it("rejects an invalid number without asking the server", async () => {
+      const { user } = renderPage();
+
+      await user.type(getNumberInput(), "abc{Enter}");
+
+      expect(
+        screen.getByText("Escribe un número de venta, por ejemplo V-000045."),
+      ).toBeInTheDocument();
+      expect(findSaleByNumber).not.toHaveBeenCalled();
+    });
+
+    it("explains a failed search and lets the user try again", async () => {
+      findSaleByNumber.mockRejectedValueOnce(
+        new AxiosError("Request failed", "ERR_BAD_RESPONSE", undefined, null, {
+          status: 500,
+          statusText: "",
+          data: {},
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+        }),
+      );
+      findSaleByNumber.mockResolvedValue(buildSale());
+      const { user } = renderPage();
+
+      await user.type(getNumberInput(), "45{Enter}");
+      expect(
+        await screen.findByText("No se pudo buscar la venta. Inténtalo de nuevo."),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Buscar venta" }));
+      expect(await screen.findByTestId("other-route")).toBeInTheDocument();
+    });
   });
 
   it("R1: a failed refresh keeps the known customer names and shows no warning", async () => {

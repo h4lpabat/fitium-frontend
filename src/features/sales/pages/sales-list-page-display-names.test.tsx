@@ -75,6 +75,7 @@ beforeEach(() => {
       cancelledAt: null,
       cancelledById: null,
       cancellationReason: null,
+      saleNumber: 45,
     },
   ]);
 });

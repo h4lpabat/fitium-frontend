@@ -12,6 +12,7 @@ const CASH_MOVEMENT: CashRegisterMovement = {
   id: "payment-1",
   kind: "CASH_SALE",
   saleId: "sale-1",
+  saleNumber: 45,
   occurredAt: "2026-11-21T15:45:00.000Z",
   amount: 50_000,
   method: "CASH",

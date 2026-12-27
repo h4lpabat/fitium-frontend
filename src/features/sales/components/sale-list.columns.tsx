@@ -9,7 +9,7 @@ import {
 } from "@/shared/utils/table/list-features";
 
 import type { SaleListRow } from "../utils/sale-list";
-import { getSaleShortNumber } from "../utils/sale-list";
+import { formatSaleNumber } from "../utils/sale-number";
 import {
   SaleListPaymentTypeBadge,
   SaleListStatusBadge,
@@ -21,16 +21,15 @@ const saleListFeatures = createListFeatures();
 const saleListColumns: Array<ColumnDef<ListFeatures, SaleListRow>> = [
   {
     id: "number",
-    accessorFn: (row) => getSaleShortNumber(row.id),
+    accessorKey: "saleNumber",
     header: "#",
     cell: ({ row }) => {
-      const saleNumber = `#${getSaleShortNumber(row.original.id)}`;
+      const saleNumber = formatSaleNumber(row.original.saleNumber);
 
       return (
         <Link
           to={`/ventas/${encodeURIComponent(row.original.id)}`}
           aria-label={`Ver venta ${saleNumber}`}
-          title={row.original.id}
           className="inline-flex min-h-11 items-center rounded-sm font-medium tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           {saleNumber}

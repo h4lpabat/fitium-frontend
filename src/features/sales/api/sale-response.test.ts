@@ -25,6 +25,7 @@ function buildSaleSummaryPayload(overrides: Record<string, unknown> = {}) {
     cancelledAt: null,
     cancelledById: null,
     cancellationReason: null,
+    saleNumber: 45,
     ...overrides,
   };
 }
@@ -94,6 +95,7 @@ describe("parseSaleDetailResponse", () => {
       pendingBalance: 50_000,
       cancelledAt: null,
       cancellationReason: null,
+      saleNumber: 45,
     });
     expect(sale.items).toHaveLength(2);
     expect(sale.payments.map((payment) => payment.method)).toEqual([

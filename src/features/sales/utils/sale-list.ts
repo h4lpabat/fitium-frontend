@@ -69,8 +69,8 @@ export type SaleListTotals = {
 /** Value of the "all users" option of the user filter. */
 export const ALL_USERS = "all";
 
-/** Short readable id for the «#» column. */
-export function getSaleShortNumber(id: string): string {
+/** Short readable id of a user or cash register, which have no number. */
+export function getShortId(id: string): string {
   return id.slice(0, 8).toUpperCase();
 }
 
@@ -152,7 +152,7 @@ export function summarizeSaleListRows(
 
 /** Name shown for a user other than the session user (no users list exists). */
 export function getSaleUserFallbackName(userId: string): string {
-  return `Usuario ${getSaleShortNumber(userId)}`;
+  return `Usuario ${getShortId(userId)}`;
 }
 
 /**

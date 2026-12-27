@@ -1,6 +1,10 @@
 import { Link } from "react-router-dom";
 
-import { canSaleReceivePayment, getRegisterPaymentPath } from "@/features/sales";
+import {
+  canSaleReceivePayment,
+  formatSaleNumber,
+  getRegisterPaymentPath,
+} from "@/features/sales";
 import { Button, MoneyAmount } from "@/shared/ui";
 import { DetailDialog } from "@/shared/ui/organisms/detail-dialog";
 import type { CustomerSale } from "@/features/customers/types/customer-history";
@@ -83,7 +87,9 @@ function CustomerSaleDetailDialog({
               {
                 label: "Número de venta",
                 value: (
-                  <span className="break-all font-mono text-xs">{sale.id}</span>
+                  <span className="font-medium tabular-nums">
+                    {formatSaleNumber(sale.saleNumber)}
+                  </span>
                 ),
               },
             ]

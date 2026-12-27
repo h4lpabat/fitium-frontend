@@ -51,11 +51,13 @@ const SALE = {
   cancelledAt: null,
   cancelledById: null,
   cancellationReason: null,
+  saleNumber: 45,
 };
 
 const PAYMENT = {
   id: "payment-1",
   saleId: "sale-1",
+  saleNumber: 45,
   cashRegisterId: "register-1",
   userId: "user-1",
   amount: 50_000,
@@ -195,6 +197,7 @@ describe("getCashRegisterShift", () => {
         id: "payment-1",
         kind: "CASH_SALE",
         saleId: "sale-1",
+        saleNumber: 45,
         occurredAt: "2026-11-22T02:45:00.000Z",
         amount: 50_000,
         method: "CASH",

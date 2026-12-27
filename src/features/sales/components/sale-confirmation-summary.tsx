@@ -11,6 +11,7 @@ import { formatCurrency } from "@/shared/utils/format";
 import type { CreatedSaleOutput } from "../api/create-sale-response";
 import { getSalePaymentMethodLabel } from "../utils/sale-detail";
 import { getSalePaymentTypeLabel } from "../utils/sale-list";
+import { formatSaleNumber } from "../utils/sale-number";
 
 type SaleConfirmationSummaryProps = {
   createdSale: CreatedSaleOutput;
@@ -49,7 +50,11 @@ function SaleConfirmationSummary({ createdSale, expectedTotal }: SaleConfirmatio
               </li>
             ))}
           </ul>
-          <dl className="grid gap-4 border-t border-border/60 pt-4 sm:grid-cols-3">
+          <dl className="grid gap-4 border-t border-border/60 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+            <DetailItem
+              label="Número de venta"
+              value={<span className="font-semibold tabular-nums">{formatSaleNumber(createdSale.saleNumber)}</span>}
+            />
             <DetailItem label="Tipo de pago" value={getSalePaymentTypeLabel(createdSale.paymentType)} />
             <DetailItem label="Total" value={<MoneyAmount amount={createdSale.total} className="font-semibold" />} />
             <DetailItem label="Saldo pendiente" value={<MoneyAmount amount={createdSale.pendingBalance} />} />

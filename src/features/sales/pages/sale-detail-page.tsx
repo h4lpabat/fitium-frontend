@@ -11,7 +11,7 @@ import { SaleDetailHeaderActions } from "../components/sale-detail-header-action
 import { SaleDetailLoadingSkeleton } from "../components/sale-detail-loading-skeleton";
 import { SaleNotFoundState } from "../components/sale-not-found-state";
 import { useSaleDetailQuery } from "../hooks/use-sale-detail-query";
-import { getSaleShortNumber } from "../utils/sale-list";
+import { formatSaleNumber } from "../utils/sale-number";
 
 /**
  * Sale detail (`/ventas/:id`). Actions, when the backend would accept them:
@@ -25,7 +25,7 @@ function SaleDetailPage() {
   // Only a loaded sale names the title: the raw URL id may not be a sale.
   const loadedSale = saleQuery.data;
   const pageTitle = loadedSale
-    ? `Detalle de venta #${getSaleShortNumber(loadedSale.id)}`
+    ? `Detalle de venta ${formatSaleNumber(loadedSale.saleNumber)}`
     : "Detalle de venta";
 
   return (

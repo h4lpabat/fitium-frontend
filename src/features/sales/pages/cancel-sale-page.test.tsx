@@ -243,7 +243,7 @@ describe("CancelSalePage", () => {
     resolveCancellation(cancelledSale);
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Detalle de venta #SALE-1" }),
+      await screen.findByRole("heading", { level: 1, name: "Detalle de venta V-000045" }),
     ).toBeInTheDocument();
   });
 

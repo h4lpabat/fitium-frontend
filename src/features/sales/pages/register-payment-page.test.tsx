@@ -179,7 +179,7 @@ describe("RegisterPaymentPage", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Registrar abono a la venta #SALE-1",
+        name: "Registrar abono a la venta V-000045",
       }),
     ).toBeInTheDocument();
     const balance = await screen.findByRole("region", {
@@ -333,7 +333,7 @@ describe("RegisterPaymentPage", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Detalle de venta #SALE-1",
+        name: "Detalle de venta V-000045",
       }),
     ).toBeInTheDocument();
     const paymentHistory = screen.getByRole("table", {
@@ -507,7 +507,7 @@ describe("RegisterPaymentPage - uncertain result (timeout after sending)", () =>
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Detalle de venta #SALE-1",
+        name: "Detalle de venta V-000045",
       }),
     ).toBeInTheDocument();
     expect(registerPayment).toHaveBeenCalledTimes(1);
@@ -539,7 +539,7 @@ describe("RegisterPaymentPage - uncertain result (timeout after sending)", () =>
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Detalle de venta #SALE-1",
+        name: "Detalle de venta V-000045",
       }),
     ).toBeInTheDocument();
     expect(registerPayment).toHaveBeenCalledTimes(1);
@@ -603,7 +603,7 @@ describe("RegisterPaymentPage - uncertain result (timeout after sending)", () =>
 
     expect(await screen.findByText(NOT_IN_PAYMENTS_MESSAGE)).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { level: 1, name: "Detalle de venta #SALE-1" }),
+      screen.queryByRole("heading", { level: 1, name: "Detalle de venta V-000045" }),
     ).not.toBeInTheDocument();
   });
 
@@ -618,7 +618,7 @@ describe("RegisterPaymentPage - uncertain result (timeout after sending)", () =>
 
     expect(await screen.findByText(NOT_IN_PAYMENTS_MESSAGE)).toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { level: 1, name: "Detalle de venta #SALE-1" }),
+      screen.queryByRole("heading", { level: 1, name: "Detalle de venta V-000045" }),
     ).not.toBeInTheDocument();
   });
 
@@ -632,7 +632,7 @@ describe("RegisterPaymentPage - uncertain result (timeout after sending)", () =>
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Detalle de venta #SALE-1",
+        name: "Detalle de venta V-000045",
       }),
     ).toBeInTheDocument();
     expect(registerPayment).toHaveBeenCalledTimes(1);

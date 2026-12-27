@@ -32,6 +32,7 @@ describe("SaleConfirmationPage", () => {
     renderConfirmation(confirmation);
 
     expect(screen.getByRole("heading", { level: 1, name: "Venta registrada correctamente" })).toBeInTheDocument();
+    expect(screen.getByText("V-000045")).toBeInTheDocument();
     const lines = screen.getByRole("list", { name: "Productos vendidos" });
     expect(within(lines).getByText("Agua")).toBeInTheDocument();
     expect(within(lines).getByText("Plan mensual")).toBeInTheDocument();

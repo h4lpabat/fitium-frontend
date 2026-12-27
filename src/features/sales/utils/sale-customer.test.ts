@@ -40,6 +40,7 @@ describe("buildSaleListRows customer names", () => {
           cancelledAt: null,
           cancelledById: null,
           cancellationReason: null,
+          saleNumber: 45,
         },
       ],
       new Map([[halfUppercaseCustomer.id, halfUppercaseCustomer]]),

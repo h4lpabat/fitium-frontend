@@ -94,6 +94,7 @@ describe("SaleListTable - display names", () => {
           cancelledAt: null,
           cancelledById: null,
           cancellationReason: null,
+          saleNumber: 45,
         },
       ],
       new Map([["customer-1", shoutedCustomer]]),

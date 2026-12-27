@@ -1,5 +1,6 @@
 import { Receipt, ReceiptText } from "lucide-react";
 
+import { formatSaleNumber } from "@/features/sales";
 import {
   Button,
   MoneyAmount,
@@ -69,6 +70,7 @@ function CustomerSalesHistorySection({
           </TableCaption>
           <TableHeader>
             <TableRow>
+              <TableHead>Número</TableHead>
               <TableHead>Fecha</TableHead>
               <TableHead>Tipo</TableHead>
               <TableHead className="text-right">Total</TableHead>
@@ -84,6 +86,9 @@ function CustomerSalesHistorySection({
 
               return (
                 <TableRow key={sale.id}>
+                  <TableCell className="font-medium whitespace-nowrap tabular-nums">
+                    {formatSaleNumber(sale.saleNumber)}
+                  </TableCell>
                   <TableCell>
                     <CustomerHistoryDate value={sale.createdAt} withTime />
                   </TableCell>

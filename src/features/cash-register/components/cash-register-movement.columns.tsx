@@ -10,7 +10,7 @@ import {
   getCashRegisterMovementKindLabel,
   getCashRegisterMovementTimestamp,
 } from "@/features/cash-register/utils/cash-register-movements";
-import { getSalePaymentMethodLabel, getSaleShortNumber } from "@/features/sales";
+import { formatSaleNumber, getSalePaymentMethodLabel } from "@/features/sales";
 import { DateTimeStack } from "@/shared/ui/atoms/date-time-stack";
 import { parseApiDate } from "@/shared/utils/date";
 import { formatCurrency } from "@/shared/utils/format";
@@ -32,7 +32,10 @@ function getCashRegisterMovementSearchText(
 ): string {
   return [
     getCashRegisterMovementKindLabel(movement.kind),
-    getSaleShortNumber(movement.saleId),
+    formatSaleNumber(movement.saleNumber),
+    // Also without zeros: «45» and «V-45» find V-000045.
+    String(movement.saleNumber),
+    `V-${movement.saleNumber}`,
     getMovementMethodLabel(movement),
     formatCurrency(movement.amount),
     movement.isExcludedFromTotals ? "anulada" : "",
@@ -72,16 +75,15 @@ const cashRegisterMovementColumns: Array<
   },
   {
     id: "sale",
-    accessorFn: (movement) => getSaleShortNumber(movement.saleId),
+    accessorKey: "saleNumber",
     header: "Venta",
     cell: ({ row }) => {
-      const saleNumber = getSaleShortNumber(row.original.saleId);
+      const saleNumber = formatSaleNumber(row.original.saleNumber);
 
       return (
         <Link
           to={`/ventas/${encodeURIComponent(row.original.saleId)}`}
           aria-label={`Ver venta ${saleNumber}`}
-          title={row.original.saleId}
           className="inline-flex min-h-11 items-center rounded-sm font-medium tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           {saleNumber}
