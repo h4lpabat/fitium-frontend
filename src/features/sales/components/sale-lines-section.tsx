@@ -56,16 +56,16 @@ function SaleLinesSection({ saleItems }: SaleLinesSectionProps) {
           <TableBody>
             {saleItems.map((saleItem) => (
               <TableRow key={saleItem.id}>
-                <TableCell className="font-medium">
+                <TableCell cardSlot="title" className="font-medium">
                   {formatDisplayName(saleItem.description)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell cardLabel="Cantidad" className="text-right tabular-nums">
                   {saleItem.quantity}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell cardLabel="Precio" className="text-right">
                   <MoneyAmount amount={saleItem.unitPrice} />
                 </TableCell>
-                <TableCell className="text-right font-medium">
+                <TableCell cardSlot="highlight" className="text-right font-medium">
                   <MoneyAmount amount={saleItem.subtotal} />
                 </TableCell>
               </TableRow>

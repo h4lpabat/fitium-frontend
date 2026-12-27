@@ -48,6 +48,7 @@ const cashRegisterColumns: Array<
         {formatCashRegisterNumber(row.original.registerNumber)}
       </span>
     ),
+    meta: { cardSlot: "title" },
   },
   {
     id: "openedAt",
@@ -63,6 +64,7 @@ const cashRegisterColumns: Array<
     cell: ({ row }) => (
       <CashRegisterStatusBadge status={row.original.resolvedStatus} />
     ),
+    meta: { cardSlot: "highlight" },
   },
   {
     id: "initialAmount",
@@ -89,8 +91,8 @@ const cashRegisterColumns: Array<
       />
     ),
     meta: {
-      className: "hidden text-right lg:table-cell",
-      headerClassName: "hidden text-right lg:table-cell",
+      className: "text-right",
+      headerClassName: "text-right",
     },
   },
   {
@@ -99,10 +101,6 @@ const cashRegisterColumns: Array<
     header: "Cierre",
     enableSorting: false,
     cell: ({ row }) => renderDateCell(row.original.closedAt),
-    meta: {
-      className: "hidden md:table-cell",
-      headerClassName: "hidden md:table-cell",
-    },
   },
   {
     id: "actions",
@@ -147,6 +145,7 @@ const cashRegisterColumns: Array<
       );
     },
     meta: {
+      cardSlot: "actions",
       className: "text-right",
       headerClassName: "text-right",
     },

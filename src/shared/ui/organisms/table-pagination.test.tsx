@@ -14,6 +14,20 @@ const baseProps = {
 };
 
 describe("TablePagination", () => {
+  it("says the current page in words, for screens without room for the numbers", () => {
+    render(
+      <TablePagination
+        {...baseProps}
+        currentPage={2}
+        pageCount={5}
+        pageItems={[1, 2, 3, 4, 5]}
+        total={50}
+      />,
+    );
+
+    expect(screen.getByText("Página 2 de 5")).toBeInTheDocument();
+  });
+
   it("por defecto anuncia el rango en una región de estado", () => {
     render(<TablePagination {...baseProps} />);
 

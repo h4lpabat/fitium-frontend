@@ -72,6 +72,7 @@ const cashRegisterMovementColumns: Array<
     header: "Movimiento",
     enableSorting: false,
     cell: ({ row }) => <CashRegisterMovementKindCell movement={row.original} />,
+    meta: { cardSlot: "title" },
   },
   {
     id: "sale",
@@ -108,7 +109,7 @@ const cashRegisterMovementColumns: Array<
     accessorKey: "amount",
     header: "Monto",
     cell: ({ row }) => <CashRegisterMovementAmount movement={row.original} />,
-    meta: { className: "text-right", headerClassName: "text-right" },
+    meta: { cardSlot: "highlight", className: "text-right", headerClassName: "text-right" },
   },
 ];
 

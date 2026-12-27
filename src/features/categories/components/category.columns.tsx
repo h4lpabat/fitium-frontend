@@ -38,12 +38,14 @@ export const categoryColumns: Array<
     cell: ({ row }) => (
       <EntityNameCell icon={Tag} name={formatDisplayName(row.original.name)} />
     ),
+    meta: { cardSlot: "title" },
   },
   {
     id: "status",
     header: "Estado",
     enableSorting: false,
     cell: ({ row }) => <CategoryStatusBadge status={row.original.status} />,
+    meta: { cardSlot: "highlight" },
   },
   {
     id: "actions",
@@ -60,6 +62,7 @@ export const categoryColumns: Array<
       />
     ),
     meta: {
+      cardSlot: "actions",
       className: "text-right",
       headerClassName: "text-right",
     },

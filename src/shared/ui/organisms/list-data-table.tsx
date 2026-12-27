@@ -5,6 +5,7 @@ import type { ComponentProps, ReactNode } from "react";
 import type { EmptyTableMeta } from "@/shared/utils/table/list-features";
 import { SortableTableHeader } from "@/shared/ui/molecules/sortable-table-header";
 import { ListDataTableHeader } from "@/shared/ui/organisms/list-data-table-header";
+import { ListSortControl } from "@/shared/ui/organisms/list-sort-control";
 import { TablePagination } from "@/shared/ui/organisms/table-pagination";
 import { TableStatus } from "@/shared/ui/atoms/table-status";
 import { formatResultCount } from "@/shared/utils/table/format-result-count";
@@ -17,6 +18,7 @@ import {
   TableRow,
 } from "@/shared/ui/atoms/table";
 import type { ListTableController } from "@/shared/hooks/use-list-table";
+import { getColumnCardLabel } from "@/shared/utils/table/column-card-label";
 import { getPageRange } from "@/shared/utils/table/page-range";
 import { getPageItems } from "@/shared/utils/table/pagination";
 import { cn } from "@/shared/utils/utils";
@@ -61,7 +63,7 @@ type ListDataTableProps<
 /**
  * List table container (UI_RULES 7.5 and 8): inner header with title,
  * subtitle, search and actions; table with a sortable header; empty state;
- * and a footer with range and pagination.
+ * and a footer with range and pagination. Below `lg` the rows become cards.
  *
  * `TableStatus` is the ONLY live region: it announces the count and, with
  * more than one page, the visible range; its `announceKey` combines search,
@@ -148,6 +150,7 @@ function ListDataTable<
         />
       ) : (
         <>
+          {filteredCount > 1 ? <ListSortControl table={table} /> : null}
           <Table containerClassName="rounded-none bg-transparent shadow-none ring-0">
             {caption ? (
               <TableCaption className="sr-only">{caption}</TableCaption>
@@ -160,6 +163,8 @@ function ListDataTable<
                     <TableCell
                       key={cell.id}
                       className={cell.column.columnDef.meta?.className}
+                      cardSlot={cell.column.columnDef.meta?.cardSlot}
+                      cardLabel={getColumnCardLabel(cell.column.columnDef)}
                     >
                       <table.FlexRender cell={cell} />
                     </TableCell>

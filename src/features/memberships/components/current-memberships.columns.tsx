@@ -29,6 +29,7 @@ const currentMembershipColumns: Array<
         {row.original.customerDisplayName}
       </span>
     ),
+    meta: { cardSlot: "title" },
   },
   {
     id: "plan",

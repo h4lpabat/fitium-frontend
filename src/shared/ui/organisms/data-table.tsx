@@ -156,8 +156,17 @@ function DataTable<T>({
             <TableBody>
               {pageRows.map((row) => (
                 <TableRow key={getRowId(row)}>
-                  {columns.map((column) => (
-                    <TableCell key={column.id} className={column.className}>
+                  {columns.map((column, columnIndex) => (
+                    <TableCell
+                      key={column.id}
+                      className={column.className}
+                      cardSlot={columnIndex === 0 ? "title" : "detail"}
+                      cardLabel={
+                        typeof column.header === "string"
+                          ? column.header
+                          : undefined
+                      }
+                    >
                       {column.cell(row)}
                     </TableCell>
                   ))}

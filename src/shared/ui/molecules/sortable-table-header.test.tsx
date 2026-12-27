@@ -74,10 +74,7 @@ describe("SortableTableHeader", () => {
   it("aplica meta.headerClassName al encabezado", () => {
     render(<Harness />);
 
-    expect(screen.getByRole("columnheader", { name: "Estado" })).toHaveClass(
-      "hidden",
-      "md:table-cell",
-    );
+    expect(screen.getByRole("columnheader", { name: "Estado" })).toHaveClass("text-right");
   });
 
   it("los iconos de orden son decorativos y no usan opacidad (contraste ≥ 3:1)", async () => {

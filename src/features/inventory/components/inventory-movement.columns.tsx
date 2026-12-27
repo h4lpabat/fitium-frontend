@@ -58,6 +58,7 @@ const inventoryMovementColumns: Array<
         {formatDisplayName(row.original.productName)}
       </span>
     ),
+    meta: { cardSlot: "title" },
   },
   {
     id: "type",
@@ -76,6 +77,7 @@ const inventoryMovementColumns: Array<
       <InventoryMovementQuantity quantity={row.original.quantity} />
     ),
     meta: {
+      cardSlot: "highlight",
       className: "text-right",
       headerClassName: "text-right",
     },

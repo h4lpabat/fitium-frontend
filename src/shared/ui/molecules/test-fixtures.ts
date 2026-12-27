@@ -27,8 +27,8 @@ export const personColumns: Array<
     enableSorting: false,
     cell: ({ row }) => (row.original.active ? "Activo" : "Inactivo"),
     meta: {
-      className: "hidden md:table-cell",
-      headerClassName: "hidden md:table-cell",
+      className: "text-right",
+      headerClassName: "text-right",
     },
   },
 ];

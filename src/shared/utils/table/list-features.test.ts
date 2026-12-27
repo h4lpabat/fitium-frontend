@@ -43,7 +43,7 @@ describe("createListFeatures", () => {
     const column: ColumnDef<Features, Item> = {
       id: "name",
       accessorKey: "name",
-      meta: { className: "hidden md:table-cell", headerClassName: "text-right" },
+      meta: { className: "text-right", headerClassName: "text-right" },
       cell: ({ table }) => {
         expectTypeOf(table.options.meta).toEqualTypeOf<
           ItemTableMeta | undefined

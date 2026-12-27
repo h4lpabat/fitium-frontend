@@ -47,6 +47,7 @@ const expiredMembershipColumns: Array<
         ) : null}
       </div>
     ),
+    meta: { cardSlot: "title" },
   },
   {
     id: "plan",
@@ -101,6 +102,7 @@ const expiredMembershipColumns: Array<
     enableSorting: false,
     cell: ({ row }) => <MembershipCustomerLink row={row.original} />,
     meta: {
+      cardSlot: "actions",
       className: "text-right",
       headerClassName: "text-right",
     },

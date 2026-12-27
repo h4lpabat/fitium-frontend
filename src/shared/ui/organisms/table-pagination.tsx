@@ -81,13 +81,17 @@ function TablePagination({
               />
             </PaginationItem>
 
+            <PaginationItem className="px-1 text-sm text-muted-foreground tabular-nums sm:hidden">
+              Página {currentPage} de {pageCount}
+            </PaginationItem>
+
             {pageItems.map((item, index) =>
               item === "ellipsis" ? (
-                <PaginationItem key={`ellipsis-${index}`}>
+                <PaginationItem key={`ellipsis-${index}`} className="max-sm:hidden">
                   <PaginationEllipsis />
                 </PaginationItem>
               ) : (
-                <PaginationItem key={item}>
+                <PaginationItem key={item} className="max-sm:hidden">
                   <PaginationLink
                     isActive={item === currentPage}
                     aria-label={`Ir a la página ${item}`}

@@ -86,13 +86,13 @@ function PaymentHistorySection({ payments }: PaymentHistorySectionProps) {
           <TableBody>
             {sortedPayments.map((payment) => (
               <TableRow key={payment.id}>
-                <TableCell>
+                <TableCell cardLabel="Fecha">
                   <PaymentDate createdAt={payment.createdAt} />
                 </TableCell>
-                <TableCell className="font-medium">
+                <TableCell cardSlot="title" className="font-medium">
                   {getSalePaymentMethodLabel(payment.method)}
                 </TableCell>
-                <TableCell className="text-right font-medium">
+                <TableCell cardSlot="highlight" className="text-right font-medium">
                   <MoneyAmount amount={payment.amount} />
                 </TableCell>
               </TableRow>

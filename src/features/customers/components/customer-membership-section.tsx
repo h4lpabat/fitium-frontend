@@ -58,16 +58,16 @@ function CustomerMembershipSection({
           </TableHeader>
           <TableBody>
             <TableRow>
-              <TableCell className="font-medium">
+              <TableCell cardSlot="title" className="font-medium">
                 {formatDisplayName(membership.planName)}
               </TableCell>
-              <TableCell>
+              <TableCell cardLabel="Inicio">
                 <CustomerMembershipDate value={membership.startDate} />
               </TableCell>
-              <TableCell>
+              <TableCell cardLabel="Válida hasta">
                 <CustomerMembershipDate value={membership.endDate} isExclusiveEnd />
               </TableCell>
-              <TableCell>
+              <TableCell cardSlot="highlight">
                 <CustomerMembershipStatusBadge status={membership.status} />
               </TableCell>
             </TableRow>

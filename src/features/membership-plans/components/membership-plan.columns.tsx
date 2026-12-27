@@ -46,6 +46,7 @@ export const planColumns: Array<ColumnDef<typeof planFeatures, MembershipPlan>> 
       cell: ({ row }) => (
         <EntityNameCell icon={Tag} name={formatDisplayName(row.original.name)} />
       ),
+      meta: { cardSlot: "title" },
     },
     {
       id: "price",
@@ -55,6 +56,7 @@ export const planColumns: Array<ColumnDef<typeof planFeatures, MembershipPlan>> 
         <PlanPrice price={row.original.price} className="font-medium" />
       ),
       meta: {
+        cardSlot: "highlight",
         className: "text-right",
         headerClassName: "text-right",
       },
@@ -92,6 +94,7 @@ export const planColumns: Array<ColumnDef<typeof planFeatures, MembershipPlan>> 
         />
       ),
       meta: {
+        cardSlot: "actions",
         className: "text-right",
         headerClassName: "text-right",
       },

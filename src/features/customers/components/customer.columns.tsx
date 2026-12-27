@@ -56,15 +56,14 @@ export const customerColumns: Array<
         name={
           <Link
             to={`/clientes/${row.original.id}`}
-            className="underline-offset-4 hover:underline focus-visible:underline"
+            className="underline-offset-4 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center hover:underline focus-visible:underline"
           >
             {getCustomerDisplayName(row.original)}
           </Link>
         }
-        subtitle={row.original.phone ?? row.original.email ?? undefined}
-        subtitleClassName="sm:hidden"
       />
     ),
+    meta: { cardSlot: "title" },
   },
   {
     id: "email",
@@ -80,10 +79,6 @@ export const customerColumns: Array<
         {row.original.email || "—"}
       </span>
     ),
-    meta: {
-      className: "hidden md:table-cell",
-      headerClassName: "hidden md:table-cell",
-    },
   },
   {
     id: "phone",
@@ -99,10 +94,6 @@ export const customerColumns: Array<
         {row.original.phone || "—"}
       </span>
     ),
-    meta: {
-      className: "hidden sm:table-cell",
-      headerClassName: "hidden sm:table-cell",
-    },
   },
   {
     id: "status",
@@ -110,6 +101,7 @@ export const customerColumns: Array<
     header: "Estado",
     enableSorting: false,
     cell: ({ row }) => <CustomerStatusBadge status={row.original.status} />,
+    meta: { cardSlot: "highlight" },
   },
   {
     id: "actions",
@@ -126,6 +118,7 @@ export const customerColumns: Array<
       />
     ),
     meta: {
+      cardSlot: "actions",
       className: "text-right",
       headerClassName: "text-right",
     },

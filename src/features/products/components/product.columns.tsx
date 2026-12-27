@@ -52,10 +52,9 @@ export const productColumns: Array<
       <EntityNameCell
         icon={Package}
         name={formatDisplayName(row.original.name)}
-        subtitle={formatDisplayName(row.original.category.name)}
-        subtitleClassName="sm:hidden"
       />
     ),
+    meta: { cardSlot: "title" },
   },
   {
     id: "category",
@@ -69,15 +68,11 @@ export const productColumns: Array<
     cell: ({ row }) => (
       <Badge
         variant="outline"
-        className="border-transparent bg-muted/60 text-muted-foreground"
+        className="border-transparent bg-muted/60 text-muted-foreground max-lg:h-auto max-lg:min-w-0 max-lg:shrink max-lg:whitespace-normal"
       >
         {formatDisplayName(row.original.category.name)}
       </Badge>
     ),
-    meta: {
-      className: "hidden sm:table-cell",
-      headerClassName: "hidden sm:table-cell",
-    },
   },
   {
     id: "status",
@@ -101,6 +96,7 @@ export const productColumns: Array<
       <ProductPrice price={row.original.price} className="font-medium" />
     ),
     meta: {
+      cardSlot: "highlight",
       className: "text-right",
       headerClassName: "text-right",
     },
@@ -127,6 +123,7 @@ export const productColumns: Array<
       <ProductActionsCell product={row.original} meta={table.options.meta} />
     ),
     meta: {
+      cardSlot: "actions",
       className: "text-right",
       headerClassName: "text-right",
     },

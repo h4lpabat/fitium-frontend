@@ -1,4 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
+import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { MoneyAmount } from "@/shared/ui";
@@ -30,12 +31,18 @@ const saleListColumns: Array<ColumnDef<ListFeatures, SaleListRow>> = [
         <Link
           to={`/ventas/${encodeURIComponent(row.original.id)}`}
           aria-label={`Ver venta ${saleNumber}`}
-          className="inline-flex min-h-11 items-center rounded-sm font-medium tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          // The link covers the whole card on narrow screens.
+          className="inline-flex min-h-11 items-center gap-1 rounded-sm max-lg:-my-2 max-lg:after:absolute max-lg:after:inset-0 max-lg:after:rounded-xl font-medium tabular-nums underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           {saleNumber}
+          <ChevronRight
+            className="size-4 text-muted-foreground lg:hidden"
+            aria-hidden="true"
+          />
         </Link>
       );
     },
+    meta: { cardSlot: "title", cardLabel: "Número de venta" },
   },
   {
     id: "createdAt",
@@ -92,6 +99,7 @@ const saleListColumns: Array<ColumnDef<ListFeatures, SaleListRow>> = [
       <MoneyAmount amount={row.original.total} className="font-medium" />
     ),
     meta: {
+      cardSlot: "highlight",
       className: "text-right",
       headerClassName: "text-right",
     },

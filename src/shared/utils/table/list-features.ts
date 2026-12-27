@@ -10,12 +10,19 @@ import {
   tableFeatures,
 } from "@tanstack/react-table";
 
-/** Meta de columna común a todas las listas (clases responsive de celda y cabecera). */
+/** Place of the column in the card that replaces the row on narrow screens. */
+export type ListColumnCardSlot = "title" | "highlight" | "detail" | "actions";
+
+/** Meta de columna común a todas las listas (clases y lugar en la tarjeta; `hidden` no oculta en la tarjeta). */
 export type ListColumnMeta = {
-  /** Clases de la celda (p. ej. `hidden md:table-cell`, `text-right`). */
+  /** Clases de la celda (p. ej. `text-right`). */
   className?: string;
   /** Clases del encabezado `th`. */
   headerClassName?: string;
+  /** Slot in the card (`detail`, with its label, by default). */
+  cardSlot?: ListColumnCardSlot;
+  /** Name in the card and in the sort control, when the header is not enough. */
+  cardLabel?: string;
 };
 
 /** Meta de tabla por defecto cuando la lista no necesita callbacks. */

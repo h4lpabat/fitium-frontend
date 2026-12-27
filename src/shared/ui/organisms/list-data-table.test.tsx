@@ -128,7 +128,7 @@ describe("ListDataTable", () => {
     render(<Harness />);
 
     const cells = within(bodyRows()[0]).getAllByRole("cell");
-    expect(cells[1]).toHaveClass("hidden", "md:table-cell");
+    expect(cells[1]).toHaveClass("text-right");
   });
 
   it("el caption es opcional (solo categorías y planes lo tienen)", () => {
@@ -268,5 +268,28 @@ describe("ListDataTable", () => {
     expect(bodyRows()[0]).toHaveTextContent("Ana Torres");
     await user.click(screen.getByRole("button", { name: /Nombre/ }));
     expect(bodyRows()[0]).toHaveTextContent("Víctor Molina");
+  });
+
+  it("names each cell with its column, for the cards of narrow screens", () => {
+    render(<Harness />);
+    const firstRowCells = within(screen.getAllByRole("row")[1]).getAllByRole(
+      "cell",
+    );
+
+    expect(
+      firstRowCells.map((cell) => cell.getAttribute("data-card-label")),
+    ).toEqual(["Nombre", "Estado"]);
+  });
+
+  it("offers the sort control only when there is something to sort", () => {
+    const { rerender } = render(<Harness />);
+    expect(
+      screen.getByRole("combobox", { name: "Ordenar por" }),
+    ).toBeInTheDocument();
+
+    rerender(<Harness data={people.slice(0, 1)} />);
+    expect(
+      screen.queryByRole("combobox", { name: "Ordenar por" }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -15,31 +15,11 @@ describe("EntityNameCell", () => {
     expect(tile?.querySelector("svg")).not.toBeNull();
   });
 
-  it("sin subtítulo el nombre no se trunca (categorías y planes)", () => {
+  it("el nombre no se trunca (categorías y planes)", () => {
     render(<EntityNameCell icon={Tag} name="Un nombre muy largo" />);
 
     expect(screen.getByText("Un nombre muy largo")).not.toHaveClass(
       "truncate",
-    );
-  });
-
-  it("con subtítulo trunca ambas líneas y aplica la clase del subtítulo (productos)", () => {
-    render(
-      <EntityNameCell
-        icon={Tag}
-        name="Agua 500 ml"
-        subtitle="Bebidas"
-        subtitleClassName="sm:hidden"
-      />,
-    );
-
-    expect(screen.getByText("Agua 500 ml")).toHaveClass("truncate");
-    const subtitle = screen.getByText("Bebidas");
-    expect(subtitle).toHaveClass(
-      "truncate",
-      "text-xs",
-      "text-muted-foreground",
-      "sm:hidden",
     );
   });
 });

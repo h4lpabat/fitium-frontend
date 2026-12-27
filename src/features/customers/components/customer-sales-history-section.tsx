@@ -86,28 +86,28 @@ function CustomerSalesHistorySection({
 
               return (
                 <TableRow key={sale.id}>
-                  <TableCell className="font-medium whitespace-nowrap tabular-nums">
+                  <TableCell cardSlot="title" className="font-medium whitespace-nowrap tabular-nums">
                     {formatSaleNumber(sale.saleNumber)}
                   </TableCell>
-                  <TableCell>
+                  <TableCell cardLabel="Fecha">
                     <CustomerHistoryDate value={sale.createdAt} withTime />
                   </TableCell>
-                  <TableCell>
+                  <TableCell cardLabel="Tipo">
                     <CustomerSaleTypeBadge type={sale.paymentType} />
                   </TableCell>
-                  <TableCell className="text-right font-medium">
+                  <TableCell cardSlot="highlight" className="text-right font-medium">
                     <MoneyAmount amount={sale.total} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell cardLabel="Saldo" className="text-right">
                     <MoneyAmount
                       amount={sale.pendingBalance}
                       tone={sale.pendingBalance > 0 ? "negative" : "positive"}
                     />
                   </TableCell>
-                  <TableCell>
+                  <TableCell cardLabel="Estado">
                     <CustomerSaleStatusBadge status={sale.status} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell cardSlot="actions" className="text-right">
                     <Button
                       variant="ghost"
                       size="sm"

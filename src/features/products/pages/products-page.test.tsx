@@ -114,7 +114,7 @@ function visibleNames() {
     .slice(1)
     .map(
       (row) =>
-        within(row).getAllByRole("cell")[0].querySelector("p")?.textContent,
+        within(row).getAllByRole("cell")[0].textContent,
     );
 }
 

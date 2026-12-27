@@ -1,6 +1,6 @@
 import { Skeleton } from "@/shared/ui/atoms/skeleton";
+import { TableLoadingSkeleton } from "@/shared/ui/molecules/table-loading-skeleton";
 
-const SKELETON_ROW_COUNT = 5;
 /** Columns of the sales table: #, Hora, Cliente, Tipo, Total, Estado. */
 const SALE_LIST_COLUMN_COUNT = 6;
 const TOTALS_CARD_COUNT = 3;
@@ -11,11 +11,6 @@ const TOTALS_CARD_COUNT = 3;
  * sales arrive.
  */
 function SaleListLoadingSkeleton() {
-  const columnIndexes = Array.from(
-    { length: SALE_LIST_COLUMN_COUNT },
-    (_, i) => i,
-  );
-  const rowIndexes = Array.from({ length: SKELETON_ROW_COUNT }, (_, i) => i);
   const totalsCardIndexes = Array.from(
     { length: TOTALS_CARD_COUNT },
     (_, i) => i,
@@ -30,25 +25,7 @@ function SaleListLoadingSkeleton() {
     >
       <span className="sr-only">Estamos consultando las ventas del día.</span>
 
-      <div
-        aria-hidden="true"
-        className="space-y-4 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.04]"
-      >
-        <Skeleton className="h-5 w-48" />
-        {rowIndexes.map((rowIndex) => (
-          <div
-            key={rowIndex}
-            className="grid gap-4"
-            style={{
-              gridTemplateColumns: `repeat(${SALE_LIST_COLUMN_COUNT}, minmax(0, 1fr))`,
-            }}
-          >
-            {columnIndexes.map((columnIndex) => (
-              <Skeleton key={columnIndex} className="h-6" />
-            ))}
-          </div>
-        ))}
-      </div>
+      <TableLoadingSkeleton columnCount={SALE_LIST_COLUMN_COUNT} />
 
       <div aria-hidden="true" className="grid gap-4 sm:grid-cols-3">
         {totalsCardIndexes.map((cardIndex) => (
