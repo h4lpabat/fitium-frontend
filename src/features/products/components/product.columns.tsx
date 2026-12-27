@@ -1,17 +1,17 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Package } from "lucide-react";
 
-import { EntityNameCell } from "@/shared/ui/molecules/entity-name-cell";
+import { DenseNameCell } from "@/shared/ui/molecules/dense-name-cell";
 import {
   ProductPrice,
   ProductStatusBadge,
   ProductStockBadge,
+  ProductStockLine,
 } from "@/features/products/components/product-values";
-import { Badge } from "@/shared/ui";
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 
 import { formatDisplayName } from "@/shared/utils/display-text";
 import { createListFeatures } from "@/shared/utils/table/list-features";
+import { cn } from "@/shared/utils/utils";
 import { ProductActionsCell } from "./product-actions-cell";
 
 /**
@@ -48,10 +48,24 @@ export const productColumns: Array<
     header: "Producto",
     sortFn: (first, second) =>
       productCollator.compare(first.original.name, second.original.name),
-    cell: ({ row }) => (
-      <EntityNameCell
-        icon={Package}
-        name={formatDisplayName(row.original.name)}
+    cell: ({ row, table }) => (
+      <DenseNameCell
+        renderName={(className) => (
+          <button
+            type="button"
+            className={cn(
+              "cursor-pointer text-left max-lg:block max-lg:max-w-full max-lg:truncate",
+              className,
+            )}
+            onClick={(event) =>
+              table.options.meta?.onSelectProduct(row.original, event.currentTarget)
+            }
+          >
+            {formatDisplayName(row.original.name)}
+          </button>
+        )}
+        secondary={<ProductStockLine product={row.original} />}
+        secondarySlot="row-stock"
       />
     ),
     meta: { cardSlot: "title" },
@@ -66,13 +80,11 @@ export const productColumns: Array<
         second.original.category.name,
       ),
     cell: ({ row }) => (
-      <Badge
-        variant="outline"
-        className="border-transparent bg-muted/60 text-muted-foreground max-lg:h-auto max-lg:min-w-0 max-lg:shrink max-lg:whitespace-normal"
-      >
+      <span className="text-muted-foreground">
         {formatDisplayName(row.original.category.name)}
-      </Badge>
+      </span>
     ),
+    meta: { className: "max-lg:hidden" },
   },
   {
     id: "status",
@@ -84,7 +96,7 @@ export const productColumns: Array<
       </div>
     ),
     meta: {
-      className: "whitespace-nowrap",
+      className: "whitespace-nowrap max-lg:hidden",
       headerClassName: "whitespace-nowrap",
     },
   },
@@ -107,11 +119,11 @@ export const productColumns: Array<
     header: "Stock",
     cell: ({ row }) => (
       <div className="flex justify-end">
-        <ProductStockBadge stock={row.original.stock} />
+        <ProductStockBadge product={row.original} />
       </div>
     ),
     meta: {
-      className: "text-right",
+      className: "text-right tabular-nums max-lg:hidden",
       headerClassName: "text-right",
     },
   },

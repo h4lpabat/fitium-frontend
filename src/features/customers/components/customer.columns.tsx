@@ -1,6 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Link } from "react-router-dom";
 
+import { DenseNameCell } from "@/shared/ui/molecules/dense-name-cell";
 import { createListFeatures } from "@/shared/utils/table/list-features";
 import type {
   Customer,
@@ -50,23 +51,17 @@ export const customerColumns: Array<
         getCustomerFullName(second.original),
       ),
     cell: ({ row }) => (
-      <>
-        <p className="font-medium text-foreground max-lg:truncate">
-          {/* Below `lg` the link covers the row: tapping it opens the customer. */}
-          <Link
-            to={getCustomerDetailPath(row.original.id)}
-            className="underline-offset-4 outline-none hover:underline focus-visible:underline max-lg:after:absolute max-lg:after:inset-0 max-lg:focus-visible:after:ring-2 max-lg:focus-visible:after:ring-ring max-lg:focus-visible:after:ring-inset lg:rounded-sm lg:focus-visible:ring-2 lg:focus-visible:ring-ring"
-          >
+      <DenseNameCell
+        renderName={(className) => (
+          <Link to={getCustomerDetailPath(row.original.id)} className={className}>
             {getCustomerDisplayName(row.original)}
           </Link>
-        </p>
-        <p
-          data-slot="row-contact"
-          className="truncate text-xs text-muted-foreground lg:hidden"
-        >
-          {row.original.phone || row.original.email || "Sin datos de contacto"}
-        </p>
-      </>
+        )}
+        secondary={
+          row.original.phone || row.original.email || "Sin datos de contacto"
+        }
+        secondarySlot="row-contact"
+      />
     ),
     meta: { cardSlot: "title" },
   },

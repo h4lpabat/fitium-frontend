@@ -38,7 +38,7 @@ function ProductDetailSummary({ product }: { product: ProductWithCategoryRow }) 
         <p className="text-xs font-medium text-muted-foreground">
           Estado del stock
         </p>
-        <ProductStockBadge stock={product.stock} />
+        <ProductStockBadge product={product} />
       </div>
     </div>
   );

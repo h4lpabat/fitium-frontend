@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 
-import { filterProductsByCategory, getProductStats } from "./product-stats";
+import {
+  filterProductsByAvailability,
+  filterProductsByCategory,
+  getInventoryValue,
+  getProductAvailabilityOptions,
+} from "./product-stats";
 
 function buildProduct(
   overrides: Partial<ProductWithCategoryRow>,
@@ -18,44 +23,44 @@ function buildProduct(
   };
 }
 
-describe("getProductStats", () => {
-  it("returns zeros for an empty catalog", () => {
-    expect(getProductStats([])).toEqual({
-      productCount: 0,
-      categoryCount: 0,
-      inventoryValue: 0,
-      lowStockCount: 0,
-    });
+describe("getInventoryValue", () => {
+  it("adds price by stock of the active products only", () => {
+    expect(getInventoryValue([])).toBe(0);
+    expect(
+      getInventoryValue([
+        buildProduct({ id: "p1", price: 1000, stock: 10 }),
+        buildProduct({ id: "p2", price: 500, stock: 2 }),
+        buildProduct({ id: "p3", price: 9999, stock: 1, isActive: false }),
+      ]),
+    ).toBe(1000 * 10 + 500 * 2);
+  });
+});
+
+describe("product availability", () => {
+  const rows = [
+    buildProduct({ id: "p1", stock: 5 }),
+    buildProduct({ id: "p2", stock: 6 }),
+    buildProduct({ id: "p3", stock: 0 }),
+    buildProduct({ id: "p4", stock: 1, isActive: false }),
+  ];
+
+  it("counts what each filter shows, with an inclusive low stock threshold", () => {
+    const options = getProductAvailabilityOptions(rows);
+
+    expect(options.map(({ label, count }) => [label, count])).toEqual([
+      ["Todos", 4],
+      ["Stock bajo", 2],
+      ["Inactivos", 1],
+    ]);
+    for (const { value, count } of options) {
+      expect(filterProductsByAvailability(rows, value)).toHaveLength(count);
+    }
   });
 
-  it("counts every product and distinct category but values only active ones", () => {
-    const rows = [
-      buildProduct({ id: "p1", price: 1000, stock: 10 }),
-      buildProduct({
-        id: "p2",
-        price: 500,
-        stock: 2,
-        category: { id: "cat-2", name: "Ropa" },
-      }),
-      buildProduct({ id: "p3", price: 9999, stock: 1, isActive: false }),
-    ];
-
-    expect(getProductStats(rows)).toEqual({
-      productCount: 3,
-      categoryCount: 2,
-      inventoryValue: 1000 * 10 + 500 * 2,
-      lowStockCount: 1,
-    });
-  });
-
-  it("treats the low stock threshold as inclusive", () => {
-    const rows = [
-      buildProduct({ id: "p1", stock: 5 }),
-      buildProduct({ id: "p2", stock: 6 }),
-      buildProduct({ id: "p3", stock: 0 }),
-    ];
-
-    expect(getProductStats(rows).lowStockCount).toBe(2);
+  it("leaves inactive products out of the low stock ones", () => {
+    expect(
+      filterProductsByAvailability(rows, "low-stock").map((row) => row.id),
+    ).toEqual(["p1", "p3"]);
   });
 });
 

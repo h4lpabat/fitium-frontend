@@ -8,7 +8,6 @@ import { ProductDetailDialog } from "@/features/products/components/product-deta
 import { ProductEditDialog } from "@/features/products/components/product-edit-dialog";
 import { ProductInventoryMovementDialog } from "@/features/products/components/product-inventory-movement-dialog";
 import { PRODUCT_LIST_HEADING_ID } from "@/features/products/components/product-list-heading";
-import { ProductStats } from "@/features/products/components/product-stats";
 import { ProductStatusDialog } from "@/features/products/components/product-status-dialog";
 import { ProductTable } from "@/features/products/components/product-table";
 import { ProductsPageHeader } from "@/features/products/components/products-page-header";
@@ -18,7 +17,8 @@ import { useProductListDialogs } from "@/features/products/hooks/use-product-lis
 import { useProductsQuery } from "@/features/products/hooks/use-products-query";
 import {
   ALL_CATEGORIES_FILTER,
-  filterProductsByCategory,
+  getInventoryValue,
+  type ProductAvailabilityFilter,
 } from "@/features/products/utils/product-stats";
 
 function Products() {
@@ -26,6 +26,8 @@ function Products() {
   const { categories, activeCategories, categoriesStatus } =
     useProductCategories();
   const [categoryFilter, setCategoryFilter] = useState(ALL_CATEGORIES_FILTER);
+  const [availabilityFilter, setAvailabilityFilter] =
+    useState<ProductAvailabilityFilter>("all");
   const {
     openDialog,
     selectedProduct,
@@ -38,8 +40,15 @@ function Products() {
   } = useProductListDialogs({ isRefreshing: productsQuery.isFetching });
 
   return (
-    <div className="space-y-8">
-      <ProductsPageHeader onCreateProductClick={openCreateDialog} />
+    <div className="space-y-4">
+      <ProductsPageHeader
+        inventoryValue={
+          productsQuery.isSuccess && productsQuery.data.length > 0
+            ? getInventoryValue(productsQuery.data)
+            : null
+        }
+        onCreateProductClick={openCreateDialog}
+      />
 
       <QueryStateView
         query={productsQuery}
@@ -57,18 +66,17 @@ function Products() {
           />
         }
       >
-        {(rows, { isRefreshing }) => (
-          <>
-            <ProductStats rows={rows} />
-            <ProductTable
-              rows={filterProductsByCategory(rows, categoryFilter)}
-              categories={categories}
-              categoryFilter={categoryFilter}
-              onCategoryFilterChange={setCategoryFilter}
-              meta={tableMeta}
-              isBusy={isRefreshing}
-            />
-          </>
+        {(products, { isRefreshing }) => (
+          <ProductTable
+            products={products}
+            categories={categories}
+            categoryFilter={categoryFilter}
+            onCategoryFilterChange={setCategoryFilter}
+            availabilityFilter={availabilityFilter}
+            onAvailabilityFilterChange={setAvailabilityFilter}
+            meta={tableMeta}
+            isBusy={isRefreshing}
+          />
         )}
       </QueryStateView>
 

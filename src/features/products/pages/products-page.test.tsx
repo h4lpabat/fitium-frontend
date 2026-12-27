@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -114,7 +114,8 @@ function visibleNames() {
     .slice(1)
     .map(
       (row) =>
-        within(row).getAllByRole("cell")[0].textContent,
+        // The second line of the cell (phones) is the stock.
+        within(row).getAllByRole("cell")[0].querySelector("p")?.textContent,
     );
 }
 
@@ -126,8 +127,14 @@ function visibleRange() {
   return range;
 }
 
-function statValue(label: string) {
-  return screen.getByText(label).nextElementSibling?.textContent;
+function getAvailabilityFilter() {
+  return screen.getByRole("group", { name: "Filtrar por disponibilidad" });
+}
+
+function availabilityOptions() {
+  return within(getAvailabilityFilter())
+    .getAllByRole("button")
+    .map((option) => option.textContent);
 }
 
 function rowMenuButton(name: string) {
@@ -167,9 +174,9 @@ describe("Products - lista", () => {
 
     const table = await screen.findByRole("table");
     expect(visibleNames()).toEqual([
-      "Proteína whey",
-      "Guantes de entrenamiento",
       "Botella térmica",
+      "Guantes de entrenamiento",
+      "Proteína whey",
     ]);
     const wheyRow = within(table).getByText("Proteína whey").closest("tr")!;
     expect(within(wheyRow).getAllByText("Suplementos").length).toBeGreaterThan(
@@ -177,11 +184,10 @@ describe("Products - lista", () => {
     );
     expect(within(wheyRow).getByText("Activo")).toBeInTheDocument();
     expect(within(wheyRow).getByText(/120\.000/)).toBeInTheDocument();
-    expect(within(wheyRow).getByText("10 unidades")).toBeInTheDocument();
+    expect(within(wheyRow).getAllByText("10 unidades").length).toBeGreaterThan(0);
 
-    expect(statValue("Productos registrados")).toBe("3");
-    expect(statValue("Valor del inventario")).toMatch(/1\.335\.000/);
-    expect(statValue("Stock bajo")).toBe("2");
+    expect(availabilityOptions()).toEqual(["Todos 3", "Stock bajo 2", "Inactivos 0"]);
+    expect(screen.getByText(/^Valor del inventario/)).toHaveTextContent(/1\.335\.000/);
   });
 
   it("el stock bajo y el agotado se indican con texto, no solo con color", async () => {
@@ -189,9 +195,9 @@ describe("Products - lista", () => {
     const table = await screen.findByRole("table");
 
     expect(
-      within(table).getByText("3 unidades · stock bajo"),
-    ).toBeInTheDocument();
-    expect(within(table).getByText("Agotado")).toBeInTheDocument();
+      within(table).getAllByText("3 unidades · stock bajo").length,
+    ).toBeGreaterThan(0);
+    expect(within(table).getAllByText("Agotado").length).toBeGreaterThan(0);
   });
 
   it("muestra «Cargando productos» mientras llega la primera respuesta", async () => {
@@ -221,33 +227,27 @@ describe("Products - lista", () => {
     expect(
       await screen.findByText("Todavía no hay productos"),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Productos registrados")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Filtrar por disponibilidad" })).toBeNull();
+    expect(screen.queryByText(/^Valor del inventario/)).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
-  it("ordena por producto y por precio (asc ↔ desc)", async () => {
+  it("empieza en orden alfabético y ordena por producto y por precio (asc ↔ desc)", async () => {
     const { user } = renderWithProviders(<Products />);
     await screen.findByRole("table");
+    const ascending = ["Botella térmica", "Guantes de entrenamiento", "Proteína whey"];
+    expect(visibleNames()).toEqual(ascending);
 
     await user.click(screen.getByRole("button", { name: /^producto/i }));
-    expect(visibleNames()).toEqual([
-      "Botella térmica",
-      "Guantes de entrenamiento",
-      "Proteína whey",
-    ]);
+    expect(visibleNames()).toEqual(ascending.toReversed());
     await user.click(screen.getByRole("button", { name: /^producto/i }));
-    expect(visibleNames()).toEqual([
-      "Proteína whey",
-      "Guantes de entrenamiento",
-      "Botella térmica",
-    ]);
+    expect(visibleNames()).toEqual(ascending);
+
+    await user.click(screen.getByRole("button", { name: "A–Z, cambiar el orden" }));
+    expect(visibleNames()).toEqual(ascending.toReversed());
 
     await user.click(screen.getByRole("button", { name: /^precio/i }));
-    expect(visibleNames()).toEqual([
-      "Botella térmica",
-      "Guantes de entrenamiento",
-      "Proteína whey",
-    ]);
+    expect(visibleNames()).toEqual(ascending);
   });
 
   it("busca por nombre y categoría; sin coincidencias muestra «Sin resultados»", async () => {
@@ -261,8 +261,8 @@ describe("Products - lista", () => {
     await user.clear(search);
     await user.type(search, "accesorios");
     expect(visibleNames()).toEqual([
-      "Guantes de entrenamiento",
       "Botella térmica",
+      "Guantes de entrenamiento",
     ]);
 
     await user.clear(search);
@@ -726,9 +726,9 @@ describe("Products - comportamientos nuevos", () => {
 
     await user.type(search, "activo");
     expect(visibleNames()).toEqual([
-      "Proteína whey",
-      "Guantes de entrenamiento",
       "Botella térmica",
+      "Guantes de entrenamiento",
+      "Proteína whey",
     ]);
 
     await user.clear(search);
@@ -958,8 +958,154 @@ describe("Products - comportamientos nuevos", () => {
     renderWithProviders(<Products />);
     await screen.findByRole("table");
 
-    expect(statValue("Productos registrados")).toBe("5");
-    expect(statValue("Valor del inventario")).toMatch(/1\.335\.000/);
-    expect(statValue("Stock bajo")).toBe("2");
+    expect(availabilityOptions()).toEqual(["Todos 5", "Stock bajo 2", "Inactivos 2"]);
+    expect(screen.getByText(/^Valor del inventario/)).toHaveTextContent(/1\.335\.000/);
+  });
+});
+
+describe("Products - compact list", () => {
+  beforeEach(() => {
+    getProducts.mockResolvedValue(catalog);
+  });
+
+  it("filters with the figures, which count within the chosen category", async () => {
+    const { user } = renderWithProviders(<Products />);
+    await screen.findByRole("table");
+    const filter = within(getAvailabilityFilter());
+
+    await user.click(filter.getByRole("button", { name: "Stock bajo 2" }));
+    expect(visibleNames()).toEqual(["Botella térmica", "Guantes de entrenamiento"]);
+    expect(filter.getByRole("button", { name: "Stock bajo 2" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await user.click(filter.getByRole("button", { name: "Inactivos 1" }));
+    expect(visibleNames()).toEqual(["Creatina"]);
+
+    await user.click(screen.getByRole("combobox", { name: "Filtrar por categoría" }));
+    await user.click(await screen.findByRole("option", { name: "Accesorios" }));
+    expect(availabilityOptions()).toEqual(["Todos 2", "Stock bajo 2", "Inactivos 0"]);
+  });
+
+  it("offers the way back when the filters and the search leave nothing", async () => {
+    const { user } = renderWithProviders(<Products />);
+    await screen.findByRole("table");
+    await user.click(screen.getByRole("button", { name: "Inactivos 1" }));
+    await user.click(screen.getByRole("combobox", { name: "Filtrar por categoría" }));
+    await user.click(await screen.findByRole("option", { name: "Accesorios" }));
+    await user.type(screen.getByRole("textbox", { name: "Buscar productos" }), "zzz");
+
+    await user.click(screen.getByRole("button", { name: "Ver todos los productos" }));
+
+    expect(visibleNames()).toHaveLength(4);
+    expect(screen.getByRole("textbox", { name: "Buscar productos" })).toHaveValue("");
+    expect(screen.getByRole("heading", { name: "Catálogo de productos" })).toHaveFocus();
+  });
+
+  it("opens the detail from the product name and returns the focus to it", async () => {
+    const { user } = renderWithProviders(<Products />);
+    const nameButton = await screen.findByRole("button", { name: "Proteína whey" });
+
+    await user.click(nameButton);
+    const dialog = await screen.findByRole("dialog", { name: "Detalle del producto" });
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(nameButton).toHaveFocus());
+  });
+
+  it("edits with one direct button in the row", async () => {
+    const { user } = renderWithProviders(<Products />);
+    const editButton = await screen.findByRole("button", { name: "Editar Proteína whey" });
+
+    await user.click(editButton);
+
+    const dialog = await screen.findByRole("dialog", { name: "Editar producto" });
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(editButton).toHaveFocus());
+  });
+
+  it("does not call low stock an inactive product, as the figure does", async () => {
+    getProducts.mockResolvedValue([{ ...creatine, stock: 3 }]);
+    renderWithProviders(<Products />);
+    const table = await screen.findByRole("table");
+
+    expect(table.querySelector("[data-slot=row-stock]")).toHaveTextContent(
+      /^Inactivo · 3 unidades$/,
+    );
+    expect(within(table).queryByText(/stock bajo/)).not.toBeInTheDocument();
+    expect(availabilityOptions()).toContain("Stock bajo 0");
+  });
+
+  it("moves the focus to the list when a stock entry takes the product out of «Stock bajo»", async () => {
+    createInventoryEntry.mockResolvedValue({});
+    const { user } = renderWithProviders(<Products />);
+    await screen.findByRole("table");
+    await user.click(screen.getByRole("button", { name: "Stock bajo 2" }));
+    let finishReload = (_products: typeof catalog) => {};
+    getProducts.mockReturnValue(new Promise((resolve) => { finishReload = resolve; }));
+
+    await openRowAction(user, "guantes", /registrar entrada/i);
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: /^registrar entrada$/i }));
+    const menuButton = await rowMenuButton("guantes");
+    await waitFor(() => expect(menuButton).toHaveFocus());
+    await act(async () => finishReload([whey, { ...gloves, stock: 30 }, bottle, creatine]));
+
+    await waitFor(() => expect(menuButton).not.toBeInTheDocument());
+    expect(screen.getByRole("heading", { name: "Catálogo de productos" })).toHaveFocus();
+  });
+
+  it("shows only the stock under the name and says when it is inactive", async () => {
+    renderWithProviders(<Products />);
+    const table = await screen.findByRole("table");
+    const secondLines = [...table.querySelectorAll("[data-slot=row-stock]")].map(
+      (line) => line.textContent,
+    );
+
+    expect(secondLines).toEqual([
+      "Agotado",
+      "Inactivo · 20 unidades",
+      "3 unidades · stock bajo",
+      "10 unidades",
+    ]);
+  });
+
+  it("moves the focus to the list when the reload removes the row from the filter", async () => {
+    getProductById.mockResolvedValue({ ...creatine, categoryId: "cat-1" });
+    changeProductStatus.mockResolvedValue({});
+    const { user } = renderWithProviders(<Products />);
+    await screen.findByRole("table");
+    await user.click(screen.getByRole("button", { name: "Inactivos 1" }));
+    let finishReload = (_products: typeof catalog) => {};
+    getProducts.mockReturnValue(new Promise((resolve) => { finishReload = resolve; }));
+
+    await openRowAction(user, "creatina", /activar producto/i);
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: /^activar$/i }));
+    const menuButton = await rowMenuButton("creatina");
+    await waitFor(() => expect(menuButton).toHaveFocus());
+    await act(async () => finishReload([...activeCatalog, { ...creatine, isActive: true }]));
+
+    await waitFor(() => expect(menuButton).not.toBeInTheDocument());
+    expect(screen.getByRole("heading", { name: "Catálogo de productos" })).toHaveFocus();
+  });
+
+  it("keeps the links to categories and movements also in the phone menu", async () => {
+    const { user } = renderWithProviders(<Products />);
+
+    await user.click(screen.getByRole("button", { name: "Más opciones de inventario" }));
+
+    expect(screen.getByRole("menuitem", { name: "Categorías" })).toHaveAttribute(
+      "href",
+      "/categorias",
+    );
+    expect(screen.getByRole("menuitem", { name: "Movimientos" })).toHaveAttribute(
+      "href",
+      "/productos/movimientos",
+    );
   });
 });

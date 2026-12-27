@@ -1,116 +1,136 @@
-import { ListDataTable } from "@/shared/ui/organisms/list-data-table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui";
+import { useMemo } from "react";
+
 import type { ProductCategoryOption } from "@/features/products/types/product-form";
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 import { getProductSearchText } from "@/features/products/utils/product";
-import { ALL_CATEGORIES_FILTER } from "@/features/products/utils/product-stats";
-import { formatDisplayName } from "@/shared/utils/display-text";
+import {
+  ALL_CATEGORIES_FILTER,
+  filterProductsByAvailability,
+  filterProductsByCategory,
+  getProductAvailabilityOptions,
+  type ProductAvailabilityFilter,
+} from "@/features/products/utils/product-stats";
 import { useListTable } from "@/shared/hooks/use-list-table";
+import { useLostFocusFallback } from "@/shared/hooks/use-lost-focus-fallback";
+import { Button } from "@/shared/ui";
+import { CountFilterGroup } from "@/shared/ui/molecules/count-filter-group";
+import { ListDataTable } from "@/shared/ui/organisms/list-data-table";
+import { ListSortToggle } from "@/shared/ui/organisms/list-sort-toggle";
 
+import { ProductCategoryFilter } from "./product-category-filter";
+import { PRODUCT_LIST_HEADING_ID, focusProductListHeading } from "./product-list-heading";
 import {
   productColumns,
   productFeatures,
   type ProductTableMeta,
 } from "./product.columns";
-import { PRODUCT_LIST_HEADING_ID } from "./product-list-heading";
 
 const PRODUCTS_PAGE_SIZE = 10;
+const ALPHABETICAL_ORDER = [{ id: "name", desc: false }];
 
 type ProductTableProps = {
-  rows: ProductWithCategoryRow[];
+  /** Every product: the filters are applied here. */
+  products: ProductWithCategoryRow[];
   categories: ProductCategoryOption[];
   categoryFilter: string;
   onCategoryFilterChange: (categoryId: string) => void;
+  availabilityFilter: ProductAvailabilityFilter;
+  onAvailabilityFilterChange: (filter: ProductAvailabilityFilter) => void;
   meta: ProductTableMeta;
   isBusy: boolean;
 };
 
-/** Filter option name: inactive categories are told apart. */
-function getCategoryFilterLabel(category: ProductCategoryOption) {
-  const categoryName = formatDisplayName(category.name);
-  return category.status ? categoryName : `${categoryName} (inactiva)`;
-}
-
-function getEmptyStateCopy(hasSearch: boolean, hasCategoryFilter: boolean) {
-  if (hasSearch) {
-    return {
-      title: "Sin resultados",
-      description: hasCategoryFilter
-        ? "No hay productos que coincidan con la búsqueda y la categoría seleccionada."
-        : "No hay productos que coincidan con la búsqueda.",
-    };
-  }
-  if (hasCategoryFilter) {
+function getEmptyStateCopy(hasSearch: boolean, isCategoryEmpty: boolean) {
+  if (isCategoryEmpty) {
     return {
       title: "No hay productos en esta categoría",
-      description: "Prueba con otra categoría o limpia el filtro.",
+      description: "Prueba con otra categoría o mira todos los productos.",
     };
   }
   return {
     title: "Sin resultados",
-    description: "No hay productos que coincidan con los filtros.",
+    description: hasSearch
+      ? "No hay productos que coincidan con la búsqueda y los filtros elegidos."
+      : "No hay productos que coincidan con los filtros elegidos.",
   };
 }
 
-/** Searchable, sortable product catalog with a category filter. */
+/** Compact catalog: figures that filter, search with category and dense rows. */
 function ProductTable({
-  rows,
+  products,
   categories,
   categoryFilter,
   onCategoryFilterChange,
+  availabilityFilter,
+  onAvailabilityFilterChange,
   meta,
   isBusy,
 }: ProductTableProps) {
+  const categoryProducts = useMemo(
+    () => filterProductsByCategory(products, categoryFilter),
+    [products, categoryFilter],
+  );
+  const filteredProducts = useMemo(
+    () => filterProductsByAvailability(categoryProducts, availabilityFilter),
+    [categoryProducts, availabilityFilter],
+  );
   const list = useListTable({
     features: productFeatures,
     columns: productColumns,
-    data: rows,
+    data: filteredProducts,
     getRowId: (row) => row.id,
     meta,
     getSearchText: getProductSearchText,
     pageSize: PRODUCTS_PAGE_SIZE,
-    filterKey: categoryFilter,
+    filterKey: `${categoryFilter}|${availabilityFilter}`,
+    initialSorting: ALPHABETICAL_ORDER,
   });
+  const lostFocusHandlers = useLostFocusFallback(focusProductListHeading);
 
-  const hasCategoryFilter = categoryFilter !== ALL_CATEGORIES_FILTER;
+  function handleShowAllButtonClick() {
+    list.setSearch("");
+    onCategoryFilterChange(ALL_CATEGORIES_FILTER);
+    onAvailabilityFilterChange("all");
+  }
 
   return (
-    <ListDataTable
-      list={list}
-      title="Catálogo de productos"
-      description="Consulta precios, existencias y categorías del inventario."
-      headingProps={{ id: PRODUCT_LIST_HEADING_ID, tabIndex: -1 }}
-      caption="Catálogo de productos"
-      search={{ label: "Buscar productos", placeholder: "Buscar productos…" }}
-      actions={
-        <Select value={categoryFilter} onValueChange={onCategoryFilterChange}>
-          <SelectTrigger
-            aria-label="Filtrar por categoría"
-            className="w-full sm:w-52"
-          >
-            <SelectValue placeholder="Todas las categorías" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_CATEGORIES_FILTER}>
-              Todas las categorías
-            </SelectItem>
-            {categories.map((category) => (
-              <SelectItem key={category.id} value={category.id}>
-                {getCategoryFilterLabel(category)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      }
-      empty={getEmptyStateCopy(list.hasSearch, hasCategoryFilter)}
-      busy={isBusy}
-    />
+    <div {...lostFocusHandlers}>
+      <ListDataTable
+        list={list}
+        title="Catálogo de productos"
+        rowLayout="rows"
+        summary={
+          <CountFilterGroup
+            label="Filtrar por disponibilidad"
+            options={getProductAvailabilityOptions(categoryProducts)}
+            value={availabilityFilter}
+            onValueChange={onAvailabilityFilterChange}
+          />
+        }
+        headingProps={{ id: PRODUCT_LIST_HEADING_ID, tabIndex: -1 }}
+        caption="Catálogo de productos"
+        search={{ label: "Buscar productos", placeholder: "Buscar productos…" }}
+        actions={
+          <>
+            <ListSortToggle table={list.table} columnId="name" />
+            <ProductCategoryFilter
+              categories={categories}
+              value={categoryFilter}
+              onValueChange={onCategoryFilterChange}
+            />
+          </>
+        }
+        empty={{
+          ...getEmptyStateCopy(list.hasSearch, categoryProducts.length === 0),
+          action: (
+            <Button variant="outline" onClick={handleShowAllButtonClick}>
+              Ver todos los productos
+            </Button>
+          ),
+        }}
+        busy={isBusy}
+      />
+    </div>
   );
 }
 

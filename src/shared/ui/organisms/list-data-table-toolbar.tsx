@@ -27,7 +27,7 @@ function ListDataTableToolbar({
   busy,
 }: ListDataTableToolbarProps) {
   return (
-    <header className="flex items-center gap-2">
+    <header className="flex flex-wrap items-center gap-2">
       <h2 {...headingProps} className="sr-only">
         {title}
       </h2>

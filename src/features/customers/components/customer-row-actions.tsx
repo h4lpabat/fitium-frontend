@@ -9,6 +9,7 @@ import {
   getCustomerDisplayName,
 } from "@/features/customers/utils/customer";
 import { Button } from "@/shared/ui/atoms/button";
+import { RowEditButton } from "@/shared/ui/molecules/row-edit-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,15 +46,7 @@ function CustomerRowActions({
 
   return (
     <div className="relative z-10 flex justify-end gap-1">
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        className="text-muted-foreground group-focus-within/row:opacity-100 group-hover/row:opacity-100 max-lg:hidden [@media(hover:hover)_and_(not_(any-pointer:coarse))]:opacity-0"
-        aria-label={`Editar ${name}`}
-        onClick={(event) => onEdit(event.currentTarget)}
-      >
-        <Pencil aria-hidden="true" />
-      </Button>
+      <RowEditButton label={`Editar ${name}`} onEdit={onEdit} />
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

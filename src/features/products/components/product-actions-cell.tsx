@@ -17,6 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui";
+import { RowEditButton } from "@/shared/ui/molecules/row-edit-button";
 import { formatDisplayName } from "@/shared/utils/display-text";
 import type { ProductWithCategoryRow } from "@/features/products/types/product.type";
 
@@ -44,17 +45,21 @@ function ProductActionsCell({
     : "Activar producto";
 
   return (
-    <div className="flex justify-end">
+    <div className="relative z-10 flex justify-end gap-1">
+      <RowEditButton
+        label={`Editar ${formatDisplayName(product.name)}`}
+        onEdit={(trigger) => meta?.onEditProduct(product, trigger)}
+      />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             ref={triggerRef}
             variant="ghost"
             size="icon-sm"
-            className="rounded-full"
+            className="text-muted-foreground"
             aria-label={`Acciones para ${formatDisplayName(product.name)}`}
           >
-            <Ellipsis />
+            <Ellipsis aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
