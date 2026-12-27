@@ -1,0 +1,58 @@
+import { cn } from "@/shared/utils/utils";
+
+type CountFilterOption<TValue extends string> = {
+  value: TValue;
+  label: string;
+  count: number;
+};
+
+type CountFilterGroupProps<TValue extends string> = {
+  /** Accessible name of the group. */
+  label: string;
+  /** Three or four options: they share one line. */
+  options: readonly CountFilterOption<TValue>[];
+  value: TValue;
+  onValueChange: (value: TValue) => void;
+};
+
+const countFormatter = new Intl.NumberFormat("es-CO");
+
+/** Strip of figures that also filter: each one shows its count and is a button. */
+function CountFilterGroup<TValue extends string>({
+  label,
+  options,
+  value,
+  onValueChange,
+}: CountFilterGroupProps<TValue>) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="grid auto-cols-fr grid-flow-col divide-x divide-border/60 border-b border-border/60"
+    >
+      {options.map((option) => {
+        const isSelected = option.value === value;
+
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={isSelected}
+            onClick={() => onValueChange(option.value)}
+            className={cn(
+              "flex min-h-11 min-w-0 flex-wrap items-baseline justify-center gap-x-1.5 border-b-2 border-transparent px-1 py-2.5 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:text-sm",
+              isSelected && "border-b-primary bg-muted/40 font-medium text-foreground",
+            )}
+          >
+            {option.label}{" "}
+            <span className="text-sm font-semibold text-foreground tabular-nums sm:text-base">
+              {countFormatter.format(option.count)}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export { CountFilterGroup, type CountFilterGroupProps, type CountFilterOption };

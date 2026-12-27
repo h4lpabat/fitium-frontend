@@ -1,14 +1,13 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Users } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { createListFeatures } from "@/shared/utils/table/list-features";
-import { EntityNameCell } from "@/shared/ui/molecules/entity-name-cell";
 import type {
   Customer,
   CustomerTableMeta,
 } from "@/features/customers/types/customer";
 import {
+  getCustomerDetailPath,
   getCustomerDisplayName,
   getCustomerFullName,
 } from "@/features/customers/utils/customer";
@@ -51,17 +50,23 @@ export const customerColumns: Array<
         getCustomerFullName(second.original),
       ),
     cell: ({ row }) => (
-      <EntityNameCell
-        icon={Users}
-        name={
+      <>
+        <p className="font-medium text-foreground max-lg:truncate">
+          {/* Below `lg` the link covers the row: tapping it opens the customer. */}
           <Link
-            to={`/clientes/${row.original.id}`}
-            className="underline-offset-4 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center hover:underline focus-visible:underline"
+            to={getCustomerDetailPath(row.original.id)}
+            className="underline-offset-4 outline-none hover:underline focus-visible:underline max-lg:after:absolute max-lg:after:inset-0 max-lg:focus-visible:after:ring-2 max-lg:focus-visible:after:ring-ring max-lg:focus-visible:after:ring-inset lg:rounded-sm lg:focus-visible:ring-2 lg:focus-visible:ring-ring"
           >
             {getCustomerDisplayName(row.original)}
           </Link>
-        }
-      />
+        </p>
+        <p
+          data-slot="row-contact"
+          className="truncate text-xs text-muted-foreground lg:hidden"
+        >
+          {row.original.phone || row.original.email || "Sin datos de contacto"}
+        </p>
+      </>
     ),
     meta: { cardSlot: "title" },
   },
@@ -79,6 +84,7 @@ export const customerColumns: Array<
         {row.original.email || "—"}
       </span>
     ),
+    meta: { className: "max-lg:hidden" },
   },
   {
     id: "phone",
@@ -94,6 +100,7 @@ export const customerColumns: Array<
         {row.original.phone || "—"}
       </span>
     ),
+    meta: { className: "text-right max-lg:hidden", headerClassName: "text-right" },
   },
   {
     id: "status",

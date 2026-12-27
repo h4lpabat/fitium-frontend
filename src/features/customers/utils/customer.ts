@@ -41,6 +41,11 @@ export function getCustomerDisplayName(customer: CustomerName): string {
   return `${formattedFirstName} ${formatLastNameAfterFirstName(customer.lastName)}`.trim();
 }
 
+/** Route of the customer page (data, membership and sales). */
+export function getCustomerDetailPath(customerId: string): string {
+  return `/clientes/${encodeURIComponent(customerId)}`;
+}
+
 /** Iniciales para el avatar del cliente. */
 export function getCustomerInitials(customer: CustomerName): string {
   const initials = `${customer.firstName.trim().charAt(0)}${customer.lastName

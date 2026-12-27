@@ -79,8 +79,23 @@ function visibleNames() {
     });
 }
 
-function statValue(label: string) {
-  return screen.getByText(label).nextElementSibling?.textContent;
+function getStatusFilter() {
+  return screen.getByRole("group", { name: "Filtrar por estado" });
+}
+
+/** Opens the «⋯» menu of a row and returns its button and the menu. */
+async function openRowMenu(user: User, name: string) {
+  const button = await screen.findByRole("button", {
+    name: `Más acciones para ${name}`,
+  });
+  await user.click(button);
+  return { button, menu: await screen.findByRole("menu") };
+}
+
+async function chooseRowAction(user: User, name: string, action: string) {
+  const { button, menu } = await openRowMenu(user, name);
+  await user.click(within(menu).getByRole("menuitem", { name: action }));
+  return button;
 }
 
 async function openCreateDialog(user: User) {
@@ -106,7 +121,7 @@ describe("CustomerList - lista", () => {
     getCustomers.mockResolvedValue(catalog);
   });
 
-  it("muestra cada cliente con su estado y contacto, las métricas y el título accesible de la tabla", async () => {
+  it("muestra cada cliente con su estado y contacto, y el título accesible de la tabla", async () => {
     renderWithProviders(<CustomerList />);
 
     expect(
@@ -121,9 +136,6 @@ describe("CustomerList - lista", () => {
     const carlos = screen.getByRole("row", { name: /Carlos Ramírez/ });
     expect(within(carlos).getByText("Inactivo")).toBeInTheDocument();
     expect(
-      within(carlos).getByRole("button", { name: "Activar Carlos Ramírez" }),
-    ).toBeInTheDocument();
-    expect(
       within(carlos).getByRole("button", { name: "Editar Carlos Ramírez" }),
     ).toBeInTheDocument();
 
@@ -131,15 +143,6 @@ describe("CustomerList - lista", () => {
     expect(
       within(lucia).getByRole("link", { name: "Lucía Fernández" }),
     ).toHaveAttribute("href", "/clientes/cus-1");
-    expect(
-      within(lucia).getByRole("link", {
-        name: "Ver historial de Lucía Fernández",
-      }),
-    ).toHaveAttribute("href", "/clientes/cus-1");
-
-    expect(statValue("Total de clientes")).toBe("3");
-    expect(statValue("Clientes activos")).toBe("2");
-    expect(statValue("Clientes inactivos")).toBe("1");
     expect(
       screen.getByRole("heading", { name: "Listado de clientes" }),
     ).toBeInTheDocument();
@@ -183,12 +186,95 @@ describe("CustomerList - lista", () => {
     ).toBeInTheDocument();
   });
 
+  it("filters the list with the counts of each status", async () => {
+    const { user } = renderWithProviders(<CustomerList />);
+    await screen.findByRole("table");
+    const statusFilter = within(getStatusFilter());
+    expect(
+      statusFilter.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual(["Todos 3", "Activos 2", "Inactivos 1"]);
+    expect(statusFilter.getByRole("button", { name: "Todos 3" })).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(statusFilter.getByRole("button", { name: "Inactivos 1" }));
+
+    expect(visibleNames()).toEqual(["Carlos Ramírez"]);
+    expect(statusFilter.getByRole("button", { name: "Inactivos 1" })).toHaveAttribute("aria-pressed", "true");
+    expect(statusFilter.getByRole("button", { name: "Todos 3" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("offers the way back when the filter and the search leave nothing", async () => {
+    const { user } = renderWithProviders(<CustomerList />);
+    await screen.findByRole("table");
+    await user.click(within(getStatusFilter()).getByRole("button", { name: "Inactivos 1" }));
+    await user.type(screen.getByRole("textbox", { name: "Buscar clientes" }), "ana");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Ver todos los clientes" }));
+
+    expect(visibleNames()).toHaveLength(3);
+    expect(screen.getByRole("textbox", { name: "Buscar clientes" })).toHaveValue("");
+    expect(screen.getByRole("heading", { name: "Listado de clientes" })).toHaveFocus();
+  });
+
+  it("moves the focus to the list when the reload removes the deactivated row", async () => {
+    getCustomerById.mockResolvedValue(lucia);
+    changeStatusCustomer.mockResolvedValue({ ...lucia, status: false });
+    const { user } = renderWithProviders(<CustomerList />);
+    await screen.findByRole("table");
+    await user.click(within(getStatusFilter()).getByRole("button", { name: "Activos 2" }));
+    let finishReload = (_customers: typeof catalog) => {};
+    getCustomers.mockReturnValue(new Promise((resolve) => { finishReload = resolve; }));
+
+    const button = await chooseRowAction(user, "Lucía Fernández", "Desactivar");
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: /^desactivar$/i }));
+    await waitFor(() => expect(button).toHaveFocus());
+    await act(async () => finishReload([{ ...lucia, status: false }, ...catalog.slice(1)]));
+
+    await waitFor(() => expect(button).not.toBeInTheDocument());
+    expect(screen.getByRole("heading", { name: "Listado de clientes" })).toHaveFocus();
+  });
+
+  it("shows one contact under the name: the phone, else the email", async () => {
+    renderWithProviders(<CustomerList />);
+    await screen.findByRole("table");
+    const contactOf = (name: string) =>
+      screen.getByRole("link", { name }).closest("td")?.querySelector("[data-slot=row-contact]")?.textContent;
+
+    expect(contactOf("Lucía Fernández")).toBe("3001234567");
+    expect(contactOf("Ana Torres")).toBe("ana@fitium.app");
+  });
+
+  it("keeps the other row actions in a menu", async () => {
+    const { user } = renderWithProviders(<CustomerList />);
+
+    const { menu } = await openRowMenu(user, "Lucía Fernández");
+    expect(
+      within(menu).getAllByRole("menuitem").map((option) => option.textContent),
+    ).toEqual(["Ver historial", "Nueva venta", "Editar datos", "Desactivar"]);
+    expect(within(menu).getByRole("menuitem", { name: "Ver historial" })).toHaveAttribute("href", "/clientes/cus-1");
+    expect(within(menu).getByRole("menuitem", { name: "Nueva venta" })).toHaveAttribute("href", "/ventas/nueva?cliente=cus-1");
+    await user.keyboard("{Escape}");
+
+    const inactiveMenu = await openRowMenu(user, "Carlos Ramírez");
+    expect(within(inactiveMenu.menu).queryByRole("menuitem", { name: "Nueva venta" })).not.toBeInTheDocument();
+    expect(within(inactiveMenu.menu).getByRole("menuitem", { name: "Activar" })).toBeInTheDocument();
+  });
+
+  it("edits from the menu and returns the focus to its button", async () => {
+    const { user } = renderWithProviders(<CustomerList />);
+
+    const button = await chooseRowAction(user, "Lucía Fernández", "Editar datos");
+    const dialog = await screen.findByRole("dialog", { name: "Editar cliente" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+    await waitFor(() => expect(button).toHaveFocus());
+  });
+
   it("bloquea el cambio de estado mientras la lista se recarga", async () => {
-    const { queryClient } = renderWithProviders(<CustomerList />);
-    const button = await screen.findByRole("button", {
-      name: "Desactivar Lucía Fernández",
-    });
-    expect(button).not.toHaveAttribute("aria-disabled");
+    const { queryClient, user } = renderWithProviders(<CustomerList />);
+    const { menu } = await openRowMenu(user, "Lucía Fernández");
+    expect(within(menu).getByRole("menuitem", { name: "Desactivar" })).not.toHaveAttribute("aria-disabled");
 
     getCustomers.mockReturnValue(new Promise(() => {}));
     await act(async () => {
@@ -197,7 +283,7 @@ describe("CustomerList - lista", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Desactivar Lucía Fernández" }),
+        screen.getByRole("menuitem", { name: "Desactivar" }),
       ).toHaveAttribute("aria-disabled", "true"),
     );
   });
@@ -417,10 +503,7 @@ describe("CustomerList - activar", () => {
     changeStatusCustomer.mockResolvedValue({ ...catalog[1], status: true });
     const { user } = renderWithProviders(<CustomerList />);
 
-    const button = await screen.findByRole("button", {
-      name: "Activar Carlos Ramírez",
-    });
-    await user.click(button);
+    const button = await chooseRowAction(user, "Carlos Ramírez", "Activar");
     const dialog = await screen.findByRole("alertdialog", {
       name: "Activar cliente",
     });
@@ -440,9 +523,7 @@ describe("CustomerList - activar", () => {
 
 describe("CustomerList - desactivar", () => {
   async function confirmDeactivation(user: User) {
-    await user.click(
-      await screen.findByRole("button", { name: "Desactivar Lucía Fernández" }),
-    );
+    await chooseRowAction(user, "Lucía Fernández", "Desactivar");
     const dialog = await screen.findByRole("alertdialog", {
       name: "Desactivar cliente",
     });
@@ -459,9 +540,7 @@ describe("CustomerList - desactivar", () => {
   it("explica que el cliente sigue en la lista como inactivo", async () => {
     const { user } = renderWithProviders(<CustomerList />);
 
-    await user.click(
-      await screen.findByRole("button", { name: "Desactivar Lucía Fernández" }),
-    );
+    await chooseRowAction(user, "Lucía Fernández", "Desactivar");
 
     expect(
       await screen.findByRole("alertdialog", { name: "Desactivar cliente" }),

@@ -78,13 +78,10 @@ describe("CustomerList - display names", () => {
       await screen.findByRole("button", { name: "Editar Juan de la Peña" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Desactivar Juan de la Peña" }),
+      screen.getByRole("button", { name: "Más acciones para Juan de la Peña" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Ver historial de Juan de la Peña" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Activar Ronald McDonald" }),
+      screen.getByRole("button", { name: "Más acciones para Ronald McDonald" }),
     ).toBeInTheDocument();
   });
 
@@ -92,8 +89,9 @@ describe("CustomerList - display names", () => {
     const { user } = renderWithProviders(<CustomerList />);
 
     await user.click(
-      await screen.findByRole("button", { name: "Desactivar Juan de la Peña" }),
+      await screen.findByRole("button", { name: "Más acciones para Juan de la Peña" }),
     );
+    await user.click(await screen.findByRole("menuitem", { name: "Desactivar" }));
     const dialog = await screen.findByRole("alertdialog", {
       name: "Desactivar cliente",
     });

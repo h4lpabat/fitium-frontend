@@ -1,10 +1,21 @@
-import { History } from "lucide-react";
+import { Ban, CheckCircle2, Ellipsis, History, Pencil, Plus } from "lucide-react";
+import { useRef } from "react";
 import { Link } from "react-router-dom";
 
-import { Button } from "@/shared/ui/atoms/button";
-import { EditStatusRowActions } from "@/shared/ui/molecules/edit-status-row-actions";
+import { getNewSalePath } from "@/features/sales";
 import type { Customer } from "@/features/customers/types/customer";
-import { getCustomerDisplayName } from "@/features/customers/utils/customer";
+import {
+  getCustomerDetailPath,
+  getCustomerDisplayName,
+} from "@/features/customers/utils/customer";
+import { Button } from "@/shared/ui/atoms/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/ui/organisms/dropdown-menu";
 
 type CustomerRowActionsProps = {
   customer: Customer;
@@ -14,33 +25,78 @@ type CustomerRowActionsProps = {
   statusChangeDisabled?: boolean;
 };
 
-/** Customer row actions: history link plus the shared edit/status buttons. */
+/**
+ * Edit at hand on wide screens and the rest in a menu. On narrow ones the row
+ * itself opens the customer, so only the menu is shown.
+ */
 function CustomerRowActions({
   customer,
   onEdit,
   onToggleStatus,
   statusChangeDisabled = false,
 }: CustomerRowActionsProps) {
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const name = getCustomerDisplayName(customer);
 
+  // The menu option is gone when the dialog closes: the focus goes to «⋯».
+  const runFromMenu = (action: (trigger: HTMLElement) => void) => () => {
+    if (menuButtonRef.current) action(menuButtonRef.current);
+  };
+
   return (
-    <div className="flex justify-end gap-1">
-      <Button asChild variant="ghost" size="icon-sm" className="rounded-full">
-        <Link
-          to={`/clientes/${customer.id}`}
-          aria-label={`Ver historial de ${name}`}
-        >
-          <History aria-hidden="true" />
-        </Link>
+    <div className="relative z-10 flex justify-end gap-1">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="text-muted-foreground group-focus-within/row:opacity-100 group-hover/row:opacity-100 max-lg:hidden [@media(hover:hover)_and_(not_(any-pointer:coarse))]:opacity-0"
+        aria-label={`Editar ${name}`}
+        onClick={(event) => onEdit(event.currentTarget)}
+      >
+        <Pencil aria-hidden="true" />
       </Button>
 
-      <EditStatusRowActions
-        name={name}
-        active={customer.status}
-        onEdit={onEdit}
-        onToggleStatus={onToggleStatus}
-        statusChangeDisabled={statusChangeDisabled}
-      />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            ref={menuButtonRef}
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground"
+            aria-label={`Más acciones para ${name}`}
+          >
+            <Ellipsis aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem asChild>
+            <Link to={getCustomerDetailPath(customer.id)}>
+              <History aria-hidden="true" />
+              Ver historial
+            </Link>
+          </DropdownMenuItem>
+          {customer.status ? (
+            <DropdownMenuItem asChild>
+              <Link to={getNewSalePath(customer.id)}>
+                <Plus aria-hidden="true" />
+                Nueva venta
+              </Link>
+            </DropdownMenuItem>
+          ) : null}
+          <DropdownMenuItem onSelect={runFromMenu(onEdit)}>
+            <Pencil aria-hidden="true" />
+            Editar datos
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant={customer.status ? "destructive" : "default"}
+            disabled={statusChangeDisabled}
+            onSelect={runFromMenu(onToggleStatus)}
+          >
+            {customer.status ? <Ban aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
+            {customer.status ? "Desactivar" : "Activar"}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

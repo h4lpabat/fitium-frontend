@@ -5,20 +5,16 @@ import type { ComponentProps, ReactNode } from "react";
 import type { EmptyTableMeta } from "@/shared/utils/table/list-features";
 import { SortableTableHeader } from "@/shared/ui/molecules/sortable-table-header";
 import { ListDataTableHeader } from "@/shared/ui/organisms/list-data-table-header";
+import { ListDataTableToolbar } from "@/shared/ui/organisms/list-data-table-toolbar";
 import { ListSortControl } from "@/shared/ui/organisms/list-sort-control";
+import { ListSortMenu } from "@/shared/ui/organisms/list-sort-menu";
+import { ListTableBody, type ListRowLayout } from "@/shared/ui/organisms/list-table-body";
 import { TablePagination } from "@/shared/ui/organisms/table-pagination";
 import { TableStatus } from "@/shared/ui/atoms/table-status";
 import { formatResultCount } from "@/shared/utils/table/format-result-count";
 import { TableEmptyState } from "@/shared/ui/molecules/table-empty-state";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableRow,
-} from "@/shared/ui/atoms/table";
+import { Table, TableCaption } from "@/shared/ui/atoms/table";
 import type { ListTableController } from "@/shared/hooks/use-list-table";
-import { getColumnCardLabel } from "@/shared/utils/table/column-card-label";
 import { getPageRange } from "@/shared/utils/table/page-range";
 import { getPageItems } from "@/shared/utils/table/pagination";
 import { cn } from "@/shared/utils/utils";
@@ -57,6 +53,13 @@ type ListDataTableProps<
   statusEmptyMessage?: string;
   /** Reload in progress: `aria-busy`, visual indicator and paused announcement. */
   busy?: boolean;
+  /**
+   * `rows` is the compact list: title only for screen readers, one-line
+   * toolbar and dense rows instead of cards.
+   */
+  rowLayout?: ListRowLayout;
+  /** Inside the container, above the search (e.g. figures that filter). */
+  summary?: ReactNode;
   className?: string;
 };
 
@@ -83,6 +86,8 @@ function ListDataTable<
   empty,
   statusEmptyMessage,
   busy = false,
+  rowLayout = "cards",
+  summary,
   className,
 }: ListDataTableProps<TData, TTableMeta>) {
   const { table } = list;
@@ -107,6 +112,15 @@ function ListDataTable<
       ? `Mostrando ${rangeStart}–${rangeEnd} de ${formatResultCount(count)}`
       : formatResultCount(count);
 
+  const isCompact = rowLayout === "rows";
+  const headerProps = {
+    title,
+    headingProps,
+    search,
+    searchValue: list.search,
+    onSearchChange: list.setSearch,
+    busy,
+  };
   const EmptyIcon = empty.icon ?? Search;
 
   return (
@@ -115,19 +129,24 @@ function ListDataTable<
       aria-busy={busy}
       className={cn(
         "overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.04]",
+        isCompact && "isolate", // Row buttons stay under the sticky header.
         className,
       )}
     >
-      <ListDataTableHeader
-        title={title}
-        description={description}
-        headingProps={headingProps}
-        search={search}
-        searchValue={list.search}
-        onSearchChange={list.setSearch}
-        actions={actions}
-        busy={busy}
-      />
+      {summary}
+      {isCompact ? (
+        <ListDataTableToolbar
+          {...headerProps}
+          actions={
+            <>
+              {actions}
+              <ListSortMenu table={table} />
+            </>
+          }
+        />
+      ) : (
+        <ListDataTableHeader {...headerProps} description={description} actions={actions} />
+      )}
 
       <TableStatus
         count={filteredCount}
@@ -150,28 +169,13 @@ function ListDataTable<
         />
       ) : (
         <>
-          {filteredCount > 1 ? <ListSortControl table={table} /> : null}
+          {filteredCount > 1 && !isCompact ? <ListSortControl table={table} /> : null}
           <Table containerClassName="rounded-none bg-transparent shadow-none ring-0">
             {caption ? (
               <TableCaption className="sr-only">{caption}</TableCaption>
             ) : null}
             <SortableTableHeader table={table} />
-            <TableBody>
-              {pageRows.map((row) => (
-                <TableRow key={row.id}>
-                  {row.getAllCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      className={cell.column.columnDef.meta?.className}
-                      cardSlot={cell.column.columnDef.meta?.cardSlot}
-                      cardLabel={getColumnCardLabel(cell.column.columnDef)}
-                    >
-                      <table.FlexRender cell={cell} />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
+            <ListTableBody table={table} rowLayout={rowLayout} />
           </Table>
 
           <TablePagination

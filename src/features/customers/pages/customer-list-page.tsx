@@ -6,7 +6,6 @@ import { EmptyState } from "@/shared/ui/molecules/state-view";
 import { Button } from "@/shared/ui";
 import { CustomerFormDialog } from "@/features/customers/components/customer-form-dialog";
 import { CUSTOMER_LIST_HEADING_ID } from "@/features/customers/components/customer-list-heading";
-import { CustomerStats } from "@/features/customers/components/customer-stats";
 import { CustomerStatusDialog } from "@/features/customers/components/customer-status-dialog";
 import { CustomerTable } from "@/features/customers/components/customer-table";
 import { useCustomerListPage } from "@/features/customers/hooks/use-customer-list-page";
@@ -14,6 +13,8 @@ import { useCustomerListPage } from "@/features/customers/hooks/use-customer-lis
 function CustomerList() {
   const {
     customerQuery,
+    statusFilter,
+    setStatusFilter,
     openDialog,
     selectedCustomer,
     statusItem,
@@ -25,13 +26,13 @@ function CustomerList() {
   } = useCustomerListPage();
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <PageHeader
         title="Clientes"
-        description="Consulta y gestiona los datos de contacto de tus clientes."
+        isCompact
         action={
-          <Button onClick={openCreateDialog}>
-            <Plus />
+          <Button size="sm" onClick={openCreateDialog}>
+            <Plus aria-hidden="true" />
             Nuevo cliente
           </Button>
         }
@@ -60,14 +61,13 @@ function CustomerList() {
         }
       >
         {(customers, { isRefreshing }) => (
-          <>
-            <CustomerStats customers={customers} />
-            <CustomerTable
-              customers={customers}
-              meta={tableMeta}
-              isBusy={isRefreshing}
-            />
-          </>
+          <CustomerTable
+            customers={customers}
+            statusFilter={statusFilter}
+            onStatusFilterChange={setStatusFilter}
+            meta={tableMeta}
+            isBusy={isRefreshing}
+          />
         )}
       </QueryStateView>
 

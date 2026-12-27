@@ -1,8 +1,18 @@
+import { useMemo } from "react";
+
 import { ListDataTable } from "@/shared/ui/organisms/list-data-table";
 import type {
   Customer,
   CustomerTableMeta,
 } from "@/features/customers/types/customer";
+import {
+  filterCustomersByStatus,
+  getCustomerStatusOptions,
+  type CustomerStatusFilter,
+} from "@/features/customers/utils/customer-status-filter";
+import { Button } from "@/shared/ui/atoms/button";
+import { CountFilterGroup } from "@/shared/ui/molecules/count-filter-group";
+import { useLostFocusFallback } from "@/shared/hooks/use-lost-focus-fallback";
 import { useListTable } from "@/shared/hooks/use-list-table";
 
 import {
@@ -10,45 +20,76 @@ import {
   customerFeatures,
   getCustomerSearchText,
 } from "./customer.columns";
-import { CUSTOMER_LIST_HEADING_ID } from "./customer-list-heading";
+import { CUSTOMER_LIST_HEADING_ID, focusCustomerListHeading } from "./customer-list-heading";
 
 type CustomerTableProps = {
   customers: Customer[];
+  statusFilter: CustomerStatusFilter;
+  onStatusFilterChange: (statusFilter: CustomerStatusFilter) => void;
   meta: CustomerTableMeta;
   isBusy: boolean;
 };
 
-function CustomerTable({ customers, meta, isBusy }: CustomerTableProps) {
+/** Compact list: figures that filter, search and dense rows in one container. */
+function CustomerTable({
+  customers,
+  statusFilter,
+  onStatusFilterChange,
+  meta,
+  isBusy,
+}: CustomerTableProps) {
+  const filteredCustomers = useMemo(
+    () => filterCustomersByStatus(customers, statusFilter),
+    [customers, statusFilter],
+  );
   const list = useListTable({
     features: customerFeatures,
     columns: customerColumns,
-    data: customers,
+    data: filteredCustomers,
     getRowId: (row) => row.id,
     meta,
     getSearchText: getCustomerSearchText,
+    filterKey: statusFilter,
   });
 
+  const lostFocusHandlers = useLostFocusFallback(focusCustomerListHeading);
+
+  function handleShowAllButtonClick() {
+    list.setSearch("");
+    onStatusFilterChange("all");
+  }
+
   return (
-    <ListDataTable
-      list={list}
-      title="Listado de clientes"
-      description="Gestiona los datos de contacto de los clientes registrados."
-      headingProps={{ id: CUSTOMER_LIST_HEADING_ID, tabIndex: -1 }}
-      caption="Listado de clientes"
-      search={{ label: "Buscar clientes", placeholder: "Buscar clientes…" }}
-      empty={
-        list.hasSearch
-          ? {
-              title: "Sin resultados",
-              description: "No hay clientes que coincidan con la búsqueda.",
-            }
-          : {
-              title: "Sin clientes",
-              description: "No hay clientes para mostrar.",
-            }
-      }
-      busy={isBusy}
-    />
+    <div {...lostFocusHandlers}>
+      <ListDataTable
+        list={list}
+        title="Listado de clientes"
+        rowLayout="rows"
+        summary={
+          <CountFilterGroup
+            label="Filtrar por estado"
+            options={getCustomerStatusOptions(customers)}
+            value={statusFilter}
+            onValueChange={onStatusFilterChange}
+          />
+        }
+        headingProps={{ id: CUSTOMER_LIST_HEADING_ID, tabIndex: -1 }}
+        caption="Listado de clientes"
+        search={{ label: "Buscar clientes", placeholder: "Buscar clientes…" }}
+        empty={{
+          title: "Sin resultados",
+          description: list.hasSearch
+            ? "No hay clientes que coincidan con la búsqueda y el estado elegidos."
+            : "No hay clientes en este estado.",
+          action: (
+            <Button variant="outline" onClick={handleShowAllButtonClick}>
+              Ver todos los clientes
+            </Button>
+          ),
+        }}
+        busy={isBusy}
+      />
+    </div>
   );
 }
 
