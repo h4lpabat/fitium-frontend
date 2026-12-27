@@ -6,6 +6,7 @@ import { MainNav } from "@/shared/ui/organisms/main-nav"
 import type { AccountSession } from "@/shared/ui/organisms/navigation-account-section"
 import { MobileNavigationMenu } from "@/shared/ui/organisms/mobile-navigation-menu"
 import { ThemeToggle } from "@/shared/ui/molecules/theme-toggle"
+import { shouldKeepFocus } from "@/shared/utils/navigation-state"
 
 type AppLayoutProps = {
   accountSession: AccountSession
@@ -33,7 +34,7 @@ function AppLayout({ accountSession }: AppLayoutProps) {
       return
     }
 
-    if (!isInitialMount && !routeChanged) {
+    if (!isInitialMount && (!routeChanged || shouldKeepFocus(location.state))) {
       return
     }
 
@@ -46,7 +47,7 @@ function AppLayout({ accountSession }: AppLayoutProps) {
     }
 
     mainRef.current?.focus()
-  }, [location.key])
+  }, [location.key, location.state])
 
   return (
     <div className="flex min-h-svh flex-col bg-background font-sans text-foreground">

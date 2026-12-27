@@ -12,6 +12,7 @@ import { cn } from "@/shared/utils/utils";
 import type { ChargeSaleFormController } from "../hooks/use-charge-sale-form";
 import type { CatalogReadFailure } from "../hooks/use-current-sale-cart-review";
 import type { SaleAttemptState } from "../hooks/use-sale-attempt";
+import { getNewSalePath } from "../utils/new-sale-path";
 import type { SaleCartReview } from "../utils/sale-cart-review";
 import { CatalogRefreshFailedAlert } from "./catalog-refresh-failed-alert";
 import { ChargeSaleAttemptAlert } from "./charge-sale-attempt-alert";
@@ -84,7 +85,7 @@ function ChargeSaleSummary({
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <Button asChild variant="outline" className={cn(isSubmitting && "pointer-events-none opacity-50")}>
               <Link
-                to="/ventas/nueva"
+                to={getNewSalePath(chargeForm.customerId)}
                 aria-disabled={isSubmitting ? true : undefined}
                 tabIndex={isSubmitting ? -1 : undefined}
                 onClick={(clickEvent) => {

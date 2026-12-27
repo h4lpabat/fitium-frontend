@@ -3,8 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
-import type { Customer } from "@/features/customers";
-
 import {
   EMPTY_CHARGE_SALE_FORM_VALUES,
   buildCreateSaleRequest,
@@ -17,8 +15,10 @@ import type { SaleCartReview } from "../utils/sale-cart-review";
 import { getSaleConfirmationPath, type SaleConfirmationState } from "../utils/sale-confirmation";
 import { useCreateSaleMutation } from "./use-create-sale-mutation";
 import type { SaleAttemptState } from "./use-sale-attempt";
+import type { SaleTargetCustomer } from "./use-sale-target-customer";
 
 type UseChargeSaleFormOptions = {
+  targetCustomer: SaleTargetCustomer;
   cashRegisterId: string;
   /** Cart with the server's current prices (no pending changes). */
   review: SaleCartReview;
@@ -34,13 +34,18 @@ type UseChargeSaleFormOptions = {
  * changes, while a previous sale's outcome is unknown, and after success.
  */
 export function useChargeSaleForm({
+  targetCustomer,
   cashRegisterId,
   review,
   saleAttempt,
   hasCatalogRefreshFailed,
 }: UseChargeSaleFormOptions) {
   const navigate = useNavigate();
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const selectedCustomer = targetCustomer.status === "ready" ? targetCustomer.customer : null;
+  const selectedCustomerId = selectedCustomer?.id ?? null;
+  // There is a customer but they cannot be sold to (or are not known yet):
+  // never charge without them silently.
+  const isCustomerUnresolved = targetCustomer.status !== "ready" && targetCustomer.status !== "none";
   const customerSearchRef = useRef<HTMLInputElement>(null);
   const hasPlan = review.currentLines.some((line) => line.entry.kind === "plan");
   const total = review.currentTotal;
@@ -50,7 +55,10 @@ export function useChargeSaleForm({
   );
   const form = useForm<ChargeSaleFormValues>({
     resolver,
-    defaultValues: EMPTY_CHARGE_SALE_FORM_VALUES,
+    defaultValues: {
+      ...EMPTY_CHARGE_SALE_FORM_VALUES,
+      customerId: selectedCustomerId,
+    },
     mode: "onTouched",
   });
   const mutation = useCreateSaleMutation();
@@ -81,17 +89,17 @@ export function useChargeSaleForm({
   );
 
   const isLocked = mutation.isPending || mutation.isSuccess || saleAttempt.isSubmitLocked;
-  const hasPendingChanges = review.changes.length > 0 || hasCatalogRefreshFailed;
+  const hasPendingChanges =
+    review.changes.length > 0 || hasCatalogRefreshFailed || isCustomerUnresolved;
 
-  function selectCustomer(customer: Customer | null) {
-    setSelectedCustomer(customer);
-    form.setValue("customerId", customer?.id ?? null, {
-      shouldValidate: form.formState.isSubmitted,
-    });
-  }
-
-  const { submitCount, errors } = form.formState;
+  const { submitCount, errors, isSubmitted } = form.formState;
   const hasCustomerError = Boolean(errors.customerId);
+
+  useEffect(() => {
+    if (form.getValues("customerId") !== selectedCustomerId) {
+      form.setValue("customerId", selectedCustomerId, { shouldValidate: isSubmitted });
+    }
+  }, [form, selectedCustomerId, isSubmitted]);
 
   useEffect(() => {
     // A missing customer is not an input of the form: after a submit that
@@ -132,7 +140,9 @@ export function useChargeSaleForm({
   return {
     form,
     selectedCustomer,
-    selectCustomer,
+    /** Customer in the address, even when they cannot be sold to. */
+    customerId: targetCustomer.customerId,
+    selectCustomer: targetCustomer.selectCustomer,
     customerSearchRef,
     hasPlan,
     isInstallments,

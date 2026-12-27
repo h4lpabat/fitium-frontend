@@ -1,6 +1,8 @@
-import { Mail, Pencil, Phone } from "lucide-react";
+import { Mail, Pencil, Phone, Plus } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import { Avatar, AvatarFallback, Button } from "@/shared/ui";
+import { getNewSalePath } from "@/features/sales";
 import type { Customer } from "@/features/customers/types/customer";
 import {
   getCustomerDisplayName,
@@ -58,8 +60,23 @@ function CustomerProfileCard({ customer, onEdit }: CustomerProfileCardProps) {
               <Pencil aria-hidden="true" />
               Editar datos
             </Button>
+            {customer.status ? (
+              <Button asChild>
+                <Link to={getNewSalePath(customer.id)}>
+                  <Plus aria-hidden="true" />
+                  Nueva venta
+                </Link>
+              </Button>
+            ) : null}
           </div>
         </div>
+
+        {customer.status ? null : (
+          <p className="mt-4 text-sm text-muted-foreground">
+            Este cliente está inactivo. Para venderle, primero actívalo en la
+            lista de clientes.
+          </p>
+        )}
 
         <dl className="mt-5 grid grid-cols-1 gap-4 rounded-2xl bg-muted/30 p-4 sm:grid-cols-2">
           <div className="space-y-1">

@@ -8,13 +8,15 @@ import type { SaleAttemptState } from "../hooks/use-sale-attempt";
 
 type SaleAttemptNoticeProps = {
   saleAttempt: SaleAttemptState;
+  /** Charge screen of this sale. */
+  chargePath: string;
 };
 
 /**
  * On the new sale screen: what became of the last sale whose answer was
  * uncertain (still being checked, or found registered).
  */
-function SaleAttemptNotice({ saleAttempt }: SaleAttemptNoticeProps) {
+function SaleAttemptNotice({ saleAttempt, chargePath }: SaleAttemptNoticeProps) {
   if (saleAttempt.registeredSaleId) {
     return (
       <Alert variant="success">
@@ -71,7 +73,7 @@ function SaleAttemptNotice({ saleAttempt }: SaleAttemptNoticeProps) {
             comprobarlo.
           </p>
           <Button asChild variant="outline" size="sm">
-            <Link to="/ventas/nueva/cobrar">Ver el estado del cobro</Link>
+            <Link to={chargePath}>Ver el estado del cobro</Link>
           </Button>
         </AlertDescription>
       </Alert>

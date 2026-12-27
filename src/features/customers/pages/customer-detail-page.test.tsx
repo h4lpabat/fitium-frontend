@@ -117,10 +117,6 @@ describe("CustomerDetail - historial", () => {
       }),
     ).toHaveLength(2);
 
-    // The sales screen does not exist yet: no link to a dead route.
-    expect(
-      screen.queryByRole("link", { name: /Nueva venta/ }),
-    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /Volver a clientes/ }),
     ).toHaveAttribute("href", "/clientes");
@@ -326,5 +322,30 @@ describe("CustomerDetail - historial", () => {
         name: /Volver a clientes/,
       }),
     ).toHaveAttribute("href", "/clientes");
+  });
+});
+
+describe("CustomerDetail - new sale", () => {
+  it("starts a sale for this customer", async () => {
+    renderDetail();
+
+    expect(
+      await screen.findByRole("link", { name: "Nueva venta" }),
+    ).toHaveAttribute("href", "/ventas/nueva?cliente=cus-1");
+  });
+
+  it("does not offer it for an inactive customer and says why", async () => {
+    getCustomerHistory.mockResolvedValue({
+      ...history,
+      customer: { ...customer, status: false },
+    });
+    renderDetail();
+
+    expect(
+      await screen.findByText(/Para venderle, primero actívalo/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Nueva venta" }),
+    ).not.toBeInTheDocument();
   });
 });

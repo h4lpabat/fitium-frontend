@@ -1,5 +1,5 @@
 import { ArrowLeft, ShoppingCart } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { getApiErrorMessage } from "@/shared/api/http";
@@ -11,6 +11,8 @@ import { EmptyState, ErrorState } from "@/shared/ui/molecules/state-view";
 import { useCurrentSaleCartReview } from "../hooks/use-current-sale-cart-review";
 import type { SaleAttemptState } from "../hooks/use-sale-attempt";
 import { useSaleCart } from "../hooks/use-sale-cart";
+import { useSaleTargetCustomer } from "../hooks/use-sale-target-customer";
+import { getNewSalePath } from "../utils/new-sale-path";
 import { ChargeSaleForm } from "./charge-sale-form";
 
 const CHECKING_PRICES_LABEL = "Comprobando precios actuales";
@@ -39,6 +41,12 @@ type ChargeSaleContentProps = {
 function ChargeSaleContent({ cashRegisterId, saleAttempt }: ChargeSaleContentProps) {
   const cart = useSaleCart();
   const navigate = useNavigate();
+  const targetCustomer = useSaleTargetCustomer();
+  // Only the first read waits: later ones must not discard a filled form.
+  const [hasSettledCustomer, setHasSettledCustomer] = useState(false);
+  if (!hasSettledCustomer && targetCustomer.status !== "loading") {
+    setHasSettledCustomer(true);
+  }
   const currentReview = useCurrentSaleCartReview(cart.lines);
   const { registeredSaleId, dismiss, status: attemptStatus } = saleAttempt;
 
@@ -61,7 +69,7 @@ function ChargeSaleContent({ cashRegisterId, saleAttempt }: ChargeSaleContentPro
         description="El carrito está vacío. Vuelve a la venta para agregar productos o un plan."
         actions={
           <Button asChild>
-            <Link to="/ventas/nueva">
+            <Link to={getNewSalePath(targetCustomer.customerId)}>
               <ArrowLeft aria-hidden="true" />
               Volver a la venta
             </Link>
@@ -87,12 +95,13 @@ function ChargeSaleContent({ cashRegisterId, saleAttempt }: ChargeSaleContentPro
     );
   }
 
-  if (currentReview.status === "checking") {
+  if (currentReview.status === "checking" || !hasSettledCustomer) {
     return <ChargeSaleSkeleton />;
   }
 
   return (
     <ChargeSaleForm
+      targetCustomer={targetCustomer}
       cashRegisterId={cashRegisterId}
       review={currentReview.review}
       refreshFailure={currentReview.refreshFailure}

@@ -1,9 +1,11 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { Route, Routes } from "react-router-dom";
+import { Link, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import { mockWideScreenChanges } from "@/shared/test/mock-wide-screen";
 import { renderWithProviders } from "@/shared/test/render";
+
+import { KEEP_FOCUS_STATE } from "@/shared/utils/navigation-state";
 
 import { AppLayout } from "./app-layout";
 
@@ -26,6 +28,30 @@ describe("AppLayout", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Dashboard" })).toHaveFocus();
     // jsdom does not compute Tailwind styles: check the rule on the container.
     expect(screen.getByRole("main")).toHaveClass("[&_h1]:outline-none");
+  });
+
+  it("leaves the focus alone when a screen only updates its own address", async () => {
+    const { user } = renderWithProviders(
+      <Routes>
+        <Route element={<AppLayout accountSession={{} as AccountSession} />}>
+          <Route
+            path="/"
+            element={
+              <>
+                <h1>Cobrar</h1>
+                <Link to="/?cliente=1" state={KEEP_FOCUS_STATE}>
+                  Elegir
+                </Link>
+              </>
+            }
+          />
+        </Route>
+      </Routes>,
+    );
+
+    await user.click(screen.getByRole("link", { name: "Elegir" }));
+
+    expect(screen.getByRole("link", { name: "Elegir" })).toHaveFocus();
   });
 
   it("moves focus to the title of the page chosen in the mobile menu", async () => {

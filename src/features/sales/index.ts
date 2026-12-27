@@ -3,6 +3,7 @@ export {
   canSaleReceivePayment,
   getRegisterPaymentPath,
 } from "./utils/sale-payment";
+export { getNewSalePath } from "./utils/new-sale-path";
 export { registerSaleSessionGuard } from "./store/sale-session-guard";
 export {
   getAllSalesWithConsistency,
