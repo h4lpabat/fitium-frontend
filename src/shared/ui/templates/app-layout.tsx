@@ -74,11 +74,12 @@ function AppLayout({ accountSession }: AppLayoutProps) {
         </div>
       </header>
 
+      {/* The title takes focus only to be announced: it is not a control, so no outline. */}
       <main
         id="contenido-principal"
         ref={mainRef}
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 px-6 py-10 outline-none"
+        className="mx-auto w-full max-w-6xl flex-1 px-6 py-10 outline-none [&_h1]:outline-none"
       >
         <Outlet />
       </main>
