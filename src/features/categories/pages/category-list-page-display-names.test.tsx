@@ -74,7 +74,7 @@ describe("CategoryList - display names", () => {
       screen.getByRole("button", { name: "Editar Suplementos" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Desactivar Suplementos" }),
+      screen.getByRole("button", { name: "Más acciones para Suplementos" }),
     ).toBeInTheDocument();
   });
 
@@ -84,7 +84,7 @@ describe("CategoryList - display names", () => {
     const table = await screen.findByRole("table");
     expect(within(table).getByText("CrossFit")).toBeInTheDocument();
     expect(within(table).getByText("Ropa deportiva")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Activar CrossFit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Más acciones para CrossFit" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Editar Ropa deportiva" })).toBeInTheDocument();
   });
 
@@ -92,8 +92,9 @@ describe("CategoryList - display names", () => {
     const { user } = renderWithProviders(<CategoryList />);
 
     await user.click(
-      await screen.findByRole("button", { name: "Desactivar Suplementos" }),
+      await screen.findByRole("button", { name: "Más acciones para Suplementos" }),
     );
+    await user.click(await screen.findByRole("menuitem", { name: "Desactivar" }));
     const dialog = await screen.findByRole("alertdialog", {
       name: "Desactivar categoría",
     });

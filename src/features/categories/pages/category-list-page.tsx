@@ -6,7 +6,6 @@ import { EmptyState } from "@/shared/ui/molecules/state-view";
 import { Button } from "@/shared/ui";
 import { CategoryFormDialog } from "@/features/categories/components/category-form-dialog";
 import { CATEGORY_LIST_HEADING_ID } from "@/features/categories/components/category-list-heading";
-import { CategoryStats } from "@/features/categories/components/category-stats";
 import { CategoryStatusDialog } from "@/features/categories/components/category-status-dialog";
 import { CategoryTable } from "@/features/categories/components/category-table";
 import { useCategoryListPage } from "@/features/categories/hooks/use-category-list-page";
@@ -14,6 +13,8 @@ import { useCategoryListPage } from "@/features/categories/hooks/use-category-li
 function CategoryList() {
   const {
     categoriesQuery,
+    statusFilter,
+    setStatusFilter,
     openDialog,
     selectedCategory,
     statusItem,
@@ -25,13 +26,13 @@ function CategoryList() {
   } = useCategoryListPage();
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <PageHeader
         title="Categorías"
-        description="Organiza y clasifica los productos de tu inventario de forma eficiente."
+        isCompact
         action={
-          <Button onClick={openCreateDialog}>
-            <Plus />
+          <Button size="sm" onClick={openCreateDialog}>
+            <Plus aria-hidden="true" />
             Nueva categoría
           </Button>
         }
@@ -54,14 +55,13 @@ function CategoryList() {
         }
       >
         {(categories, { isRefreshing }) => (
-          <>
-            <CategoryStats categories={categories} />
-            <CategoryTable
-              categories={categories}
-              meta={tableMeta}
-              isBusy={isRefreshing}
-            />
-          </>
+          <CategoryTable
+            categories={categories}
+            statusFilter={statusFilter}
+            onStatusFilterChange={setStatusFilter}
+            meta={tableMeta}
+            isBusy={isRefreshing}
+          />
         )}
       </QueryStateView>
 

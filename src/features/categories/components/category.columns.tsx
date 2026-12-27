@@ -1,9 +1,9 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Tag } from "lucide-react";
 
 import { createListFeatures } from "@/shared/utils/table/list-features";
-import { EditStatusRowActions } from "@/shared/ui/molecules/edit-status-row-actions";
-import { EntityNameCell } from "@/shared/ui/molecules/entity-name-cell";
+import { DenseNameButton } from "@/shared/ui/atoms/dense-name-button";
+import { DenseNameCell } from "@/shared/ui/molecules/dense-name-cell";
+import { EditStatusRowMenu } from "@/shared/ui/organisms/edit-status-row-menu";
 import { formatDisplayName } from "@/shared/utils/display-text";
 import type {
   Category,
@@ -35,8 +35,16 @@ export const categoryColumns: Array<
     header: "Nombre",
     sortFn: (first, second) =>
       categoryCollator.compare(first.original.name, second.original.name),
-    cell: ({ row }) => (
-      <EntityNameCell icon={Tag} name={formatDisplayName(row.original.name)} />
+    cell: ({ row, table }) => (
+      <DenseNameCell
+        renderName={(className) => (
+          <DenseNameButton
+            name={formatDisplayName(row.original.name)}
+            onOpen={(trigger) => table.options.meta?.onEdit(row.original, trigger)}
+            className={className}
+          />
+        )}
+      />
     ),
     meta: { cardSlot: "title" },
   },
@@ -45,16 +53,20 @@ export const categoryColumns: Array<
     header: "Estado",
     enableSorting: false,
     cell: ({ row }) => <CategoryStatusBadge status={row.original.status} />,
-    meta: { cardSlot: "highlight" },
+    // A single line per row: the badge is centered with the name.
+    meta: {
+      cardSlot: "highlight",
+      className: "max-lg:self-center max-lg:pt-0",
+    },
   },
   {
     id: "actions",
     header: "Acciones",
     enableSorting: false,
     cell: ({ row, table }) => (
-      <EditStatusRowActions
+      <EditStatusRowMenu
         name={formatDisplayName(row.original.name)}
-        active={row.original.status}
+        isActive={row.original.status}
         onEdit={(trigger) => table.options.meta?.onEdit(row.original, trigger)}
         onToggleStatus={(trigger) =>
           table.options.meta?.onToggleStatus(row.original, trigger)

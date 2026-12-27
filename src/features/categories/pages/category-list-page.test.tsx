@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/shared/test/render";
@@ -68,14 +68,24 @@ function visibleRange() {
   return range;
 }
 
-function statValue(label: string) {
-  return screen.getByText(label).nextElementSibling?.textContent;
+function getStatusFilter() {
+  return screen.getByRole("group", { name: "Filtrar por estado" });
+}
+
+function rowMenuButton(name: string) {
+  return screen.findByRole("button", { name: `Más acciones para ${name}` });
+}
+
+/** Picks an option of the row menu; returns the button that opened it. */
+async function chooseRowAction(user: User, name: string, action: string) {
+  const menuButton = await rowMenuButton(name);
+  await user.click(menuButton);
+  await user.click(await screen.findByRole("menuitem", { name: action }));
+  return menuButton;
 }
 
 async function confirmDeactivation(user: User) {
-  await user.click(
-    await screen.findByRole("button", { name: "Desactivar Suplementos" }),
-  );
+  await chooseRowAction(user, "Suplementos", "Desactivar");
   const dialog = await screen.findByRole("alertdialog");
   await user.click(screen.getByRole("button", { name: /^desactivar$/i }));
   return dialog;
@@ -104,23 +114,25 @@ describe("CategoryList - lista", () => {
       await screen.findByRole("table", { name: "Listado de categorías" }),
     ).toBeInTheDocument();
     expect(visibleNames()).toEqual([
-      "Suplementos",
       "Accesorios",
       "Bebidas energéticas",
+      "Suplementos",
     ]);
 
     const accesorios = screen.getByRole("row", { name: /Accesorios/ });
     expect(within(accesorios).getByText("Inactiva")).toBeInTheDocument();
     expect(
-      within(accesorios).getByRole("button", { name: "Activar Accesorios" }),
+      within(accesorios).getByRole("button", { name: "Más acciones para Accesorios" }),
     ).toBeInTheDocument();
     expect(
       within(accesorios).getByRole("button", { name: "Editar Accesorios" }),
     ).toBeInTheDocument();
 
-    expect(statValue("Total de categorías")).toBe("3");
-    expect(statValue("Categorías activas")).toBe("2");
-    expect(statValue("Categorías inactivas")).toBe("1");
+    expect(
+      within(getStatusFilter())
+        .getAllByRole("button")
+        .map((option) => option.textContent),
+    ).toEqual(["Todas 3", "Activas 2", "Inactivas 1"]);
     expect(
       screen.getByRole("heading", { name: "Listado de categorías" }),
     ).toBeInTheDocument();
@@ -136,34 +148,45 @@ describe("CategoryList - lista", () => {
     expect(await screen.findByText("Cargando categorías")).toBeInTheDocument();
   });
 
-  it("ordena por nombre ascendente y descendente (sin volver al orden original)", async () => {
+  it("empieza en orden alfabético y lo invierte con el encabezado o con un solo botón", async () => {
+    const { user } = renderWithProviders(<CategoryList />);
+    await screen.findByRole("table");
+    const ascending = ["Accesorios", "Bebidas energéticas", "Suplementos"];
+    expect(visibleNames()).toEqual(ascending);
+    expect(screen.getByRole("columnheader", { name: /Nombre/ })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
+
+    await user.click(screen.getByRole("button", { name: /^Nombre/ }));
+    expect(visibleNames()).toEqual(ascending.toReversed());
+
+    await user.click(screen.getByRole("button", { name: "Z–A, cambiar el orden" }));
+    expect(visibleNames()).toEqual(ascending);
+  });
+
+  it("filters with the figures", async () => {
     const { user } = renderWithProviders(<CategoryList />);
     await screen.findByRole("table");
 
-    const sortButton = screen.getByRole("button", { name: /^Nombre/ });
-    await user.click(sortButton);
-    expect(visibleNames()).toEqual([
-      "Accesorios",
-      "Bebidas energéticas",
-      "Suplementos",
-    ]);
-    expect(screen.getByRole("columnheader", { name: /Nombre/ })).toHaveAttribute(
-      "aria-sort",
-      "ascending",
-    );
+    const inactiveOption = within(getStatusFilter()).getByRole("button", { name: "Inactivas 1" });
+    await user.click(inactiveOption);
 
-    await user.click(sortButton);
-    expect(visibleNames()).toEqual([
-      "Suplementos",
-      "Bebidas energéticas",
-      "Accesorios",
-    ]);
+    expect(inactiveOption).toHaveAttribute("aria-pressed", "true");
+    expect(visibleNames()).toEqual(["Accesorios"]);
+  });
 
-    await user.click(sortButton);
-    expect(screen.getByRole("columnheader", { name: /Nombre/ })).toHaveAttribute(
-      "aria-sort",
-      "ascending",
-    );
+  it("offers the way back when the filter and the search leave nothing", async () => {
+    const { user } = renderWithProviders(<CategoryList />);
+    await screen.findByRole("table");
+    await user.click(within(getStatusFilter()).getByRole("button", { name: "Inactivas 1" }));
+    await user.type(screen.getByRole("textbox", { name: "Buscar categorías" }), "zzz");
+
+    await user.click(screen.getByRole("button", { name: "Ver todas las categorías" }));
+
+    expect(visibleNames()).toHaveLength(3);
+    expect(screen.getByRole("textbox", { name: "Buscar categorías" })).toHaveValue("");
+    expect(screen.getByRole("heading", { name: "Listado de categorías" })).toHaveFocus();
   });
 
   it("sin coincidencias muestra «Sin resultados»", async () => {
@@ -178,7 +201,9 @@ describe("CategoryList - lista", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByText("Sin resultados")).toBeInTheDocument();
     expect(
-      screen.getByText("No hay categorías que coincidan con la búsqueda."),
+      screen.getByText(
+        "No hay categorías que coincidan con la búsqueda y el estado elegidos.",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -213,7 +238,7 @@ describe("CategoryList - lista", () => {
     expect(
       await screen.findByText("Todavía no hay categorías"),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Total de categorías")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Filtrar por estado" })).toBeNull();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Nueva categoría" }),
@@ -230,7 +255,7 @@ describe("CategoryList - lista", () => {
     expect(
       screen.getByText("Revisa tu conexión e inténtalo de nuevo."),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Total de categorías")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Filtrar por estado" })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: /Reintentar/ }));
 
@@ -409,10 +434,7 @@ describe("CategoryList - activar", () => {
     changeStatusCategory.mockResolvedValue({ ...catalog[1], status: true });
     const { user } = renderWithProviders(<CategoryList />);
 
-    const button = await screen.findByRole("button", {
-      name: "Activar Accesorios",
-    });
-    await user.click(button);
+    const button = await chooseRowAction(user, "Accesorios", "Activar");
     const dialog = await screen.findByRole("alertdialog", {
       name: "Activar categoría",
     });
@@ -474,27 +496,23 @@ describe("CategoryList - cambio de estado seguro", () => {
   });
 
   it("mientras la lista se recarga, el botón de cambiar estado sigue habilitado (la pre-lectura protege)", async () => {
-    const { queryClient } = renderWithProviders(<CategoryList />);
-    const button = await screen.findByRole("button", {
-      name: "Desactivar Suplementos",
-    });
-    expect(button).toBeEnabled();
+    const { user, queryClient } = renderWithProviders(<CategoryList />);
+    await screen.findByRole("table");
 
     getCategories.mockReturnValue(new Promise(() => {}));
     void queryClient.invalidateQueries({ queryKey: ["categories"] });
 
     await waitFor(() => expect(getCategories).toHaveBeenCalledTimes(2));
-    expect(
-      screen.getByRole("button", { name: "Desactivar Suplementos" }),
-    ).toBeEnabled();
+    await user.click(await rowMenuButton("Suplementos"));
+    expect(screen.getByRole("menuitem", { name: "Desactivar" })).not.toHaveAttribute(
+      "aria-disabled",
+    );
   });
 
   it("tras confirmar con éxito, el foco vuelve al botón de la fila aunque la lista siga recargando", async () => {
     getCategoryById.mockResolvedValue(category);
     const { user } = renderWithProviders(<CategoryList />);
-    const button = await screen.findByRole("button", {
-      name: "Desactivar Suplementos",
-    });
+    const button = await rowMenuButton("Suplementos");
     getCategories.mockReturnValue(new Promise(() => {}));
 
     const dialog = await confirmDeactivation(user);
@@ -526,9 +544,7 @@ describe("CategoryList - cambio de estado seguro", () => {
   it("si la pre-lectura falla, el usuario puede cancelar y el foco vuelve al botón", async () => {
     getCategoryById.mockRejectedValue(new Error("red caída"));
     const { user } = renderWithProviders(<CategoryList />);
-    const button = await screen.findByRole("button", {
-      name: "Desactivar Suplementos",
-    });
+    const button = await rowMenuButton("Suplementos");
 
     const dialog = await confirmDeactivation(user);
     await screen.findByText("No pudimos cambiar el estado");
@@ -555,7 +571,7 @@ describe("CategoryList - comportamientos nuevos", () => {
     const search = screen.getByRole("textbox", { name: "Buscar categorías" });
 
     await user.type(search, "activa");
-    expect(visibleNames()).toEqual(["Suplementos", "Bebidas energéticas"]);
+    expect(visibleNames()).toEqual(["Bebidas energéticas", "Suplementos"]);
 
     await user.clear(search);
     await user.type(search, "inac");
@@ -728,9 +744,7 @@ describe("CategoryList - comportamientos nuevos", () => {
     changeStatusCategory.mockResolvedValue({ ...category, status: false });
     const { user } = renderWithProviders(<CategoryList />);
 
-    await user.click(
-      await screen.findByRole("button", { name: "Desactivar Suplementos" }),
-    );
+    await chooseRowAction(user, "Suplementos", "Desactivar");
     const dialog = await screen.findByRole("alertdialog", {
       name: "Desactivar categoría",
     });
@@ -747,5 +761,52 @@ describe("CategoryList - comportamientos nuevos", () => {
           "La categoría dejó de estar disponible para clasificar productos.",
       }),
     );
+  });
+});
+
+describe("CategoryList - compact rows", () => {
+  beforeEach(() => {
+    getCategories.mockResolvedValue(catalog);
+  });
+
+  it("opens the edit form from the category name and returns the focus to it", async () => {
+    const { user } = renderWithProviders(<CategoryList />);
+    const nameButton = await screen.findByRole("button", { name: "Suplementos" });
+
+    await user.click(nameButton);
+    const dialog = await screen.findByRole("dialog", { name: "Editar categoría" });
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(nameButton).toHaveFocus());
+  });
+
+  it("edits also from the row menu and returns the focus to its button", async () => {
+    const { user } = renderWithProviders(<CategoryList />);
+
+    const menuButton = await chooseRowAction(user, "Suplementos", "Editar");
+    const dialog = await screen.findByRole("dialog", { name: "Editar categoría" });
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(menuButton).toHaveFocus());
+  });
+
+  it("moves the focus to the list when the reload removes the row from the filter", async () => {
+    getCategoryById.mockResolvedValue(category);
+    changeStatusCategory.mockResolvedValue({ ...category, status: false });
+    const { user } = renderWithProviders(<CategoryList />);
+    await screen.findByRole("table");
+    await user.click(within(getStatusFilter()).getByRole("button", { name: "Activas 2" }));
+    let finishReload = (_categories: typeof catalog) => {};
+    getCategories.mockReturnValue(new Promise((resolve) => { finishReload = resolve; }));
+
+    await confirmDeactivation(user);
+    const menuButton = await rowMenuButton("Suplementos");
+    await waitFor(() => expect(menuButton).toHaveFocus());
+    await act(async () => finishReload([{ ...category, status: false }, ...catalog.slice(1)]));
+
+    await waitFor(() => expect(menuButton).not.toBeInTheDocument());
+    expect(screen.getByRole("heading", { name: "Listado de categorías" })).toHaveFocus();
   });
 });

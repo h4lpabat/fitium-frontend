@@ -1,5 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 
+import { DenseNameButton } from "@/shared/ui/atoms/dense-name-button";
 import { DenseNameCell } from "@/shared/ui/molecules/dense-name-cell";
 import {
   ProductPrice,
@@ -11,7 +12,6 @@ import type { ProductWithCategoryRow } from "@/features/products/types/product.t
 
 import { formatDisplayName } from "@/shared/utils/display-text";
 import { createListFeatures } from "@/shared/utils/table/list-features";
-import { cn } from "@/shared/utils/utils";
 import { ProductActionsCell } from "./product-actions-cell";
 
 /**
@@ -51,18 +51,13 @@ export const productColumns: Array<
     cell: ({ row, table }) => (
       <DenseNameCell
         renderName={(className) => (
-          <button
-            type="button"
-            className={cn(
-              "cursor-pointer text-left max-lg:block max-lg:max-w-full max-lg:truncate",
-              className,
-            )}
-            onClick={(event) =>
-              table.options.meta?.onSelectProduct(row.original, event.currentTarget)
+          <DenseNameButton
+            name={formatDisplayName(row.original.name)}
+            onOpen={(trigger) =>
+              table.options.meta?.onSelectProduct(row.original, trigger)
             }
-          >
-            {formatDisplayName(row.original.name)}
-          </button>
+            className={className}
+          />
         )}
         secondary={<ProductStockLine product={row.original} />}
         secondarySlot="row-stock"

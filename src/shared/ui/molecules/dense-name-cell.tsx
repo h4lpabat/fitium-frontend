@@ -7,9 +7,12 @@ const nameControlClassName =
 type DenseNameCellProps = {
   /** Link or button with the name that opens the record. */
   renderName: (className: string) => ReactNode;
-  /** The one fact shown under the name on phones; its column covers it on `lg`. */
-  secondary: ReactNode;
-  secondarySlot: string;
+  /**
+   * The one fact shown under the name on phones; its column covers it on
+   * `lg`. Without it the row is a single line.
+   */
+  secondary?: ReactNode;
+  secondarySlot?: string;
 };
 
 /** Name cell of the lists with `rowLayout="rows"`: two lines at most on phones. */
@@ -19,12 +22,14 @@ function DenseNameCell({ renderName, secondary, secondarySlot }: DenseNameCellPr
       <p className="font-medium text-foreground max-lg:truncate">
         {renderName(nameControlClassName)}
       </p>
-      <p
-        data-slot={secondarySlot}
-        className="truncate text-xs text-muted-foreground lg:hidden"
-      >
-        {secondary}
-      </p>
+      {secondary ? (
+        <p
+          data-slot={secondarySlot}
+          className="truncate text-xs text-muted-foreground lg:hidden"
+        >
+          {secondary}
+        </p>
+      ) : null}
     </>
   );
 }

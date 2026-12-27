@@ -7,7 +7,7 @@ import type {
   CustomerTableMeta,
 } from "@/features/customers/types/customer";
 import { getCustomerDisplayName } from "@/features/customers/utils/customer";
-import type { CustomerStatusFilter } from "@/features/customers/utils/customer-status-filter";
+import type { StatusFilter } from "@/shared/utils/status-filter";
 
 import { useCustomersQuery } from "./use-customers-query";
 
@@ -24,7 +24,7 @@ export function useCustomerListPage() {
   const customerQuery = useCustomersQuery();
 
   // Kept here so it survives a failed reload of the list.
-  const [statusFilter, setStatusFilter] = useState<CustomerStatusFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [openDialog, setOpenDialog] = useState<CustomerDialog | null>(null);
   // Copia tomada al abrir: si la lista se recarga, el diálogo no cambia de texto.
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(

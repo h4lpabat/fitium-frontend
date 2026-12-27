@@ -7,10 +7,10 @@ import type {
   CustomerTableMeta,
 } from "@/features/customers/types/customer";
 import {
-  filterCustomersByStatus,
-  getCustomerStatusOptions,
-  type CustomerStatusFilter,
-} from "@/features/customers/utils/customer-status-filter";
+  filterByStatus,
+  getStatusFilterOptions,
+  type StatusFilter,
+} from "@/shared/utils/status-filter";
 import { Button } from "@/shared/ui/atoms/button";
 import { CountFilterGroup } from "@/shared/ui/molecules/count-filter-group";
 import { useLostFocusFallback } from "@/shared/hooks/use-lost-focus-fallback";
@@ -27,8 +27,8 @@ const ALPHABETICAL_ORDER = [{ id: "name", desc: false }];
 
 type CustomerTableProps = {
   customers: Customer[];
-  statusFilter: CustomerStatusFilter;
-  onStatusFilterChange: (statusFilter: CustomerStatusFilter) => void;
+  statusFilter: StatusFilter;
+  onStatusFilterChange: (statusFilter: StatusFilter) => void;
   meta: CustomerTableMeta;
   isBusy: boolean;
 };
@@ -42,7 +42,7 @@ function CustomerTable({
   isBusy,
 }: CustomerTableProps) {
   const filteredCustomers = useMemo(
-    () => filterCustomersByStatus(customers, statusFilter),
+    () => filterByStatus(customers, statusFilter),
     [customers, statusFilter],
   );
   const list = useListTable({
@@ -73,7 +73,7 @@ function CustomerTable({
         summary={
           <CountFilterGroup
             label="Filtrar por estado"
-            options={getCustomerStatusOptions(customers)}
+            options={getStatusFilterOptions(customers, "masculine")}
             value={statusFilter}
             onValueChange={onStatusFilterChange}
           />

@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import type { StatusToggleItem } from "@/shared/ui/organisms/status-toggle-dialog";
 import { getCategoryErrorMessage } from "@/features/categories/api/category.api";
 import { formatDisplayName } from "@/shared/utils/display-text";
+import type { StatusFilter } from "@/shared/utils/status-filter";
 import type {
   Category,
   CategoryTableMeta,
@@ -22,6 +23,8 @@ function getLoadErrorMessage(error: unknown) {
 export function useCategoryListPage() {
   const categoriesQuery = useCategoriesQuery();
 
+  // Kept here so it survives a failed reload of the list.
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [openDialog, setOpenDialog] = useState<CategoryDialog | null>(null);
   // Copia tomada al abrir: si la lista se recarga, el diálogo no cambia de texto.
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(
@@ -69,6 +72,8 @@ export function useCategoryListPage() {
 
   return {
     categoriesQuery,
+    statusFilter,
+    setStatusFilter,
     openDialog,
     selectedCategory,
     statusItem,
