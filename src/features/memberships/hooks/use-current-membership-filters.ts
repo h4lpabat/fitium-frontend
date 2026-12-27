@@ -42,15 +42,23 @@ function toBusinessDayDate(businessDay: string): Date {
  * mientras el usuario no elija otra, sigue a «hoy» aunque pase la medianoche.
  */
 export function useCurrentMembershipFilters() {
+  const [businessToday, setBusinessToday] = useState(() =>
+    getBusinessCalendarDay(),
+  );
   const [hasPickedDate, setHasPickedDate] = useState(false);
   const [draft, setDraft] = useState<CurrentMembershipDraft>(() => ({
-    date: toBusinessDayDate(getBusinessCalendarDay()),
+    date: toBusinessDayDate(businessToday),
     planId: ALL_PLANS,
   }));
   const [applied, setApplied] = useState<CurrentMembershipDraft>(draft);
 
   const appliedDay = localDateToCalendarDay(applied.date);
   const requestFilters = getCurrentMembershipsRequestFilters(appliedDay);
+
+  const activeFilterCount = [
+    appliedDay !== businessToday,
+    applied.planId !== ALL_PLANS,
+  ].filter(Boolean).length;
 
   function setDate(date: Date | undefined) {
     if (date) {
@@ -76,6 +84,7 @@ export function useCurrentMembershipFilters() {
       localDateToCalendarDay(nextApplied.date),
     );
 
+    setBusinessToday(currentBusinessToday);
     setDraft(nextApplied);
     setApplied(nextApplied);
 
@@ -92,6 +101,7 @@ export function useCurrentMembershipFilters() {
     applied,
     appliedDay,
     requestFilters,
+    activeFilterCount,
     /** Applied (not shown) filters: scopes the retry of the query in flight. */
     filterSignature: getCurrentMembershipFilterSignature(
       appliedDay,

@@ -18,7 +18,7 @@ function renderFilters() {
       onStartDateChange={vi.fn()}
       endDate={new Date(2026, 11, 13)}
       onEndDateChange={vi.fn()}
-      hasFilters
+      activeCount={2}
       onClearFilters={vi.fn()}
       headingRef={createRef<HTMLHeadingElement>()}
     />,

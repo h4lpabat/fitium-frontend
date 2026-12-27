@@ -83,6 +83,7 @@ function ExpiredMembershipsPage() {
           another range. */}
       <ExpiredMembershipsFilters
         range={filters.draftRange}
+        appliedRange={filters.applied.range}
         onRangeChange={filters.setDraftRange}
         onApply={handleConsult}
       />

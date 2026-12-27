@@ -27,11 +27,7 @@ export function useInventoryMovementFilters() {
 
   const filterSignature = getInventoryMovementFilterSignature(filters);
 
-  const hasFilters =
-    productFilter !== "all" ||
-    typeFilter !== "all" ||
-    startDate !== undefined ||
-    endDate !== undefined;
+  const activeFilterCount = Object.values(filters).filter(Boolean).length;
 
   const filtersHeadingRef = useRef<HTMLHeadingElement>(null);
 
@@ -56,7 +52,8 @@ export function useInventoryMovementFilters() {
     setEndDate,
     filters,
     filterSignature,
-    hasFilters,
+    activeFilterCount,
+    hasFilters: activeFilterCount > 0,
     filtersHeadingRef,
     clearFilters,
   };

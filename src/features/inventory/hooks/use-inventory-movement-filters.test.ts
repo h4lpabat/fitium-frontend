@@ -12,6 +12,7 @@ describe("useInventoryMovementFilters", () => {
     expect(result.current.startDate).toBeUndefined();
     expect(result.current.endDate).toBeUndefined();
     expect(result.current.hasFilters).toBe(false);
+    expect(result.current.activeFilterCount).toBe(0);
     expect(result.current.filters).toEqual({
       productId: undefined,
       type: undefined,
@@ -32,6 +33,7 @@ describe("useInventoryMovementFilters", () => {
     });
 
     expect(result.current.hasFilters).toBe(true);
+    expect(result.current.activeFilterCount).toBe(4);
     expect(result.current.filters).toEqual({
       productId: "prod-1",
       type: "SALE",

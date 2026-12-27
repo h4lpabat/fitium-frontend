@@ -18,13 +18,11 @@ import {
   type SaleListStatusFilter,
 } from "../hooks/use-sales-list-filters";
 import type { SaleListUserOption } from "../utils/sale-list";
+import { SALE_STATUS_FILTER_LABELS } from "../utils/sale-list-filter-summary";
 
-const STATUS_OPTIONS: Array<{ value: SaleListStatusFilter; label: string }> = [
-  { value: "all", label: "Todos" },
-  { value: "PAID", label: "Pagadas" },
-  { value: "PENDING", label: "Pendientes" },
-  { value: "CANCELLED", label: "Canceladas" },
-];
+const STATUS_OPTIONS = Object.entries(SALE_STATUS_FILTER_LABELS).map(
+  ([value, label]) => ({ value, label }),
+);
 
 function getCashRegisterStatusLabel(
   cashRegister: CashRegisterHistoryItem,

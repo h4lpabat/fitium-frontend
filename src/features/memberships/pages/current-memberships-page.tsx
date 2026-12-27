@@ -20,6 +20,7 @@ import {
 import { useLastKnownValue } from "../hooks/use-last-known-value";
 import { useMembershipDirectoryQuery } from "../hooks/use-membership-directory-query";
 import { useSettledFilters } from "../hooks/use-settled-filters";
+import { getCurrentMembershipFilterSummary } from "../utils/current-membership-filter-summary";
 import {
   ALL_PLANS,
   buildMembershipRows,
@@ -108,6 +109,8 @@ function CurrentMembershipsPage() {
         planId={filters.draft.planId}
         onPlanChange={filters.setPlanId}
         plans={plans}
+        summary={getCurrentMembershipFilterSummary(filters.applied, plans)}
+        activeCount={filters.activeFilterCount}
         onApply={handleConsult}
       />
 

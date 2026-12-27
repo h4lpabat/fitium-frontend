@@ -1,13 +1,10 @@
 import type { InventoryMovementTypeFilter as TypeFilter } from "@/features/inventory/types/inventory.type";
+import { INVENTORY_TYPE_FILTER_LABELS } from "@/features/inventory/utils/inventory-movement-filter-summary";
 import { cn } from "@/shared/utils/utils";
 
-const typeFilterOptions: Array<{ value: TypeFilter; label: string }> = [
-  { value: "all", label: "Todos" },
-  { value: "IN", label: "Entradas" },
-  { value: "SALE", label: "Ventas" },
-  { value: "ADJUSTMENT", label: "Ajustes" },
-  { value: "CANCELLATION", label: "Cancelaciones" },
-];
+const typeFilterOptions = Object.entries(INVENTORY_TYPE_FILTER_LABELS).map(
+  ([value, label]) => ({ value: value as TypeFilter, label }),
+);
 
 /** Toggle-button group that filters movements by type. */
 function InventoryMovementTypeFilter({

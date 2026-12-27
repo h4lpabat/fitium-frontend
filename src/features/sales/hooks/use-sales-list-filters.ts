@@ -18,7 +18,7 @@ export type SaleListStatusFilter = SaleStatus | "all";
 /** Value of the "all cash registers" option. */
 export const ALL_CASH_REGISTERS = "all";
 
-type SaleListFilterValues = {
+export type SaleListFilterValues = {
   /** Bogota calendar day (`YYYY-MM-DD`): the list always has one. */
   day: string;
   cashRegisterId: string;
@@ -103,11 +103,12 @@ export function useSalesListFilters(
   const draftDate = useMemo(() => toPickerDate(draft.day), [draft.day]);
 
   const isPendingOnly = applied.status === "PENDING";
-  const hasFilters =
-    applied.day !== businessToday ||
-    applied.cashRegisterId !== ALL_CASH_REGISTERS ||
-    applied.userId !== ALL_USERS ||
-    applied.status !== "all";
+  const activeFilterCount = [
+    applied.day !== businessToday,
+    applied.cashRegisterId !== ALL_CASH_REGISTERS,
+    applied.userId !== ALL_USERS,
+    applied.status !== "all",
+  ].filter(Boolean).length;
 
   function setDate(date: Date | undefined) {
     // Clicking the selected day again in the picker returns `undefined`:
@@ -213,7 +214,8 @@ export function useSalesListFilters(
     requestFilters: toRequestFilters(applied),
     filterSignature: JSON.stringify(applied),
     filtersHeadingRef,
-    hasFilters,
+    activeFilterCount,
+    hasFilters: activeFilterCount > 0,
     isPendingOnly,
     setDate,
     setCashRegisterId,

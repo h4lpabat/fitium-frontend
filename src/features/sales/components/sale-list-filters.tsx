@@ -1,10 +1,11 @@
-import { RotateCcw, Search } from "lucide-react";
-import type { FormEvent, RefObject } from "react";
+import { Search } from "lucide-react";
+import type { RefObject } from "react";
 
 import type { CashRegisterHistoryItem } from "@/features/cash-register";
 import { Button } from "@/shared/ui/atoms/button";
 import { Label } from "@/shared/ui/atoms/label";
 import { DatePicker } from "@/shared/ui/organisms/date-picker";
+import { FilterPanel } from "@/shared/ui/organisms/filter-panel";
 
 import type { SaleListStatusFilter } from "../hooks/use-sales-list-filters";
 import type { SaleListUserOption } from "../utils/sale-list";
@@ -13,9 +14,6 @@ import {
   StatusFilterField,
   UserFilterField,
 } from "./sale-list-filter-fields";
-
-const focusableHeadingClassName =
-  "rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 type SaleListFiltersProps = {
   date: Date;
@@ -29,7 +27,9 @@ type SaleListFiltersProps = {
   onUserChange: (userId: string) => void;
   status: SaleListStatusFilter;
   onStatusChange: (status: SaleListStatusFilter) => void;
-  hasFilters: boolean;
+  /** The applied filters, in one line. */
+  summary: string;
+  activeCount: number;
   onApply: () => void;
   onReset: () => void;
   /** Focus target when «Limpiar filtros» disappears. */
@@ -49,88 +49,56 @@ function SaleListFilters({
   onUserChange,
   status,
   onStatusChange,
-  hasFilters,
+  summary,
+  activeCount,
   onApply,
   onReset,
   headingRef,
 }: SaleListFiltersProps) {
-  function handleFiltersFormSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    onApply();
-  }
-
   return (
-    <section
-      aria-labelledby="sales-filters-title"
-      className="rounded-2xl bg-card p-5 shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.04]"
+    <FilterPanel
+      titleId="sales-filters-title"
+      description="Acota las ventas de un día por caja, usuario o estado."
+      summary={summary}
+      activeCount={activeCount}
+      onClear={onReset}
+      onSubmit={onApply}
+      headingRef={headingRef}
+      contentClassName="grid gap-4 sm:grid-cols-2 xl:grid-cols-5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h2
-            ref={headingRef}
-            id="sales-filters-title"
-            tabIndex={-1}
-            className={`text-base font-medium tracking-tight ${focusableHeadingClassName}`}
-          >
-            Filtros
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Acota las ventas de un día por caja, usuario o estado.
-          </p>
-        </div>
-
-        {hasFilters ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onReset}
-            className="text-muted-foreground"
-          >
-            <RotateCcw aria-hidden="true" />
-            Limpiar filtros
-          </Button>
-        ) : null}
+      <div className="space-y-2">
+        <Label id="sales-date-label" htmlFor="sales-date">
+          Fecha
+        </Label>
+        <DatePicker
+          id="sales-date"
+          aria-labelledby="sales-date-label"
+          value={date}
+          onChange={onDateChange}
+          className="w-full"
+        />
       </div>
 
-      <form
-        onSubmit={handleFiltersFormSubmit}
-        className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-5"
-      >
-        <div className="space-y-2">
-          <Label id="sales-date-label" htmlFor="sales-date">
-            Fecha
-          </Label>
-          <DatePicker
-            id="sales-date"
-            aria-labelledby="sales-date-label"
-            value={date}
-            onChange={onDateChange}
-            className="w-full"
-          />
-        </div>
+      <CashRegisterFilterField
+        cashRegisters={cashRegisters}
+        isLoading={isLoadingCashRegisters}
+        value={cashRegisterId}
+        onValueChange={onCashRegisterChange}
+      />
+      <UserFilterField
+        users={users}
+        value={userId}
+        onValueChange={onUserChange}
+      />
+      <StatusFilterField value={status} onValueChange={onStatusChange} />
 
-        <CashRegisterFilterField
-          cashRegisters={cashRegisters}
-          isLoading={isLoadingCashRegisters}
-          value={cashRegisterId}
-          onValueChange={onCashRegisterChange}
-        />
-        <UserFilterField
-          users={users}
-          value={userId}
-          onValueChange={onUserChange}
-        />
-        <StatusFilterField value={status} onValueChange={onStatusChange} />
-
-        <div className="flex items-end">
-          <Button type="submit" className="w-full">
-            <Search aria-hidden="true" />
-            Filtrar
-          </Button>
-        </div>
-      </form>
-    </section>
+      <div className="flex items-end">
+        <Button type="submit" className="w-full">
+          <Search aria-hidden="true" />
+          Filtrar
+        </Button>
+      </div>
+    </FilterPanel>
   );
 }
 

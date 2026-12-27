@@ -1,9 +1,10 @@
 import type { ExpiredRange } from "../types/membership";
-import { EXPIRED_RANGE_OPTIONS } from "../utils/membership";
+import { DEFAULT_EXPIRED_RANGE, EXPIRED_RANGE_OPTIONS } from "../utils/membership";
 import { MembershipRangeFilters } from "./membership-range-filters";
 
 type ExpiredMembershipsFiltersProps = {
   range: ExpiredRange;
+  appliedRange: ExpiredRange;
   onRangeChange: (range: ExpiredRange) => void;
   onApply: () => void;
 };
@@ -16,6 +17,8 @@ function ExpiredMembershipsFilters(props: ExpiredMembershipsFiltersProps) {
       description="Consulta qué clientes no han renovado después del vencimiento."
       legend="Mostrar las que vencieron en los últimos"
       options={EXPIRED_RANGE_OPTIONS}
+      summaryPrefix="Últimos"
+      defaultRange={DEFAULT_EXPIRED_RANGE}
       {...props}
     />
   );

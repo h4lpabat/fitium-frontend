@@ -133,6 +133,21 @@ describe("ExpiringMembershipsPage", () => {
     expect(getAllMemberships).toHaveBeenCalledWith({ status: "ACTIVE" });
   });
 
+  it("names the applied range in the closed filters", async () => {
+    getAllMemberships.mockResolvedValue(rangeMemberships());
+    const { user } = renderWithProviders(<ExpiringMembershipsPage />);
+    await screen.findByRole("table", { name: TABLE_NAME });
+
+    await user.click(screen.getByRole("radio", { name: "15 días" }));
+    expect(screen.getByText("Próximos 7 días")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Consultar" }));
+    expect(screen.getByText("Próximos 15 días")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Filtros (1 activo)" }),
+    ).toBeInTheDocument();
+  });
+
   it("amplía el rango a 15 días al consultar, con una sola recarga", async () => {
     getAllMemberships.mockResolvedValue(rangeMemberships());
 

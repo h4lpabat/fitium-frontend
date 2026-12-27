@@ -6,8 +6,8 @@ import {
 } from "@/shared/utils/calendar-day";
 
 import type { ExpiringRange } from "../types/membership";
+import { DEFAULT_EXPIRING_RANGE } from "../utils/membership";
 
-const DEFAULT_RANGE: ExpiringRange = 7;
 const LONGEST_RANGE: ExpiringRange = 30;
 
 /**
@@ -19,9 +19,9 @@ export function useExpiringMembershipFilters() {
     getBusinessCalendarDay(),
   );
   const [draftRange, setDraftRange] =
-    useState<ExpiringRange>(DEFAULT_RANGE);
+    useState<ExpiringRange>(DEFAULT_EXPIRING_RANGE);
   const [appliedRange, setAppliedRange] =
-    useState<ExpiringRange>(DEFAULT_RANGE);
+    useState<ExpiringRange>(DEFAULT_EXPIRING_RANGE);
 
   // The page may stay open past midnight: each query starts at today's date.
   function applyFilters() {

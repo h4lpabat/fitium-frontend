@@ -166,6 +166,33 @@ describe("CurrentMembershipsPage", () => {
     expect(getAllMemberships).toHaveBeenCalledTimes(2);
   });
 
+  it("counts and names only the filters already applied", async () => {
+    getAllMemberships.mockResolvedValue([buildTestMembership("membership-ana")]);
+    const { user } = renderWithProviders(<CurrentMembershipsPage />);
+    await screen.findByText("Ana Torres");
+
+    await pickPlan(user, "Anual");
+    expect(screen.getByRole("button", { name: "Filtros" })).toBeInTheDocument();
+    expect(screen.getByText("07 dic 2026", { selector: "p" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Consultar" }));
+    expect(
+      screen.getByRole("button", { name: "Filtros (1 activo)" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("07 dic 2026 · Anual")).toBeInTheDocument();
+  });
+
+  it("does not count a filter just because midnight passed", async () => {
+    getAllMemberships.mockResolvedValue([buildTestMembership("membership-ana")]);
+    const { user } = renderWithProviders(<CurrentMembershipsPage />);
+    await screen.findByText("Ana Torres");
+
+    vi.setSystemTime(new Date("2026-12-08T05:30:00Z"));
+    await pickPlan(user, "Anual");
+
+    expect(screen.getByRole("button", { name: "Filtros" })).toBeInTheDocument();
+  });
+
   it("moves the default date to the new Bogota day when Consultar is pressed after midnight", async () => {
     getAllMemberships.mockResolvedValue([buildTestMembership("membership-ana")]);
 

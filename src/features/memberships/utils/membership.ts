@@ -12,6 +12,7 @@ import {
 
 import type {
   ExpiredRange,
+  ExpiringRange,
   Membership,
   MembershipDirectoryFilters,
   MembershipListRow,
@@ -23,10 +24,12 @@ export const ALL_PLANS = "all";
 const UNAVAILABLE_CUSTOMER_NAME = "Cliente no disponible";
 
 export const EXPIRING_RANGE_OPTIONS = [3, 7, 15, 30] as const;
+export const DEFAULT_EXPIRING_RANGE: ExpiringRange = 7;
 
 export const EXPIRED_RANGE_OPTIONS: readonly ExpiredRange[] = [
   7, 15, 30, 90, 365,
 ];
+export const DEFAULT_EXPIRED_RANGE: ExpiredRange = 30;
 
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 

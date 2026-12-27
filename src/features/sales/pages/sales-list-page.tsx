@@ -27,6 +27,7 @@ import {
   summarizeSaleListRows,
 } from "../utils/sale-list";
 import { getCashRegistersOpenOnDay } from "../utils/sale-list-cash-registers";
+import { getSaleListFilterSummary } from "../utils/sale-list-filter-summary";
 
 /** Stable empty list while the sales are not loaded (loading or error). */
 const NO_SALES: SaleSummaryOutput[] = [];
@@ -136,7 +137,11 @@ function SalesListPage() {
         onUserChange={filters.setUserId}
         status={filters.draft.status}
         onStatusChange={filters.setStatus}
-        hasFilters={filters.hasFilters}
+        summary={getSaleListFilterSummary(filters.applied, {
+          cashRegisters: cashRegistersQuery.data ?? [],
+          users: userOptions,
+        })}
+        activeCount={filters.activeFilterCount}
         onApply={handleFiltersApply}
         onReset={filters.resetFilters}
         headingRef={filters.filtersHeadingRef}

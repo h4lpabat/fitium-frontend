@@ -295,3 +295,26 @@ describe("useSalesListFilters", () => {
     expect(result.current.requestFilters.cashRegisterId).toBeUndefined();
   });
 });
+
+describe("useSalesListFilters - active filter count", () => {
+  it("counts the applied filters, not the ones still being chosen", () => {
+    const { result } = renderHook(() => useSalesListFilters());
+    expect(result.current.activeFilterCount).toBe(0);
+
+    act(() => {
+      result.current.setDate(new Date(2026, 0, 5));
+      result.current.setCashRegisterId("cash-a");
+      result.current.setUserId("user-1");
+      result.current.setStatus("PAID");
+    });
+    expect(result.current.activeFilterCount).toBe(0);
+
+    act(() => {
+      result.current.applyFilters();
+    });
+    expect(result.current.activeFilterCount).toBe(4);
+
+    act(() => result.current.resetFilters());
+    expect(result.current.activeFilterCount).toBe(0);
+  });
+});

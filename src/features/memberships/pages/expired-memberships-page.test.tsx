@@ -179,6 +179,21 @@ describe("ExpiredMembershipsPage", () => {
     await waitFor(() => expect(getAllMemberships).toHaveBeenCalledTimes(3));
   });
 
+  it("names the applied range in the closed filters", async () => {
+    const { user } = renderWithProviders(<ExpiredMembershipsPage />);
+    await screen.findByText("Beto Ramírez");
+    expect(screen.getByRole("button", { name: "Filtros" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: "7 días" }));
+    expect(screen.getByText("Últimos 30 días")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Consultar" }));
+    expect(screen.getByText("Últimos 7 días")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Filtros (1 activo)" }),
+    ).toBeInTheDocument();
+  });
+
   it("shows who expired yesterday when the page was left open overnight", async () => {
     getAllMemberships.mockResolvedValue([
       buildTestMembership("membership-ana", {

@@ -3,9 +3,8 @@ import { useMemo, useState } from "react";
 import { useBusinessToday } from "@/shared/hooks/use-business-today";
 
 import type { ExpiredRange } from "../types/membership";
-import { getExpiredMembershipsRequestFilters } from "../utils/membership";
+import { DEFAULT_EXPIRED_RANGE, getExpiredMembershipsRequestFilters } from "../utils/membership";
 
-const DEFAULT_RANGE: ExpiredRange = 30;
 export const LONGEST_EXPIRED_RANGE: ExpiredRange = 365;
 
 /**
@@ -15,8 +14,8 @@ export const LONGEST_EXPIRED_RANGE: ExpiredRange = 365;
  */
 export function useExpiredMembershipFilters() {
   const businessToday = useBusinessToday();
-  const [draftRange, setDraftRange] = useState<ExpiredRange>(DEFAULT_RANGE);
-  const [appliedRange, setAppliedRange] = useState<ExpiredRange>(DEFAULT_RANGE);
+  const [draftRange, setDraftRange] = useState<ExpiredRange>(DEFAULT_EXPIRED_RANGE);
+  const [appliedRange, setAppliedRange] = useState<ExpiredRange>(DEFAULT_EXPIRED_RANGE);
   // Stable identity: `useSettledFilters` compares the filters by reference.
   const applied = useMemo(
     () => ({ businessToday, range: appliedRange }),

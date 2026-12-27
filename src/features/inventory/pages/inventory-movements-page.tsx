@@ -28,6 +28,7 @@ function InventoryMovements() {
     setEndDate,
     filters,
     filterSignature,
+    activeFilterCount,
     hasFilters,
     filtersHeadingRef,
     clearFilters,
@@ -109,7 +110,7 @@ function InventoryMovements() {
               onStartDateChange={setStartDate}
               endDate={endDate}
               onEndDateChange={setEndDate}
-              hasFilters={hasFilters}
+              activeCount={activeFilterCount}
               onClearFilters={clearFilters}
               headingRef={filtersHeadingRef}
             />
