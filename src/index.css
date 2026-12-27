@@ -196,6 +196,11 @@
     caret-color: var(--ring);
   }
 
+  /* Tailwind 4 leaves the arrow on buttons; links already show the hand. */
+  button:not(:disabled, [aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
   table,
   .tabular,
   [data-slot="badge"],
