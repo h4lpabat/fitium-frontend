@@ -9,7 +9,7 @@ import { StatBlock } from "./stat-block";
 function MembershipsOverviewContent({ memberships }: { memberships: MembershipsOverview }) {
   return (
     <div className="space-y-5">
-      <dl className="grid grid-cols-2 gap-3">
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <StatBlock
           label="Clientes con membresía activa"
           value={formatInteger(memberships.activeCount)}
@@ -41,9 +41,9 @@ function MembershipsOverviewContent({ memberships }: { memberships: MembershipsO
         ) : (
           <ul className="space-y-2" aria-label="Ingresos por plan">
             {memberships.revenueByPlan.map((plan) => (
-              <li key={plan.planId} className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="truncate">{formatDisplayName(plan.name)}</span>
-                <span className="flex shrink-0 items-baseline gap-2">
+              <li key={plan.planId} className="flex items-baseline justify-between gap-x-3 text-sm max-sm:flex-wrap">
+                <span className="min-w-0 wrap-anywhere max-sm:grow max-sm:basis-32 sm:truncate">{formatDisplayName(plan.name)}</span>
+                <span className="flex shrink-0 items-baseline gap-2 max-sm:ml-auto">
                   <span className="text-xs text-muted-foreground tabular-nums">
                     {formatInteger(plan.count)} {plan.count === 1 ? "vendida" : "vendidas"}
                   </span>

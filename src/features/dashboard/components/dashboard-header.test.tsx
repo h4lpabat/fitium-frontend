@@ -89,4 +89,47 @@ describe("DashboardToolbar", () => {
 
     expect(screen.getByText("12 nov 2026 – 11 dic 2026")).toBeInTheDocument();
   });
+
+  it("keeps the options closed on phones behind a line with the current choice", async () => {
+    const { user } = renderToolbar();
+    const toggle = screen.getByRole("button", {
+      name: /Últimos 30 días · Por día/,
+    });
+    const options = document.getElementById(
+      toggle.getAttribute("aria-controls")!,
+    );
+
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(options).toHaveClass("max-md:hidden");
+
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(options).not.toHaveClass("max-md:hidden");
+    expect(options).toContainElement(
+      screen.getByRole("group", { name: "Periodo" }),
+    );
+  });
+
+  it("stays open after a choice and says the new one", async () => {
+    const sharedProps = {
+      onPresetChange: vi.fn(),
+      onGranularityChange: vi.fn(),
+      range: { startDate: "2026-12-05", endDate: "2026-12-11" },
+    };
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <DashboardToolbar preset="30d" granularity="day" {...sharedProps} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Últimos 30 días/ }));
+    await user.click(screen.getByRole("radio", { name: "7 días" }));
+    rerender(
+      <DashboardToolbar preset="7d" granularity="week" {...sharedProps} />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Últimos 7 días · Por semana" }),
+    ).toHaveAttribute("aria-expanded", "true");
+  });
 });

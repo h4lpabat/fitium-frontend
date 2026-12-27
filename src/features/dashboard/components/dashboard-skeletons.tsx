@@ -56,10 +56,10 @@ function RankingSkeleton({ rowCount = 5 }: { rowCount?: number }) {
 /** Grid of four figures plus a short list. */
 function StatGridSkeleton() {
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} className="h-20" />
+          <Skeleton key={index} className="h-16 sm:h-20" />
         ))}
       </div>
       <div className="space-y-2">

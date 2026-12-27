@@ -62,12 +62,12 @@ function PaymentsByMethodChart({ payments }: { payments: PaymentsByMethod }) {
           const display = PAYMENT_METHOD_DISPLAY[paymentMethod.method];
 
           return (
-            <li key={paymentMethod.method} className="flex items-center justify-between gap-3 text-sm">
+            <li key={paymentMethod.method} className="flex items-center justify-between gap-x-3 text-sm max-sm:flex-wrap">
               <span className="inline-flex min-w-0 items-center gap-2">
                 <span className={cn("size-2.5 shrink-0 rounded-sm", display.swatchClass)} aria-hidden="true" />
                 <span className="truncate">{display.label}</span>
               </span>
-              <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
+              <span className="flex shrink-0 items-baseline gap-2 tabular-nums max-sm:ml-auto">
                 <span className="text-xs text-muted-foreground">
                   {formatPercentage(paymentMethod.percentage)}
                 </span>

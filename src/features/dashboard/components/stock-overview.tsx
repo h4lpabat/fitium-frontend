@@ -17,8 +17,8 @@ function StockOverviewContent({ stock }: { stock: StockOverview }) {
   const hiddenRestockCount = countHiddenRestockProducts(stock);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <dl className="grid grid-cols-2 gap-3 self-start">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-3 self-start sm:grid-cols-2">
         <StatBlock
           label="Productos activos"
           value={`${formatInteger(stock.activeProducts)} de ${formatInteger(stock.totalProducts)}`}
@@ -52,14 +52,14 @@ function StockOverviewContent({ stock }: { stock: StockOverview }) {
           <>
             <ul className="space-y-2" aria-label="Productos por reponer">
               {stock.lowStock.map((product) => (
-                <li key={product.id} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm">{formatDisplayName(product.name)}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
+                <li key={product.id} className="flex items-center justify-between gap-x-3 max-sm:flex-wrap">
+                  <span className="min-w-0 max-sm:grow max-sm:basis-40">
+                    <span className="block text-sm wrap-anywhere sm:truncate">{formatDisplayName(product.name)}</span>
+                    <span className="block text-xs wrap-anywhere text-muted-foreground sm:truncate">
                       {formatDisplayName(product.categoryName)}
                     </span>
                   </span>
-                  <Badge variant={product.stock === 0 ? "destructive" : "warning"} className="shrink-0">
+                  <Badge variant={product.stock === 0 ? "destructive" : "warning"} className="shrink-0 max-sm:ml-auto">
                     {product.stock === 0
                       ? "Agotado"
                       : `${formatInteger(product.stock)} ${pluralizeUnits(product.stock)}`}

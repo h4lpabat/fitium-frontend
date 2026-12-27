@@ -23,14 +23,14 @@ function RankingList({ rows, label, barClass }: { rows: RankingRow[]; label: str
     <ol className="space-y-4" aria-label={label}>
       {rows.map((row, index) => (
         <li key={row.id} className="space-y-1">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="flex min-w-0 items-baseline gap-2">
+          <div className="flex items-baseline justify-between gap-x-3 max-sm:flex-wrap">
+            <span className="flex min-w-0 items-baseline gap-2 max-sm:grow max-sm:basis-40">
               <span className="w-4 shrink-0 text-right text-xs text-muted-foreground tabular-nums" aria-hidden="true">
                 {index + 1}
               </span>
-              <span className="truncate text-sm">{row.name}</span>
+              <span className="min-w-0 text-sm wrap-anywhere sm:truncate">{row.name}</span>
             </span>
-            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums max-sm:ml-auto">
               {formatInteger(row.quantity)} un.
             </span>
           </div>

@@ -12,29 +12,31 @@ type BucketDataTableProps = {
 /** Screen-reader table behind a bar chart, with human dates (never raw ISO days). */
 function BucketDataTable({ caption, granularity, period, valueHeaders, rows }: BucketDataTableProps) {
   return (
-    <table className="sr-only">
-      <caption>{caption}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Fecha</th>
-          {valueHeaders.map((header) => (
-            <th key={header} scope="col">
-              {header}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.bucketDate}>
-            <th scope="row">{formatBucketAccessibleLabel(row.bucketDate, granularity, period)}</th>
-            {row.values.map((value, index) => (
-              <td key={valueHeaders[index]}>{value}</td>
+    <div className="sr-only">
+      <table>
+        <caption>{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            {valueHeaders.map((header) => (
+              <th key={header} scope="col">
+                {header}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.bucketDate}>
+              <th scope="row">{formatBucketAccessibleLabel(row.bucketDate, granularity, period)}</th>
+              {row.values.map((value, index) => (
+                <td key={valueHeaders[index]}>{value}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
