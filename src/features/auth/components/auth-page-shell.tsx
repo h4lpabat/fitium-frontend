@@ -17,7 +17,7 @@ function AuthPageShell({ children, aside }: AuthPageShellProps) {
       {/* Pressing the header with a pointer keeps the focus in the form, so switching the theme
           does not trigger the blur validation of a field still being filled. */}
       <header
-        className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-6"
+        className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 pt-4 sm:px-6 sm:pt-6"
         onMouseDown={(event) => event.preventDefault()}
       >
         <BrandLogo />
@@ -26,7 +26,7 @@ function AuthPageShell({ children, aside }: AuthPageShellProps) {
 
       <main
         className={cn(
-          "mx-auto grid w-full max-w-6xl flex-1 content-center gap-10 px-6 py-10",
+          "mx-auto grid w-full max-w-6xl flex-1 content-center gap-10 px-4 py-6 sm:px-6 sm:py-10",
           aside ? "lg:grid-cols-2 lg:gap-16" : null,
         )}
       >

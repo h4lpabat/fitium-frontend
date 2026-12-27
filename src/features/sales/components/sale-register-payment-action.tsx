@@ -76,7 +76,7 @@ function SaleRegisterPaymentAction({
         >
           <Skeleton
             aria-hidden="true"
-            className="h-10 w-40 rounded-xl pointer-coarse:h-11"
+            className="h-10 w-full rounded-xl sm:w-40 pointer-coarse:h-11"
           />
         </div>
       );

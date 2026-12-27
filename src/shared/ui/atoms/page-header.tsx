@@ -21,12 +21,12 @@ function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-wrap items-start justify-between gap-5",
+        "flex flex-wrap items-start justify-between gap-4 sm:gap-5",
         className,
       )}
     >
       <div className="min-w-0 space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-balance">
+        <h1 className="text-2xl font-semibold tracking-tight text-balance break-words sm:text-3xl">
           {title}
         </h1>
         {description ? (
@@ -37,7 +37,9 @@ function PageHeader({
       </div>
 
       {action ? (
-        <div className="flex flex-wrap items-center gap-2">{action}</div>
+        <div className="flex w-full flex-wrap items-center gap-2 *:grow sm:w-auto sm:*:grow-0">
+          {action}
+        </div>
       ) : null}
     </header>
   );

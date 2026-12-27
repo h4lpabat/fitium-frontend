@@ -68,7 +68,7 @@ function SaleCancelAction({ sale }: SaleCancelActionProps) {
         >
           <Skeleton
             aria-hidden="true"
-            className="h-10 w-36 rounded-xl pointer-coarse:h-11"
+            className="h-10 w-full rounded-xl sm:w-36 pointer-coarse:h-11"
           />
         </div>
       );

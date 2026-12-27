@@ -50,7 +50,7 @@ describe("NavLinkItem", () => {
 
 describe("navLinkItemClassName", () => {
   it("uses the highlighted style only when active", () => {
-    expect(navLinkItemClassName(true)).toContain("bg-card text-foreground");
+    expect(navLinkItemClassName(true)).toContain("bg-secondary font-semibold text-secondary-foreground");
     expect(navLinkItemClassName(false)).toContain("text-muted-foreground");
     expect(navLinkItemClassName(false)).not.toContain("shadow-xs");
   });

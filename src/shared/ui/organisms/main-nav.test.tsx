@@ -2,10 +2,11 @@ import { act, screen, within } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
+import { mockWideScreenChanges } from "@/shared/test/mock-wide-screen";
 import { renderWithProviders } from "@/shared/test/render";
 
 import { MainNav } from "./main-nav";
-import type { AccountSession } from "./more-navigation-menu";
+import type { AccountSession } from "./navigation-account-section";
 
 function createAccountSession(
   overrides: Partial<AccountSession> = {},
@@ -78,6 +79,20 @@ describe("MainNav", () => {
     expect(
       screen.queryByRole("link", { name: "Categorías" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("closes the popover when the window shrinks and its button disappears", async () => {
+    const notifyWidthChange = mockWideScreenChanges();
+    const { user } = setup("/");
+
+    await user.click(moreButton());
+    await screen.findByRole("dialog", { name: "Más opciones" });
+    act(() => notifyWidthChange(false));
+
+    expect(
+      screen.queryByRole("dialog", { name: "Más opciones" }),
+    ).not.toBeInTheDocument();
+    vi.restoreAllMocks();
   });
 
   it("el popover tiene nombre accesible", async () => {

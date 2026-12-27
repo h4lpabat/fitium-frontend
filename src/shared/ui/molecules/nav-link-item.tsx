@@ -5,9 +5,9 @@ import { cn } from "@/shared/utils/utils";
 
 function navLinkItemClassName(isActive: boolean) {
   return cn(
-    "flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm transition-colors duration-200 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
+    "flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-sm pointer-coarse:min-h-11 transition-colors duration-200 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
     isActive
-      ? "bg-card text-foreground shadow-xs"
+      ? "bg-secondary font-semibold text-secondary-foreground"
       : "text-muted-foreground hover:bg-card/70 hover:text-foreground",
   );
 }

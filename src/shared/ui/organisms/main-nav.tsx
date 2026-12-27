@@ -4,25 +4,21 @@ import {
   matchesPath,
   primaryNavigation,
 } from "@/shared/ui/organisms/main-nav-items";
-import {
-  type AccountSession,
-  MoreNavigationMenu,
-} from "@/shared/ui/organisms/more-navigation-menu";
+import { MoreNavigationMenu } from "@/shared/ui/organisms/more-navigation-menu";
+import type { AccountSession } from "@/shared/ui/organisms/navigation-account-section";
 import { cn } from "@/shared/utils/utils";
 
 type MainNavProps = {
   accountSession: AccountSession;
 };
 
+/** Full navigation bar for wide screens; narrower ones use `MobileNavigationMenu`. */
 function MainNav({ accountSession }: MainNavProps) {
   const { pathname } = useLocation();
 
   return (
-    <div className="order-last flex w-full min-w-0 items-center gap-2 xl:order-none xl:w-auto">
-      <nav
-        aria-label="Navegación principal"
-        className="min-w-0 flex-1 xl:flex-none"
-      >
+    <div className="flex min-w-0 items-center gap-2">
+      <nav aria-label="Navegación principal" className="min-w-0">
         <ul className="flex items-center gap-1 overflow-x-auto rounded-full bg-muted/50 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {primaryNavigation.map((navigationItem) => {
             const Icon = navigationItem.icon;

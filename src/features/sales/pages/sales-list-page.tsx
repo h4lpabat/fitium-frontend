@@ -99,7 +99,7 @@ function SalesListPage() {
         title="Lista de ventas del día"
         description="Consulta las ventas registradas, lo pagado y los saldos pendientes."
         action={
-          <div className="flex flex-wrap gap-2">
+          <>
             <Button
               type="button"
               variant={filters.isPendingOnly ? "secondary" : "outline"}
@@ -115,7 +115,7 @@ function SalesListPage() {
                 Nueva venta
               </Link>
             </Button>
-          </div>
+          </>
         }
       />
 

@@ -3,7 +3,8 @@ import { Link, Outlet, useLocation } from "react-router-dom"
 
 import { BrandLogo } from "@/shared/ui/atoms/brand-logo"
 import { MainNav } from "@/shared/ui/organisms/main-nav"
-import type { AccountSession } from "@/shared/ui/organisms/more-navigation-menu"
+import type { AccountSession } from "@/shared/ui/organisms/navigation-account-section"
+import { MobileNavigationMenu } from "@/shared/ui/organisms/mobile-navigation-menu"
 import { ThemeToggle } from "@/shared/ui/molecules/theme-toggle"
 
 type AppLayoutProps = {
@@ -60,8 +61,8 @@ function AppLayout({ accountSession }: AppLayoutProps) {
         Saltar al contenido
       </a>
 
-      <header className="sticky top-0 z-10 bg-gradient-to-b from-background via-background/90 to-background/0 px-6 pt-4 pb-3">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl bg-card/80 px-4 py-3 shadow-sm ring-1 ring-black/[0.04] backdrop-blur-xl dark:ring-white/[0.06]">
+      <header className="sticky top-0 z-10 bg-gradient-to-b from-background via-background/90 to-background/0 px-4 pt-3 pb-3 sm:px-6 sm:pt-4">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 rounded-2xl bg-card/80 px-4 py-2 xl:py-3 shadow-sm ring-1 ring-black/[0.04] backdrop-blur-xl dark:ring-white/[0.06]">
           <Link
             to="/"
             className="rounded-full focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
@@ -69,8 +70,13 @@ function AppLayout({ accountSession }: AppLayoutProps) {
             <BrandLogo />
           </Link>
 
-          <MainNav accountSession={accountSession} />
-          <ThemeToggle />
+          <div className="hidden xl:contents">
+            <MainNav accountSession={accountSession} />
+            <ThemeToggle />
+          </div>
+          <div className="xl:hidden">
+            <MobileNavigationMenu accountSession={accountSession} />
+          </div>
         </div>
       </header>
 
@@ -79,7 +85,7 @@ function AppLayout({ accountSession }: AppLayoutProps) {
         id="contenido-principal"
         ref={mainRef}
         tabIndex={-1}
-        className="w-full flex-1 px-6 py-10 outline-none [&_h1]:outline-none"
+        className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-10 outline-none [&_h1]:outline-none"
       >
         {/* Padding outside the max width, as in the header, so both edges line up. */}
         <div className="mx-auto w-full max-w-6xl">
@@ -87,7 +93,7 @@ function AppLayout({ accountSession }: AppLayoutProps) {
         </div>
       </main>
 
-      <footer className="px-6 pb-8 text-sm text-muted-foreground">
+      <footer className="px-4 sm:px-6 pb-8 text-sm text-muted-foreground">
         <div className="mx-auto w-full max-w-6xl">
           Fitium · Gestión integral del gimnasio
         </div>

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -72,6 +72,36 @@ describe("ThemeToggle", () => {
     await user.click(screen.getByRole("button", { name: "Cambiar a modo claro" }));
 
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    expect(document.documentElement).not.toHaveClass("dark");
+  });
+
+  it("follows a change made in another tab", () => {
+    localStorage.setItem(THEME_STORAGE_KEY, "dark");
+    render(<ThemeToggle />);
+
+    localStorage.setItem(THEME_STORAGE_KEY, "light");
+    fireEvent(window, new StorageEvent("storage", { key: THEME_STORAGE_KEY }));
+
+    expect(document.documentElement).not.toHaveClass("dark");
+  });
+
+  it("keeps every toggle on the page in step", async () => {
+    localStorage.setItem("fitium-theme", "dark");
+    const user = userEvent.setup();
+    render(
+      <>
+        <ThemeToggle />
+        <ThemeToggle />
+      </>,
+    );
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Cambiar a modo claro" })[0],
+    );
+
+    expect(
+      screen.getAllByRole("button", { name: "Cambiar a modo oscuro" }),
+    ).toHaveLength(2);
     expect(document.documentElement).not.toHaveClass("dark");
   });
 });
