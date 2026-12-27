@@ -1,5 +1,4 @@
 import * as React from "react"
-import { CheckIcon } from "lucide-react"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 
 import { cn } from "@/shared/utils/utils"
@@ -81,39 +80,6 @@ function DropdownMenuItem({
   )
 }
 
-function DropdownMenuRadioGroup({
-  ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioGroup>) {
-  return (
-    <DropdownMenuPrimitive.RadioGroup
-      data-slot="dropdown-menu-radio-group"
-      {...props}
-    />
-  )
-}
-
-function DropdownMenuRadioItem({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) {
-  return (
-    <DropdownMenuPrimitive.RadioItem
-      data-slot="dropdown-menu-radio-item"
-      className={cn(
-        "relative flex cursor-default items-center rounded-lg py-1.5 pr-8 pl-2 text-sm outline-hidden select-none pointer-coarse:min-h-11 focus:bg-accent focus:text-accent-foreground focus:ring-2 focus:ring-inset focus:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50",
-        className
-      )}
-      {...props}
-    >
-      {children}
-      <DropdownMenuPrimitive.ItemIndicator className="absolute right-2">
-        <CheckIcon className="size-4" aria-hidden="true" />
-      </DropdownMenuPrimitive.ItemIndicator>
-    </DropdownMenuPrimitive.RadioItem>
-  )
-}
-
 function DropdownMenuLabel({
   className,
   inset,
@@ -164,8 +130,6 @@ function DropdownMenuShortcut({
 }
 
 export {
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,

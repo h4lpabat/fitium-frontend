@@ -7,7 +7,6 @@ import { SortableTableHeader } from "@/shared/ui/molecules/sortable-table-header
 import { ListDataTableHeader } from "@/shared/ui/organisms/list-data-table-header";
 import { ListDataTableToolbar } from "@/shared/ui/organisms/list-data-table-toolbar";
 import { ListSortControl } from "@/shared/ui/organisms/list-sort-control";
-import { ListSortMenu } from "@/shared/ui/organisms/list-sort-menu";
 import { ListTableBody, type ListRowLayout } from "@/shared/ui/organisms/list-table-body";
 import { TablePagination } from "@/shared/ui/organisms/table-pagination";
 import { TableStatus } from "@/shared/ui/atoms/table-status";
@@ -18,6 +17,9 @@ import type { ListTableController } from "@/shared/hooks/use-list-table";
 import { getPageRange } from "@/shared/utils/table/page-range";
 import { getPageItems } from "@/shared/utils/table/pagination";
 import { cn } from "@/shared/utils/utils";
+
+const cardClassName =
+  "overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.04]";
 
 type ListDataTableEmpty = {
   title: ReactNode;
@@ -54,11 +56,11 @@ type ListDataTableProps<
   /** Reload in progress: `aria-busy`, visual indicator and paused announcement. */
   busy?: boolean;
   /**
-   * `rows` is the compact list: title only for screen readers, one-line
-   * toolbar and dense rows instead of cards.
+   * `rows` is the compact list: summary, one-line search and dense rows as
+   * three separate blocks, with the title only for screen readers.
    */
   rowLayout?: ListRowLayout;
-  /** Inside the container, above the search (e.g. figures that filter). */
+  /** Block above the search (e.g. figures that filter). */
   summary?: ReactNode;
   className?: string;
 };
@@ -128,22 +130,14 @@ function ListDataTable<
       data-slot="data-table"
       aria-busy={busy}
       className={cn(
-        "overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.04]",
-        isCompact && "isolate", // Row buttons stay under the sticky header.
+        // `isolate` keeps the row buttons under the sticky page header.
+        isCompact ? "isolate space-y-4" : cardClassName,
         className,
       )}
     >
       {summary}
       {isCompact ? (
-        <ListDataTableToolbar
-          {...headerProps}
-          actions={
-            <>
-              {actions}
-              <ListSortMenu table={table} />
-            </>
-          }
-        />
+        <ListDataTableToolbar {...headerProps} actions={actions} />
       ) : (
         <ListDataTableHeader {...headerProps} description={description} actions={actions} />
       )}
@@ -160,39 +154,41 @@ function ListDataTable<
         formatCount={formatStatus}
       />
 
-      {pageRows.length === 0 ? (
-        <TableEmptyState
-          icon={<EmptyIcon aria-hidden="true" />}
-          title={empty.title}
-          description={empty.description}
-          action={empty.action}
-        />
-      ) : (
-        <>
-          {filteredCount > 1 && !isCompact ? <ListSortControl table={table} /> : null}
-          <Table containerClassName="rounded-none bg-transparent shadow-none ring-0">
-            {caption ? (
-              <TableCaption className="sr-only">{caption}</TableCaption>
-            ) : null}
-            <SortableTableHeader table={table} />
-            <ListTableBody table={table} rowLayout={rowLayout} />
-          </Table>
-
-          <TablePagination
-            currentPage={currentPage}
-            pageCount={pageCount}
-            pageItems={getPageItems(currentPage, pageCount)}
-            rangeStart={rangeStart}
-            rangeEnd={rangeEnd}
-            total={filteredCount}
-            onPageChange={(page) =>
-              table.setPageIndex(Math.min(Math.max(page - 1, 0), pageCount - 1))
-            }
-            // TableStatus already announces count and range: avoids a double announcement.
-            announce={false}
+      <div className={cn(isCompact && cardClassName)}>
+        {pageRows.length === 0 ? (
+          <TableEmptyState
+            icon={<EmptyIcon aria-hidden="true" />}
+            title={empty.title}
+            description={empty.description}
+            action={empty.action}
           />
-        </>
-      )}
+        ) : (
+          <>
+            {filteredCount > 1 && !isCompact ? <ListSortControl table={table} /> : null}
+            <Table containerClassName="rounded-none bg-transparent shadow-none ring-0">
+              {caption ? (
+                <TableCaption className="sr-only">{caption}</TableCaption>
+              ) : null}
+              <SortableTableHeader table={table} />
+              <ListTableBody table={table} rowLayout={rowLayout} />
+            </Table>
+  
+            <TablePagination
+              currentPage={currentPage}
+              pageCount={pageCount}
+              pageItems={getPageItems(currentPage, pageCount)}
+              rangeStart={rangeStart}
+              rangeEnd={rangeEnd}
+              total={filteredCount}
+              onPageChange={(page) =>
+                table.setPageIndex(Math.min(Math.max(page - 1, 0), pageCount - 1))
+              }
+              // TableStatus already announces count and range: avoids a double announcement.
+              announce={false}
+            />
+          </>
+        )}
+      </div>
     </section>
   );
 }

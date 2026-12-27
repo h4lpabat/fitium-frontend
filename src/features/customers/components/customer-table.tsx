@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { ListDataTable } from "@/shared/ui/organisms/list-data-table";
+import { ListSortToggle } from "@/shared/ui/organisms/list-sort-toggle";
 import type {
   Customer,
   CustomerTableMeta,
@@ -22,6 +23,8 @@ import {
 } from "./customer.columns";
 import { CUSTOMER_LIST_HEADING_ID, focusCustomerListHeading } from "./customer-list-heading";
 
+const ALPHABETICAL_ORDER = [{ id: "name", desc: false }];
+
 type CustomerTableProps = {
   customers: Customer[];
   statusFilter: CustomerStatusFilter;
@@ -30,7 +33,7 @@ type CustomerTableProps = {
   isBusy: boolean;
 };
 
-/** Compact list: figures that filter, search and dense rows in one container. */
+/** Compact list: figures that filter, search and dense rows, one below the other. */
 function CustomerTable({
   customers,
   statusFilter,
@@ -50,6 +53,7 @@ function CustomerTable({
     meta,
     getSearchText: getCustomerSearchText,
     filterKey: statusFilter,
+    initialSorting: ALPHABETICAL_ORDER,
   });
 
   const lostFocusHandlers = useLostFocusFallback(focusCustomerListHeading);
@@ -65,6 +69,7 @@ function CustomerTable({
         list={list}
         title="Listado de clientes"
         rowLayout="rows"
+        actions={<ListSortToggle table={list.table} columnId="name" />}
         summary={
           <CountFilterGroup
             label="Filtrar por estado"

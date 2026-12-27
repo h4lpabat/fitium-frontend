@@ -128,9 +128,9 @@ describe("CustomerList - lista", () => {
       await screen.findByRole("table", { name: "Listado de clientes" }),
     ).toBeInTheDocument();
     expect(visibleNames()).toEqual([
-      "Lucía Fernández",
-      "Carlos Ramírez",
       "Ana Torres",
+      "Carlos Ramírez",
+      "Lucía Fernández",
     ]);
 
     const carlos = screen.getByRole("row", { name: /Carlos Ramírez/ });
@@ -200,6 +200,16 @@ describe("CustomerList - lista", () => {
     expect(visibleNames()).toEqual(["Carlos Ramírez"]);
     expect(statusFilter.getByRole("button", { name: "Inactivos 1" })).toHaveAttribute("aria-pressed", "true");
     expect(statusFilter.getByRole("button", { name: "Todos 3" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("sorts by name with a single button, without a menu", async () => {
+    const { user } = renderWithProviders(<CustomerList />);
+    await screen.findByRole("table");
+
+    await user.click(screen.getByRole("button", { name: "A–Z, cambiar el orden" }));
+
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(visibleNames()).toEqual(["Lucía Fernández", "Carlos Ramírez", "Ana Torres"]);
   });
 
   it("offers the way back when the filter and the search leave nothing", async () => {

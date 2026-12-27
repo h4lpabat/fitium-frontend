@@ -9,7 +9,7 @@ import {
   personFeatures,
 } from "@/shared/ui/molecules/test-fixtures";
 
-import { ListSortMenu } from "./list-sort-menu";
+import { ListSortToggle } from "./list-sort-toggle";
 
 function Harness({ data = people }: { data?: typeof people }) {
   const { table } = useListTable({
@@ -17,11 +17,12 @@ function Harness({ data = people }: { data?: typeof people }) {
     columns: personColumns,
     data,
     getRowId: (row) => row.id,
+    initialSorting: [{ id: "name", desc: false }],
   });
 
   return (
     <>
-      <ListSortMenu table={table} />
+      <ListSortToggle table={table} columnId="name" />
       <button type="button" onClick={() => table.setPageIndex(1)}>
         Segunda página
       </button>
@@ -38,28 +39,22 @@ const sortedNames = people
   .map((person) => person.name)
   .toSorted((first, second) => first.localeCompare(second, "es"));
 
-describe("ListSortMenu", () => {
-  it("is disabled when there is nothing to sort", () => {
-    render(<Harness data={people.slice(0, 1)} />);
-
-    expect(screen.getByRole("button", { name: "Ordenar" })).toBeDisabled();
-  });
-
-  it("sorts in both directions from the first page and marks the current order", async () => {
+describe("ListSortToggle", () => {
+  it("reverses the order in one press, from the first page, and says the current one", async () => {
     const user = userEvent.setup();
     render(<Harness />);
     await user.click(screen.getByRole("button", { name: "Segunda página" }));
 
-    await user.click(screen.getByRole("button", { name: "Ordenar" }));
-    expect(
-      screen.getAllByRole("menuitemradio").map((option) => option.textContent),
-    ).toEqual(["Nombre, ascendente", "Nombre, descendente"]);
-    await user.click(screen.getByRole("menuitemradio", { name: "Nombre, descendente" }));
+    await user.click(screen.getByRole("button", { name: "A–Z, cambiar el orden" }));
     expect(screen.getAllByRole("listitem")[0]).toHaveTextContent(sortedNames.at(-1)!);
 
-    await user.click(screen.getByRole("button", { name: "Ordenar" }));
-    expect(screen.getByRole("menuitemradio", { name: "Nombre, descendente" })).toBeChecked();
-    await user.click(screen.getByRole("menuitemradio", { name: "Nombre, ascendente" }));
+    await user.click(screen.getByRole("button", { name: "Z–A, cambiar el orden" }));
     expect(screen.getAllByRole("listitem")[0]).toHaveTextContent(sortedNames[0]);
+  });
+
+  it("is disabled when there is nothing to sort", () => {
+    render(<Harness data={people.slice(0, 1)} />);
+
+    expect(screen.getByRole("button", { name: /cambiar el orden/ })).toBeDisabled();
   });
 });

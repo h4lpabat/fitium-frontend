@@ -28,7 +28,7 @@ function CountFilterGroup<TValue extends string>({
     <div
       role="group"
       aria-label={label}
-      className="grid auto-cols-fr grid-flow-col divide-x divide-border/60 border-b border-border/60"
+      className="grid auto-cols-fr grid-flow-col divide-x divide-border/60 overflow-hidden rounded-2xl bg-card shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.04]"
     >
       {options.map((option) => {
         const isSelected = option.value === value;
