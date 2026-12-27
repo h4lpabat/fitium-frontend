@@ -43,7 +43,7 @@ function CustomerProfileCard({ customer, onEdit }: CustomerProfileCardProps) {
             </Avatar>
 
             <div className="min-w-0 space-y-1">
-              <p className="truncate text-xl font-semibold tracking-tight">
+              <p className="text-xl wrap-anywhere sm:truncate font-semibold tracking-tight">
                 {name}
               </p>
               <CustomerStatusBadge status={customer.status} />
@@ -61,7 +61,7 @@ function CustomerProfileCard({ customer, onEdit }: CustomerProfileCardProps) {
           </div>
         </div>
 
-        <dl className="mt-5 grid gap-4 rounded-2xl bg-muted/30 p-4 sm:grid-cols-2">
+        <dl className="mt-5 grid grid-cols-1 gap-4 rounded-2xl bg-muted/30 p-4 sm:grid-cols-2">
           <div className="space-y-1">
             <dt className="text-xs font-medium text-muted-foreground">
               Correo
@@ -71,7 +71,7 @@ function CustomerProfileCard({ customer, onEdit }: CustomerProfileCardProps) {
                 className="size-4 shrink-0 text-muted-foreground"
                 aria-hidden="true"
               />
-              <span className="truncate">{customer.email || "—"}</span>
+              <span className="min-w-0 wrap-anywhere">{customer.email || "—"}</span>
             </dd>
           </div>
 

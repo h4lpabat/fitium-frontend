@@ -38,7 +38,12 @@ function SaleCatalogCard({ entry, unavailableReason, onAddEntry }: SaleCatalogCa
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
           <EntryIcon className="size-4" aria-hidden="true" />
         </span>
-        <Badge variant="secondary">{formatDisplayName(entry.categoryName)}</Badge>
+        <Badge
+          variant="secondary"
+          className="h-auto min-w-0 shrink text-right wrap-anywhere whitespace-normal"
+        >
+          {formatDisplayName(entry.categoryName)}
+        </Badge>
       </div>
 
       <div className="min-w-0 flex-1 space-y-1">
