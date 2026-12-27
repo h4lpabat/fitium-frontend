@@ -1,7 +1,10 @@
+import { useId } from "react";
+
+import { SearchableSelect } from "@/shared/ui/molecules/searchable-select";
 import { formatDisplayName } from "@/shared/utils/display-text";
-import { cn } from "@/shared/utils/utils";
 
 import type { SaleCategoryOption } from "../types/sale-cart";
+import { ALL_SALE_CATEGORIES } from "../utils/sale-catalog";
 
 type SaleCategoryFilterProps = {
   categories: readonly SaleCategoryOption[];
@@ -9,39 +12,29 @@ type SaleCategoryFilterProps = {
   onCategoryChange: (categoryId: string) => void;
 };
 
-/** Toggle buttons «Todos», each product category and «Planes». */
+/** Category picker with search: it takes one line however many there are. */
 function SaleCategoryFilter({
   categories,
   activeCategoryId,
   onCategoryChange,
 }: SaleCategoryFilterProps) {
-  return (
-    <div
-      role="group"
-      aria-label="Filtrar por categoría"
-      className="flex gap-2 overflow-x-auto pb-1"
-    >
-      {categories.map((category) => {
-        const isActive = category.id === activeCategoryId;
+  const categorySelectId = useId();
 
-        return (
-          <button
-            key={category.id}
-            type="button"
-            aria-pressed={isActive}
-            onClick={() => onCategoryChange(category.id)}
-            className={cn(
-              "inline-flex h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-              isActive
-                ? "bg-secondary font-semibold text-secondary-foreground shadow-xs"
-                : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
-          >
-            {formatDisplayName(category.name)}
-          </button>
-        );
-      })}
-    </div>
+  return (
+    <SearchableSelect
+      id={categorySelectId}
+      aria-label="Categoría"
+      value={activeCategoryId}
+      onValueChange={onCategoryChange}
+      options={categories.map((category) => ({
+        value: category.id,
+        label: formatDisplayName(category.name),
+      }))}
+      pinnedValues={[ALL_SALE_CATEGORIES]}
+      searchLabel="Buscar categoría"
+      searchPlaceholder="Buscar categoría…"
+      emptyMessage="No hay categorías con ese nombre."
+    />
   );
 }
 

@@ -83,7 +83,7 @@ export function buildSaleCatalogEntries(
   ];
 }
 
-/** Filter options: «Todos», the product categories by name and «Planes». */
+/** Filter options: every category, «Planes» and the product categories by name. */
 export function getSaleCategories(
   entries: readonly SaleCatalogEntry[],
 ): SaleCategoryOption[] {
@@ -101,9 +101,9 @@ export function getSaleCategories(
   const hasPlans = entries.some((entry) => entry.kind === "plan");
 
   return [
-    { id: ALL_SALE_CATEGORIES, name: "Todos" },
-    ...productCategories,
+    { id: ALL_SALE_CATEGORIES, name: "Todas las categorías" },
     ...(hasPlans ? [{ id: SALE_PLANS_CATEGORY_ID, name: SALE_PLANS_CATEGORY_NAME }] : []),
+    ...productCategories,
   ];
 }
 

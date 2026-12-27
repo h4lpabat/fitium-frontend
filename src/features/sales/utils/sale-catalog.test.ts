@@ -70,12 +70,12 @@ describe("getSaleCategories and filterSaleCatalogEntries", () => {
     buildPlanEntry(),
   ];
 
-  it("lists «Todos», product categories by name and «Planes» last", () => {
+  it("lists every category first, then «Planes» and the product categories by name", () => {
     expect(getSaleCategories(entries).map((category) => category.name)).toEqual([
-      "Todos",
+      "Todas las categorías",
+      "Planes",
       "Bebidas",
       "Suplementos",
-      "Planes",
     ]);
   });
 

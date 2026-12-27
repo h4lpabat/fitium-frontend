@@ -30,11 +30,11 @@ function SaleCatalogCard({ entry, unavailableReason, onAddEntry }: SaleCatalogCa
   return (
     <article
       className={cn(
-        "flex h-full flex-col gap-4 rounded-2xl bg-card p-4 shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.04]",
+        "flex h-full items-center gap-3 rounded-2xl bg-card p-4 sm:flex-col sm:items-stretch sm:gap-4 shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.04]",
         isSoldOut && "opacity-70",
       )}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-start justify-between gap-2 max-sm:hidden">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
           <EntryIcon className="size-4" aria-hidden="true" />
         </span>
@@ -47,17 +47,18 @@ function SaleCatalogCard({ entry, unavailableReason, onAddEntry }: SaleCatalogCa
       </div>
 
       <div className="min-w-0 flex-1 space-y-1">
-        <h3 className="truncate font-medium" title={displayName}>
+        <h3 className="font-medium wrap-anywhere sm:truncate" title={displayName}>
           {displayName}
         </h3>
         <p className={cn("text-xs", isSoldOut ? "text-destructive" : "text-muted-foreground")}>
           {entry.detail}
+          <span className="sm:hidden"> · {formatDisplayName(entry.categoryName)}</span>
         </p>
       </div>
 
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:justify-between sm:gap-3">
         <div className="min-w-0 space-y-1">
-          <p className="text-xs text-muted-foreground">{entry.kind === "plan" ? "Plan" : "Precio"}</p>
+          <p className="text-xs text-muted-foreground max-sm:sr-only">{entry.kind === "plan" ? "Plan" : "Precio"}</p>
           <MoneyAmount amount={entry.price} className="block text-base font-semibold" />
         </div>
 

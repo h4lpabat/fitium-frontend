@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { SaleCartController } from "../hooks/use-sale-cart";
@@ -40,12 +41,13 @@ describe("SaleCatalogCard - display names", () => {
   });
 });
 
-describe("SaleCategoryFilter - display names", () => {
-  it("shows the category names in sentence case", () => {
+describe("SaleCategoryFilter", () => {
+  it("shows the category names in sentence case", async () => {
+    const user = userEvent.setup();
     render(
       <SaleCategoryFilter
         categories={[
-          { id: "all", name: "Todos" },
+          { id: "all", name: "Todas las categorías" },
           { id: "category-supplements", name: "SUPLEMENTOS" },
         ]}
         activeCategoryId="all"
@@ -53,8 +55,35 @@ describe("SaleCategoryFilter - display names", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Suplementos" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Todos" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Categoría" })).toHaveTextContent("Todas las categorías");
+    await user.click(screen.getByRole("combobox", { name: "Categoría" }));
+    expect(screen.getByRole("option", { name: "Suplementos" })).toBeInTheDocument();
+  });
+
+  it("finds one of many categories by typing, keeping the way back to all", async () => {
+    const handleCategoryChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <SaleCategoryFilter
+        categories={[
+          { id: "all", name: "Todas las categorías" },
+          ...Array.from({ length: 30 }, (_, index) => ({ id: `category-${index}`, name: `Categoría ${index}` })),
+          { id: "category-drinks", name: "Hidratación" },
+        ]}
+        activeCategoryId="all"
+        onCategoryChange={handleCategoryChange}
+      />,
+    );
+
+    await user.click(screen.getByRole("combobox", { name: "Categoría" }));
+    await user.type(screen.getByRole("combobox", { name: "Buscar categoría" }), "hidratacion");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Todas las categorías",
+      "Hidratación",
+    ]);
+
+    await user.click(screen.getByRole("option", { name: "Hidratación" }));
+    expect(handleCategoryChange).toHaveBeenCalledWith("category-drinks");
   });
 });
 

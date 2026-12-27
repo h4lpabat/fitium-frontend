@@ -88,7 +88,8 @@ describe("NewSalePage", () => {
     ]);
 
     await user.clear(screen.getByRole("searchbox", { name: "Buscar producto o plan" }));
-    await user.click(screen.getByRole("button", { name: "Planes" }));
+    await user.click(screen.getByRole("combobox", { name: "Categoría" }));
+    await user.click(screen.getByRole("option", { name: "Planes" }));
     expect(within(await findCatalog()).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
       "Plan mensual",
       "Plan semanal",

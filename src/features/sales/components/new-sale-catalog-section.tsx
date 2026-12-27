@@ -25,7 +25,7 @@ function SaleCatalogSkeleton() {
         <Skeleton className="h-10 w-full rounded-xl" />
         <div className="grid gap-3 sm:grid-cols-2">
           {["first", "second", "third", "fourth"].map((placeholderKey) => (
-            <Skeleton key={placeholderKey} className="h-40 rounded-2xl" />
+            <Skeleton key={placeholderKey} className="h-28 rounded-2xl sm:h-40" />
           ))}
         </div>
       </div>

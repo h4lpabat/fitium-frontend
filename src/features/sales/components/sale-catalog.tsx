@@ -61,7 +61,7 @@ function SaleCatalog({ entries, cart }: SaleCatalogProps) {
         </Badge>
       </div>
 
-      <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="relative">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
