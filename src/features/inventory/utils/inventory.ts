@@ -1,6 +1,8 @@
 import { parseApiDate } from "@/shared/utils/date";
 import type { InventoryMovementType } from "@/features/inventory/types/inventory.type";
 
+const UNKNOWN_MOVEMENT_TYPE_LABEL = "Otro movimiento";
+
 const quantityFormatter = new Intl.NumberFormat("es-CO");
 
 export const inventoryMovementTypeLabels: Record<
@@ -12,6 +14,18 @@ export const inventoryMovementTypeLabels: Record<
   ADJUSTMENT: "Ajuste",
   CANCELLATION: "Cancelación",
 };
+
+/**
+ * A code the backend adds later must never show up blank or raw. Own keys
+ * only: "constructor" must not resolve to an Object.prototype member.
+ */
+export function getInventoryMovementTypeLabel(
+  type: InventoryMovementType,
+): string {
+  return Object.hasOwn(inventoryMovementTypeLabels, type)
+    ? inventoryMovementTypeLabels[type]
+    : UNKNOWN_MOVEMENT_TYPE_LABEL;
+}
 
 export function parseInventoryMovementDate(
   value?: string | null,

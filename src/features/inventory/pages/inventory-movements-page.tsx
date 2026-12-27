@@ -4,15 +4,17 @@ import { Link } from "react-router-dom";
 
 import { InventoryMovementFilters } from "@/features/inventory/components/inventory-movement-filters";
 import { INVENTORY_MOVEMENTS_TITLE_ID } from "@/features/inventory/components/inventory-movement-heading-ids";
-import { InventoryMovementStats } from "@/features/inventory/components/inventory-movement-stats";
+import { InventoryMovementsHeader } from "@/features/inventory/components/inventory-movements-header";
 import { InventoryMovementsTable } from "@/features/inventory/components/inventory-movements-table";
 import { getInventoryMovementErrorMessage } from "@/features/inventory/hooks/get-inventory-movement-error-message";
 import { useInventoryMovementFilters } from "@/features/inventory/hooks/use-inventory-movement-filters";
 import { useInventoryMovementsQuery } from "@/features/inventory/hooks/use-inventory-movements-query";
 import { useInventoryProductOptions } from "@/features/inventory/hooks/use-inventory-product-options";
-import { toInventoryMovementRows } from "@/features/inventory/utils/inventory-movement-list";
+import {
+  filterMovementsByType,
+  toInventoryMovementRows,
+} from "@/features/inventory/utils/inventory-movement-list";
 import { Button } from "@/shared/ui/atoms/button";
-import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { EmptyState } from "@/shared/ui/molecules/state-view";
 import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
 
@@ -28,9 +30,9 @@ function InventoryMovements() {
     setEndDate,
     filters,
     filterSignature,
-    activeFilterCount,
+    activeDateCount,
+    hasServerFilters,
     hasFilters,
-    filtersHeadingRef,
     clearFilters,
   } = useInventoryMovementFilters();
 
@@ -39,23 +41,22 @@ function InventoryMovements() {
     useInventoryProductOptions();
 
   const movements = movementsQuery.data;
+  // While a failed filter is retried the query holds the previous filter's
+  // data, but the page still shows the error.
+  const isRetryingAfterError =
+    movementsQuery.isPlaceholderData && movementsQuery.errorUpdateCount > 0;
   const rows = useMemo(
     () => toInventoryMovementRows(movements, productsById),
     [movements, productsById],
   );
 
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Movimientos de inventario"
-        description="Consulta las entradas, ventas, ajustes y cancelaciones que modificaron el stock."
-        action={
-          <Button asChild variant="outline">
-            <Link to="/productos">
-              <ArrowLeft />
-              Volver a productos
-            </Link>
-          </Button>
+    <div className="space-y-4">
+      <InventoryMovementsHeader
+        rows={
+          movementsQuery.isSuccess && !isRetryingAfterError
+            ? filterMovementsByType(rows, typeFilter)
+            : []
         }
       />
 
@@ -80,7 +81,7 @@ function InventoryMovements() {
             </Link>
           </Button>
         }
-        isEmpty={(movementList) => movementList.length === 0 && !hasFilters}
+        isEmpty={(movementList) => movementList.length === 0 && !hasServerFilters}
         empty={
           <EmptyState
             icon={ArrowLeftRight}
@@ -98,35 +99,31 @@ function InventoryMovements() {
         }
       >
         {(_movementList, { isRefreshing }) => (
-          <div className="space-y-8">
-            <InventoryMovementFilters
-              products={products}
-              isLoadingProducts={isLoadingProducts}
-              productFilter={productFilter}
-              onProductFilterChange={setProductFilter}
-              typeFilter={typeFilter}
-              onTypeFilterChange={setTypeFilter}
-              startDate={startDate}
-              onStartDateChange={setStartDate}
-              endDate={endDate}
-              onEndDateChange={setEndDate}
-              activeCount={activeFilterCount}
-              onClearFilters={clearFilters}
-              headingRef={filtersHeadingRef}
-            />
-
-            {rows.length > 0 ? (
-              <InventoryMovementStats rows={rows} hasFilters={hasFilters} />
-            ) : null}
-
-            <InventoryMovementsTable
-              rows={rows}
-              isRefreshing={isRefreshing}
-              filterSignature={filterSignature}
-              hasFilters={hasFilters}
-              onClearFilters={clearFilters}
-            />
-          </div>
+          <InventoryMovementsTable
+            rows={rows}
+            typeFilter={typeFilter}
+            onTypeFilterChange={setTypeFilter}
+            filterSignature={filterSignature}
+            hasFilters={hasFilters}
+            onClearFilters={clearFilters}
+            isRefreshing={isRefreshing}
+            renderFilters={(sortToggle) => (
+              <InventoryMovementFilters
+                products={products}
+                isLoadingProducts={isLoadingProducts}
+                productFilter={productFilter}
+                onProductFilterChange={setProductFilter}
+                startDate={startDate}
+                onStartDateChange={setStartDate}
+                endDate={endDate}
+                onEndDateChange={setEndDate}
+                activeDateCount={activeDateCount}
+                hasFilters={hasServerFilters}
+                onClearFilters={clearFilters}
+                sortToggle={sortToggle}
+              />
+            )}
+          />
         )}
       </QueryStateView>
     </div>

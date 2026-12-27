@@ -1,65 +1,58 @@
 import { screen } from "@testing-library/react";
-import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { InventoryMovementFilters } from "@/features/inventory/components/inventory-movement-filters";
 import { renderWithProviders } from "@/shared/test/render";
 
-function renderFilters() {
-  return renderWithProviders(
+function renderFilters({ activeDateCount = 0, hasFilters = false } = {}) {
+  const onClearFilters = vi.fn();
+  const view = renderWithProviders(
     <InventoryMovementFilters
       products={[]}
       isLoadingProducts={false}
       productFilter="all"
       onProductFilterChange={vi.fn()}
-      typeFilter="all"
-      onTypeFilterChange={vi.fn()}
-      startDate={new Date(2026, 8, 30)}
+      startDate={activeDateCount > 0 ? new Date(2026, 8, 30) : undefined}
       onStartDateChange={vi.fn()}
-      endDate={new Date(2026, 11, 13)}
+      endDate={undefined}
       onEndDateChange={vi.fn()}
-      activeCount={2}
-      onClearFilters={vi.fn()}
-      headingRef={createRef<HTMLHeadingElement>()}
+      activeDateCount={activeDateCount}
+      hasFilters={hasFilters}
+      onClearFilters={onClearFilters}
+      sortToggle={null}
     />,
   );
+  return { ...view, onClearFilters };
 }
 
-/**
- * Layout contract (jsdom has no layout engine, so the grid classes are the
- * observable surface): mobile stacks every field; from `sm` the two dates
- * share a row with a full-width product and type row above; the four-column
- * row only starts at `xl`, where each date column is wide enough for
- * "13 dic 2026". At `lg` (1024px) a 2/12 column was ~143px wide and the
- * selected date spilled out of the trigger.
- */
-describe("InventoryMovementFilters - date fields layout", () => {
-  it("keeps the dates in wide columns until xl", () => {
-    renderFilters();
+describe("InventoryMovementFilters", () => {
+  it("opens and closes the dates on phones with one button", async () => {
+    const { user } = renderFilters();
+    const toggle = screen.getByRole("button", { name: "Fechas" });
+    const dates = document.getElementById(toggle.getAttribute("aria-controls")!);
 
-    const startTrigger = screen.getByRole("button", { name: /^Desde/ });
-    const endTrigger = screen.getByRole("button", { name: /^Hasta/ });
-    const startField = startTrigger.parentElement as HTMLElement;
-    const endField = endTrigger.parentElement as HTMLElement;
-    const grid = startField.parentElement as HTMLElement;
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(dates).toContainElement(screen.getByRole("button", { name: /^Desde/ }));
 
-    expect(grid).toHaveClass("grid", "sm:grid-cols-2", "xl:grid-cols-12");
-    expect(grid.className).not.toMatch(/\blg:grid-cols-12\b/);
-
-    for (const dateField of [startField, endField]) {
-      expect(dateField).toHaveClass("min-w-0", "xl:col-span-2");
-      expect(dateField.className).not.toMatch(/\blg:col-span-/);
-    }
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("gives product and type the full row between sm and xl", () => {
-    renderFilters();
+  it("says how many dates are applied even with them closed", () => {
+    renderFilters({ activeDateCount: 1, hasFilters: true });
 
-    const productField = screen.getByText("Producto").parentElement as HTMLElement;
-    const typeField = screen.getByText("Tipo de movimiento")
-      .parentElement as HTMLElement;
+    expect(screen.getByRole("button", { name: "Fechas (1)" })).toBeInTheDocument();
+  });
 
-    expect(productField).toHaveClass("min-w-0", "sm:col-span-2", "xl:col-span-3");
-    expect(typeField).toHaveClass("min-w-0", "sm:col-span-2", "xl:col-span-5");
+  it("offers to clear only when there is something to clear", async () => {
+    const { unmount } = renderFilters();
+    expect(screen.queryByRole("button", { name: "Limpiar filtros" })).toBeNull();
+    unmount();
+
+    const { user, onClearFilters } = renderFilters({ hasFilters: true });
+    await user.click(screen.getByRole("button", { name: "Limpiar filtros" }));
+    expect(onClearFilters).toHaveBeenCalledTimes(1);
   });
 });

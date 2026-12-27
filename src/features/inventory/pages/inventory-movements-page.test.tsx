@@ -52,6 +52,22 @@ const movements: InventoryMovementSummary[] = [
   },
 ];
 
+type User = ReturnType<typeof renderWithProviders>["user"];
+
+/** The product filter is the one that asks the server again; the type is not. */
+async function filterByProduct(user: User, optionName = "Proteína whey") {
+  const trigger = await screen.findByRole("combobox", { name: "Filtrar por producto" });
+  await waitFor(() => expect(trigger).toBeEnabled());
+  await user.click(trigger);
+  await user.click(await screen.findByRole("option", { name: optionName }));
+}
+
+function typeOptions() {
+  return within(screen.getByRole("group", { name: "Filtrar por tipo" }))
+    .getAllByRole("button")
+    .map((option) => option.textContent);
+}
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (reason: unknown) => void;
@@ -75,7 +91,7 @@ describe("InventoryMovements - accesibilidad", () => {
     getInventoryMovements.mockImplementation(
       (filters: InventoryMovementFilters = {}) =>
         Promise.resolve(
-          filters.type ? [] : movements,
+          filters.productId ? [] : movements,
         ),
     );
   });
@@ -98,21 +114,10 @@ describe("InventoryMovements - accesibilidad", () => {
     ).toBeInTheDocument();
   });
 
-  it("el filtro de tipo activo usa el verde suave, no el verde sólido de la acción principal", async () => {
-    const { user } = renderWithProviders(<InventoryMovements />);
-
-    await user.click(await screen.findByRole("button", { name: "Entradas" }));
-
-    const activeFilter = screen.getByRole("button", { name: "Entradas" });
-    expect(activeFilter).toHaveAttribute("aria-pressed", "true");
-    expect(activeFilter).toHaveClass("bg-secondary", "text-secondary-foreground");
-    expect(activeFilter).not.toHaveClass("bg-primary");
-  });
-
   it("anuncia «sin resultados» y tras «Limpiar filtros» el foco no cae en body", async () => {
     const { user } = renderWithProviders(<InventoryMovements />);
 
-    await user.click(await screen.findByRole("button", { name: "Entradas" }));
+    await filterByProduct(user);
     await waitFor(() =>
       expect(
         statusWithText("Sin movimientos con estos filtros"),
@@ -130,7 +135,7 @@ describe("InventoryMovements - accesibilidad", () => {
       ).not.toBeInTheDocument(),
     );
     expect(document.activeElement).not.toBe(document.body);
-    expect(screen.getByRole("heading", { name: "Filtros" })).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "Movimientos registrados" })).toHaveFocus();
   });
 
   it("Reintentar no se deshabilita, no relanza y al cargar enfoca la lista", async () => {
@@ -182,7 +187,7 @@ describe("InventoryMovements - accesibilidad", () => {
       let filteredCalls = 0;
       getInventoryMovements.mockImplementation(
         (filters: InventoryMovementFilters = {}) => {
-          if (!filters.type) return Promise.resolve(movements);
+          if (!filters.productId) return Promise.resolve(movements);
           filteredCalls += 1;
           return filteredCalls === 1
             ? Promise.reject(new Error("Fallo al filtrar"))
@@ -196,7 +201,7 @@ describe("InventoryMovements - accesibilidad", () => {
       failFilteredOnce(retry);
       const { user } = renderWithProviders(<InventoryMovements />);
 
-      await user.click(await screen.findByRole("button", { name: "Entradas" }));
+      await filterByProduct(user);
       const button = await screen.findByRole("button", { name: /reintentar/i });
       const alert = screen.getByRole("alert");
       expect(alert).toHaveTextContent("Fallo al filtrar");
@@ -211,6 +216,8 @@ describe("InventoryMovements - accesibilidad", () => {
       expect(
         screen.queryByRole("heading", { name: "Movimientos registrados" }),
       ).not.toBeInTheDocument();
+      // Nor the units of the previous filter above the error.
+      expect(screen.queryByText(/^Unidades:/)).not.toBeInTheDocument();
       expect(screen.getByRole("alert")).toBe(alert);
       expect(alert).toHaveTextContent("Fallo al filtrar");
 
@@ -233,7 +240,7 @@ describe("InventoryMovements - accesibilidad", () => {
       failFilteredOnce(retry);
       const { user } = renderWithProviders(<InventoryMovements />);
 
-      await user.click(await screen.findByRole("button", { name: "Entradas" }));
+      await filterByProduct(user);
       await user.click(await screen.findByRole("button", { name: /reintentar/i }));
 
       await act(async () => {
@@ -252,7 +259,7 @@ describe("InventoryMovements - accesibilidad", () => {
   it("tras limpiar filtros, los datos provisionales vacíos no muestran «Todavía no hay movimientos»", async () => {
     const { user, queryClient } = renderWithProviders(<InventoryMovements />);
 
-    await user.click(await screen.findByRole("button", { name: "Entradas" }));
+    await filterByProduct(user);
     await waitFor(() =>
       expect(statusWithText("Sin movimientos con estos filtros")).toBeDefined(),
     );
@@ -271,7 +278,7 @@ describe("InventoryMovements - accesibilidad", () => {
     await user.click(clearButtons[clearButtons.length - 1]);
 
     expect(screen.queryByText("Todavía no hay movimientos")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Filtros" })).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "Movimientos registrados" })).toHaveFocus();
 
     await act(async () => {
       unfiltered.resolve(movements);
@@ -321,28 +328,62 @@ describe("InventoryMovements - caracterización", () => {
       startDate: undefined,
       endDate: undefined,
     });
-    expect(screen.getByText("Registrados en total")).toBeInTheDocument();
-    expect(screen.getAllByText("+5").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Proteína whey")).toHaveLength(2);
+    expect(typeOptions()).toEqual([
+      "Todos 2",
+      "Entradas 1",
+      "Ventas 1",
+      "Ajustes 0",
+      "Cancelaciones 0",
+    ]);
+    expect(screen.getByText(/^Unidades:/)).toHaveTextContent(
+      "Unidades: +5 ingresadas · −2 descontadas",
+    );
+    expect(within(screen.getByRole("table")).getAllByText("Proteína whey")).toHaveLength(2);
   });
 
-  it("filtra por tipo, marca el botón activo y cambia el texto de totales", async () => {
+  it("filters by type without asking the server again", async () => {
     const { user } = renderWithProviders(<InventoryMovements />);
 
-    const sales = await screen.findByRole("button", { name: "Ventas" });
+    const sales = await screen.findByRole("button", { name: "Ventas 1" });
     await user.click(sales);
 
     expect(sales).toHaveAttribute("aria-pressed", "true");
-    await waitFor(() =>
-      expect(getInventoryMovements).toHaveBeenLastCalledWith(
-        expect.objectContaining({ type: "SALE" }),
-      ),
+    expect(screen.getAllByRole("row")).toHaveLength(2);
+    expect(screen.getByText(/^Unidades:/)).toHaveTextContent(
+      "Unidades: 0 ingresadas · −2 descontadas",
     );
-    await waitFor(() =>
-      expect(
-        screen.getByText("Con los filtros seleccionados"),
-      ).toBeInTheDocument(),
+    expect(typeOptions()[0]).toBe("Todos 2");
+    // «Todos» already undoes it: another button would push the list down.
+    expect(screen.queryByRole("button", { name: "Limpiar filtros" })).toBeNull();
+    expect(getInventoryMovements).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows type and date in one line under the product on phones", async () => {
+    renderWithProviders(<InventoryMovements />);
+    const table = await screen.findByRole("table");
+
+    const lines = [...table.querySelectorAll("[data-slot=row-movement]")].map(
+      (line) => line.textContent,
     );
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/^Venta · 13 mar 2026, /);
+    expect(lines[1]).toMatch(/^Entrada · 12 mar 2026, /);
+  });
+
+  it("reverses the order by date with a single button", async () => {
+    const { user } = renderWithProviders(<InventoryMovements />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Recientes, cambiar el orden" }),
+    );
+
+    expect(screen.getByRole("button", { name: "Antiguos, cambiar el orden" })).toBeInTheDocument();
+    expect(screen.getAllByRole("row")[1]).toHaveTextContent("+5");
+
+    // Sorted by another column, the button goes back to the newest first.
+    await user.click(screen.getByRole("button", { name: /^Producto/ }));
+    await user.click(screen.getByRole("button", { name: "Ordenar" }));
+    expect(screen.getByRole("button", { name: "Recientes, cambiar el orden" })).toBeInTheDocument();
   });
 
   it("filtra por producto", async () => {
@@ -403,10 +444,10 @@ describe("InventoryMovements - caracterización", () => {
   });
 
   it("pagina de 10 en 10 con 12 filas y vuelve a la página 1 al filtrar", async () => {
-    getInventoryMovements.mockImplementation(
-      (filters: InventoryMovementFilters = {}) =>
-        Promise.resolve(filters.type ? makeMovements(11) : makeMovements(12)),
-    );
+    getInventoryMovements.mockResolvedValue([
+      ...makeMovements(11),
+      { ...movements[1], id: "sale-1" },
+    ]);
     const { user } = renderWithProviders(<InventoryMovements />);
 
     await screen.findByRole("heading", { name: "Movimientos registrados" });
@@ -417,10 +458,8 @@ describe("InventoryMovements - caracterización", () => {
     expect(screen.getAllByRole("row")).toHaveLength(3);
     expect(rangeText()).toBe("Mostrando 11–12 de 12");
 
-    await user.click(screen.getByRole("button", { name: "Entradas" }));
-    await waitFor(() =>
-      expect(rangeText()).toBe("Mostrando 1–10 de 11"),
-    );
+    await user.click(screen.getByRole("button", { name: "Entradas 11" }));
+    expect(rangeText()).toBe("Mostrando 1–10 de 11");
   });
 
   it("sin movimientos y sin filtros muestra el vacío general sin la tabla", async () => {
@@ -433,17 +472,13 @@ describe("InventoryMovements - caracterización", () => {
     expect(
       screen.getByRole("link", { name: "Ir a productos" }),
     ).toHaveAttribute("href", "/productos");
-    expect(screen.queryByRole("heading", { name: "Filtros" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Filtrar por tipo" })).toBeNull();
   });
 
   it("sin resultados con filtros muestra el vacío filtrado con 'Limpiar filtros'", async () => {
-    getInventoryMovements.mockImplementation(
-      (filters: InventoryMovementFilters = {}) =>
-        Promise.resolve(filters.type ? [] : movements),
-    );
     const { user } = renderWithProviders(<InventoryMovements />);
 
-    await user.click(await screen.findByRole("button", { name: "Ajustes" }));
+    await user.click(await screen.findByRole("button", { name: "Ajustes 0" }));
     await waitFor(() =>
       expect(
         screen.getByText(
@@ -500,17 +535,16 @@ describe("InventoryMovements - sin red y recargas (pendientes 8 y 10)", () => {
     expect(statusWithText("Cargando…")).toBeUndefined();
   });
 
-  it("'Actualizando…' al recargar es solo visual (sin role=status) y la tabla queda ocupada", async () => {
+  it("al recargar la tabla queda ocupada, sin un anuncio aparte", async () => {
     const refetch = deferred<InventoryMovementSummary[]>();
     getInventoryMovements.mockResolvedValue(movements);
     const { user } = renderWithProviders(<InventoryMovements />);
 
-    await user.click(await screen.findByRole("button", { name: "Ventas" }));
+    await screen.findByRole("table");
     getInventoryMovements.mockImplementation(() => refetch.promise);
-    await user.click(screen.getByRole("button", { name: "Entradas" }));
+    await filterByProduct(user);
 
-    const updating = await screen.findByText("Actualizando…");
-    expect(updating.closest('[role="status"]')).toBeNull();
+    expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(
       document.querySelector('[data-slot="data-table"]'),
     ).toHaveAttribute("aria-busy", "true");

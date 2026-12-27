@@ -11,7 +11,7 @@ type ListRowLayout = "cards" | "rows";
 /** Overrides of the card styles of `Table` for the `rows` layout. */
 const denseClassNames = {
   body: "max-lg:block max-lg:p-0",
-  row: "group/row border-b border-border/60 max-lg:grid-cols-[minmax(0,1fr)_auto_auto] max-lg:items-center max-lg:gap-x-2 max-lg:gap-y-0 max-lg:rounded-none max-lg:bg-transparent max-lg:py-2 max-lg:pr-2 max-lg:pl-4 max-lg:ring-0 max-lg:active:bg-muted/60",
+  row: "group/row border-b border-border/60 lg:h-12 max-lg:grid-cols-[minmax(0,1fr)_auto_auto] max-lg:items-center max-lg:gap-x-2 max-lg:gap-y-0 max-lg:rounded-none max-lg:bg-transparent max-lg:py-2 max-lg:pr-2 max-lg:pl-4 max-lg:ring-0 max-lg:active:bg-muted/60",
   cell: "lg:py-1.5",
   highlight: "max-lg:self-start max-lg:pt-0.5",
   actions: "max-lg:order-3 max-lg:col-span-1 max-lg:mb-0",

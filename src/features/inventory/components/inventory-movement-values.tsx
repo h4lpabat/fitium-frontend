@@ -1,23 +1,17 @@
 import type { InventoryMovementType } from "@/features/inventory/types/inventory.type";
 import {
   formatQuantity,
-  inventoryMovementTypeLabels,
+  getInventoryMovementTypeLabel,
 } from "@/features/inventory/utils/inventory";
 import { Badge } from "@/shared/ui/atoms/badge";
 import { cn } from "@/shared/utils/utils";
-
-const UNKNOWN_MOVEMENT_TYPE_LABEL = "Otro movimiento";
 
 function InventoryMovementTypeBadge({
   type,
 }: {
   type: InventoryMovementType;
 }) {
-  // A code the backend adds later must never show up blank or raw.
-  // Own keys only: "constructor" or "toString" must not resolve to Object.prototype members.
-  const label = Object.hasOwn(inventoryMovementTypeLabels, type)
-    ? inventoryMovementTypeLabels[type]
-    : UNKNOWN_MOVEMENT_TYPE_LABEL;
+  const label = getInventoryMovementTypeLabel(type);
 
   if (type === "IN") {
     return <Badge variant="success">{label}</Badge>;

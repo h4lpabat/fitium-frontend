@@ -48,14 +48,14 @@ describe("useInventoryMovementsQuery", () => {
 
   it("fetches the movements with the filters under the filtered query key", async () => {
     getInventoryMovements.mockResolvedValue([movement]);
-    const { result, queryClient } = renderMovementsQuery({ type: "IN" });
+    const { result, queryClient } = renderMovementsQuery({ productId: "prod-1" });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(getInventoryMovements).toHaveBeenCalledWith({ type: "IN" });
+    expect(getInventoryMovements).toHaveBeenCalledWith({ productId: "prod-1" });
     expect(result.current.data).toEqual([movement]);
     expect(
-      queryClient.getQueryData(queryKeys.inventory.movements({ type: "IN" })),
+      queryClient.getQueryData(queryKeys.inventory.movements({ productId: "prod-1" })),
     ).toEqual([movement]);
   });
 
@@ -65,7 +65,7 @@ describe("useInventoryMovementsQuery", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     getInventoryMovements.mockImplementation(() => new Promise(() => {}));
-    rerender({ filters: { type: "IN" } });
+    rerender({ filters: { productId: "prod-1" } });
 
     await waitFor(() => expect(result.current.isPlaceholderData).toBe(true));
     expect(result.current.data).toEqual([movement]);

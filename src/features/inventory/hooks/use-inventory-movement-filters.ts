@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
+import { INVENTORY_MOVEMENTS_TITLE_ID } from "@/features/inventory/components/inventory-movement-heading-ids";
 import type {
   InventoryMovementFilters,
   InventoryMovementTypeFilter,
@@ -7,7 +8,11 @@ import type {
 import { toCalendarDate } from "@/features/inventory/utils/inventory";
 import { getInventoryMovementFilterSignature } from "@/features/inventory/utils/inventory-movement-list";
 
-/** Filter selections of the movements list and their API equivalent. */
+/**
+ * Filter selections of the movements list. Product and dates are asked to the
+ * server (`filters`); the type is applied on the loaded list, because its
+ * options show how many movements there are of every type.
+ */
 export function useInventoryMovementFilters() {
   const [productFilter, setProductFilter] = useState("all");
   const [typeFilter, setTypeFilter] =
@@ -18,18 +23,12 @@ export function useInventoryMovementFilters() {
   const filters = useMemo<InventoryMovementFilters>(
     () => ({
       productId: productFilter === "all" ? undefined : productFilter,
-      type: typeFilter === "all" ? undefined : typeFilter,
       startDate: startDate ? toCalendarDate(startDate) : undefined,
       endDate: endDate ? toCalendarDate(endDate) : undefined,
     }),
-    [productFilter, typeFilter, startDate, endDate],
+    [productFilter, startDate, endDate],
   );
-
-  const filterSignature = getInventoryMovementFilterSignature(filters);
-
-  const activeFilterCount = Object.values(filters).filter(Boolean).length;
-
-  const filtersHeadingRef = useRef<HTMLHeadingElement>(null);
+  const hasServerFilters = Object.values(filters).some(Boolean);
 
   function clearFilters() {
     setProductFilter("all");
@@ -37,8 +36,8 @@ export function useInventoryMovementFilters() {
     setStartDate(undefined);
     setEndDate(undefined);
     // The "Limpiar filtros" buttons unmount once no filter is active: move
-    // focus to the filters heading so it does not fall back to <body>.
-    filtersHeadingRef.current?.focus();
+    // focus to the list heading so it does not fall back to <body>.
+    document.getElementById(INVENTORY_MOVEMENTS_TITLE_ID)?.focus();
   }
 
   return {
@@ -51,10 +50,10 @@ export function useInventoryMovementFilters() {
     endDate,
     setEndDate,
     filters,
-    filterSignature,
-    activeFilterCount,
-    hasFilters: activeFilterCount > 0,
-    filtersHeadingRef,
+    filterSignature: getInventoryMovementFilterSignature(filters),
+    activeDateCount: [startDate, endDate].filter(Boolean).length,
+    hasServerFilters,
+    hasFilters: hasServerFilters || typeFilter !== "all",
     clearFilters,
   };
 }

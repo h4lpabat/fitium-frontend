@@ -60,7 +60,7 @@ type ListDataTableProps<
    * three separate blocks, with the title only for screen readers.
    */
   rowLayout?: ListRowLayout;
-  /** Only with `rows`: above the search, beside it from `lg` (e.g. figures that filter). */
+  /** Only with `rows`: above the search, beside it from `lg` if there is one (e.g. figures that filter). */
   summary?: ReactNode;
   className?: string;
 };
@@ -136,7 +136,7 @@ function ListDataTable<
       )}
     >
       {isCompact ? (
-        <div className={cn("grid gap-4", summary && "lg:grid-cols-2")}>
+        <div className={cn("grid gap-4", summary && search && "lg:grid-cols-2")}>
           {summary}
           <ListDataTableToolbar {...headerProps} actions={actions} />
         </div>

@@ -2,6 +2,7 @@ import type {
   InventoryMovementFilters,
   InventoryMovementRow,
   InventoryMovementSummary,
+  InventoryMovementTypeFilter,
 } from "@/features/inventory/types/inventory.type";
 
 const UNKNOWN_PRODUCT_NAME = "Producto no disponible";
@@ -15,6 +16,34 @@ export function toInventoryMovementRows(
     ...movement,
     productName:
       productsById.get(movement.productId)?.name ?? UNKNOWN_PRODUCT_NAME,
+  }));
+}
+
+const MOVEMENT_TYPE_FILTERS: Array<{
+  value: InventoryMovementTypeFilter;
+  label: string;
+}> = [
+  { value: "all", label: "Todos" },
+  { value: "IN", label: "Entradas" },
+  { value: "SALE", label: "Ventas" },
+  { value: "ADJUSTMENT", label: "Ajustes" },
+  { value: "CANCELLATION", label: "Cancelaciones" },
+];
+
+export function filterMovementsByType(
+  rows: InventoryMovementRow[],
+  typeFilter: InventoryMovementTypeFilter,
+): InventoryMovementRow[] {
+  return typeFilter === "all"
+    ? rows
+    : rows.filter((row) => row.type === typeFilter);
+}
+
+/** The figures of the list, which are also its type filter. */
+export function getMovementTypeOptions(rows: InventoryMovementRow[]) {
+  return MOVEMENT_TYPE_FILTERS.map((option) => ({
+    ...option,
+    count: filterMovementsByType(rows, option.value).length,
   }));
 }
 
@@ -42,7 +71,6 @@ export function getInventoryMovementFilterSignature(
 ): string {
   return [
     filters.productId ?? "",
-    filters.type ?? "",
     filters.startDate ?? "",
     filters.endDate ?? "",
   ].join("|");

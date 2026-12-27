@@ -1,6 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { INVENTORY_MOVEMENTS_TITLE_ID } from "@/features/inventory/components/inventory-movement-heading-ids";
+
 import { useInventoryMovementFilters } from "./use-inventory-movement-filters";
 
 describe("useInventoryMovementFilters", () => {
@@ -12,14 +14,12 @@ describe("useInventoryMovementFilters", () => {
     expect(result.current.startDate).toBeUndefined();
     expect(result.current.endDate).toBeUndefined();
     expect(result.current.hasFilters).toBe(false);
-    expect(result.current.activeFilterCount).toBe(0);
     expect(result.current.filters).toEqual({
       productId: undefined,
-      type: undefined,
       startDate: undefined,
       endDate: undefined,
     });
-    expect(result.current.filterSignature).toBe("|||");
+    expect(result.current.filterSignature).toBe("||");
   });
 
   it("maps the selections to API filters with calendar dates", () => {
@@ -33,16 +33,13 @@ describe("useInventoryMovementFilters", () => {
     });
 
     expect(result.current.hasFilters).toBe(true);
-    expect(result.current.activeFilterCount).toBe(4);
     expect(result.current.filters).toEqual({
       productId: "prod-1",
-      type: "SALE",
       startDate: "2026-03-01",
       endDate: "2026-03-31",
     });
-    expect(result.current.filterSignature).toBe(
-      "prod-1|SALE|2026-03-01|2026-03-31",
-    );
+    expect(result.current.filterSignature).toBe("prod-1|2026-03-01|2026-03-31");
+    expect(result.current.activeDateCount).toBe(2);
   });
 
   it("keeps the same filters object while the selections do not change", () => {
@@ -56,12 +53,23 @@ describe("useInventoryMovementFilters", () => {
     expect(result.current.filters).toBe(firstFilters);
   });
 
-  it("clears every filter and moves focus to the filters heading", () => {
+  it("leaves the type out of what is asked to the server", () => {
+    const { result } = renderHook(() => useInventoryMovementFilters());
+    const firstFilters = result.current.filters;
+
+    act(() => result.current.setTypeFilter("SALE"));
+
+    expect(result.current.filters).toBe(firstFilters);
+    expect(result.current.hasServerFilters).toBe(false);
+    expect(result.current.hasFilters).toBe(true);
+  });
+
+  it("clears every filter and moves focus to the list heading", () => {
     const { result } = renderHook(() => useInventoryMovementFilters());
     const heading = document.createElement("h2");
+    heading.id = INVENTORY_MOVEMENTS_TITLE_ID;
     heading.tabIndex = -1;
     document.body.appendChild(heading);
-    result.current.filtersHeadingRef.current = heading;
 
     act(() => {
       result.current.setProductFilter("prod-1");

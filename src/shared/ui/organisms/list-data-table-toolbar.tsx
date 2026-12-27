@@ -27,12 +27,12 @@ function ListDataTableToolbar({
   busy,
 }: ListDataTableToolbarProps) {
   return (
-    <header className="flex flex-wrap items-center gap-2">
+    <header className="relative flex flex-wrap items-center gap-2">
       <h2 {...headingProps} className="sr-only">
         {title}
       </h2>
-      <div className="relative min-w-0 flex-1">
-        {search ? (
+      {search ? (
+        <div className="relative min-w-0 flex-1">
           <TableSearchInput
             value={searchValue}
             onChange={onSearchChange}
@@ -40,17 +40,24 @@ function ListDataTableToolbar({
             placeholder={search.placeholder}
             className="sm:w-full"
           />
-        ) : null}
-        {busy ? (
-          // Visual only: TableStatus makes the announcement.
-          <Spinner
-            role="presentation"
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-3 my-auto size-4 text-muted-foreground"
-          />
-        ) : null}
-      </div>
+          {busy ? (
+            // Visual only, like the bar below: TableStatus makes the announcement.
+            <Spinner
+              role="presentation"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-3 my-auto size-4 text-muted-foreground"
+            />
+          ) : null}
+        </div>
+      ) : null}
       {actions}
+      {busy && !search ? (
+        // In the gap above the table, so nothing moves while it loads.
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 -bottom-2 h-0.5 animate-pulse rounded-full bg-primary"
+        />
+      ) : null}
     </header>
   );
 }

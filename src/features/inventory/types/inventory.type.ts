@@ -23,9 +23,9 @@ export type InventoryMovementRow = InventoryMovementSummary & {
 /** Movement type selected in the list filter; `"all"` means no type filter. */
 export type InventoryMovementTypeFilter = InventoryMovementType | "all";
 
+/** What is asked to the server; the type is filtered on the loaded list. */
 export type InventoryMovementFilters = {
   productId?: string;
-  type?: InventoryMovementType;
   startDate?: string;
   endDate?: string;
 };

@@ -69,15 +69,16 @@ describe("summarizeInventoryMovementTotals", () => {
 
 describe("getInventoryMovementFilterSignature", () => {
   it("joins every filter in a fixed order, leaving empty slots for missing ones", () => {
-    expect(getInventoryMovementFilterSignature({})).toBe("|||");
+    expect(getInventoryMovementFilterSignature({})).toBe("||");
     expect(
       getInventoryMovementFilterSignature({
         productId: "prod-1",
-        type: "SALE",
         startDate: "2026-03-01",
         endDate: "2026-03-31",
       }),
-    ).toBe("prod-1|SALE|2026-03-01|2026-03-31");
-    expect(getInventoryMovementFilterSignature({ type: "IN" })).toBe("|IN||");
+    ).toBe("prod-1|2026-03-01|2026-03-31");
+    expect(getInventoryMovementFilterSignature({ endDate: "2026-03-31" })).toBe(
+      "||2026-03-31",
+    );
   });
 });

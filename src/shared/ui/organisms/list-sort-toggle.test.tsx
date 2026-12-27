@@ -23,6 +23,9 @@ function Harness({ data = people }: { data?: typeof people }) {
   return (
     <>
       <ListSortToggle table={table} columnId="name" />
+      <button type="button" onClick={() => table.setSorting([])}>
+        Quitar orden
+      </button>
       <button type="button" onClick={() => table.setPageIndex(1)}>
         Segunda página
       </button>
@@ -49,6 +52,17 @@ describe("ListSortToggle", () => {
     expect(screen.getAllByRole("listitem")[0]).toHaveTextContent(sortedNames.at(-1)!);
 
     await user.click(screen.getByRole("button", { name: "Z–A, cambiar el orden" }));
+    expect(screen.getAllByRole("listitem")[0]).toHaveTextContent(sortedNames[0]);
+  });
+
+  it("does not claim an order while the list is sorted by something else", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Quitar orden" }));
+
+    await user.click(screen.getByRole("button", { name: "Ordenar" }));
+
+    expect(screen.getByRole("button", { name: "A–Z, cambiar el orden" })).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")[0]).toHaveTextContent(sortedNames[0]);
   });
 

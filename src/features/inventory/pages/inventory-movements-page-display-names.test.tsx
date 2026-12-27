@@ -67,7 +67,9 @@ describe("InventoryMovements - display names", () => {
 
     const table = await screen.findByRole("table");
     for (const label of ["Entrada", "Venta", "Ajuste", "Cancelación"]) {
+      // Badge of the column and second line of the phone row.
       expect(within(table).getByText(label)).toBeInTheDocument();
+      expect(within(table).getByText(new RegExp(`^${label} · `))).toBeInTheDocument();
     }
     for (const code of ["IN", "SALE", "ADJUSTMENT", "CANCELLATION"]) {
       expect(within(table).queryByText(code)).not.toBeInTheDocument();
