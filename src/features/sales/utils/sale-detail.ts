@@ -1,12 +1,10 @@
-import type { AuthUser } from "@/features/auth";
 import { parseApiDate } from "@/shared/utils/date";
-import { formatDisplayName, formatPersonName } from "@/shared/utils/display-text";
+import { formatDisplayName } from "@/shared/utils/display-text";
 
 import type {
   SaleItemOutput,
   SalePaymentOutput,
 } from "../api/sale-response";
-import { getShortId, getSaleUserFallbackName } from "./sale-list";
 
 const PAYMENT_METHOD_LABELS: Record<SalePaymentOutput["method"], string> = {
   CASH: "Efectivo",
@@ -22,24 +20,6 @@ export function getSaleRegisteredPaymentsAmount(
     (paidAmount, payment) => paidAmount + payment.amount,
     0,
   );
-}
-
-/**
- * Who served the sale. The backend exposes no users list: the session user is
- * shown by name, anyone else by the short id (same as the sales list).
- */
-export function getSaleAttendeeName(
-  userId: string,
-  currentUser: AuthUser | null,
-): string {
-  return currentUser?.id === userId
-    ? formatPersonName(currentUser.name)
-    : getSaleUserFallbackName(userId);
-}
-
-/** Short label of the cash register (registers have no sequential number). */
-export function getSaleCashRegisterLabel(cashRegisterId: string): string {
-  return `#${getShortId(cashRegisterId)}`;
 }
 
 export function getSalePaymentMethodLabel(

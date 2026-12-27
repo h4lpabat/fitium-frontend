@@ -1,16 +1,15 @@
 import { Ban } from "lucide-react";
 
-import { useAuthStore } from "@/features/auth";
 import { DateTimeStack, DetailItem } from "@/shared/ui";
 import { parseApiDate } from "@/shared/utils/date";
+import { formatPersonName } from "@/shared/utils/display-text";
 
 import type { SaleDetailOutput } from "../api/sale-response";
-import { getSaleAttendeeName } from "../utils/sale-detail";
 
 type SaleCancellationSectionProps = {
   sale: Pick<
     SaleDetailOutput,
-    "status" | "cancelledAt" | "cancelledById" | "cancellationReason"
+    "status" | "cancelledAt" | "cancelledByName" | "cancellationReason"
   >;
 };
 
@@ -20,8 +19,6 @@ function NotAvailable() {
 
 /** When, by whom and why a cancelled sale was cancelled (audit trail). */
 function SaleCancellationSection({ sale }: SaleCancellationSectionProps) {
-  const currentUser = useAuthStore((state) => state.user);
-
   if (sale.status !== "CANCELLED") {
     return null;
   }
@@ -60,8 +57,8 @@ function SaleCancellationSection({ sale }: SaleCancellationSectionProps) {
         <DetailItem
           label="Anulada por"
           value={
-            sale.cancelledById ? (
-              getSaleAttendeeName(sale.cancelledById, currentUser)
+            sale.cancelledByName ? (
+              formatPersonName(sale.cancelledByName)
             ) : (
               <NotAvailable />
             )

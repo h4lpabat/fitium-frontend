@@ -34,6 +34,7 @@ function buildRegisters(): CashRegisterHistoryItem[] {
     const isOpen = i === 25;
     rows.push({
       id: `c${pad(i)}`,
+      registerNumber: i,
       initialAmount: 50000 + i * 10000,
       openedAt: `2026-11-${pad(i)}T12:00:00Z`,
       status: isOpen ? "OPEN" : i === 24 ? undefined : "CLOSED",
@@ -57,7 +58,7 @@ function mockData(
   vi.mocked(getCashRegisters).mockResolvedValue(registers);
   vi.mocked(getOpenCashRegister).mockResolvedValue(
     openId
-      ? { id: openId, initialAmount: 1, openedAt: "2026-11-25T12:00:00Z" }
+      ? { id: openId, registerNumber: 25, initialAmount: 1, openedAt: "2026-11-25T12:00:00Z" }
       : null,
   );
 }
@@ -72,6 +73,17 @@ describe("CashRegisterHistory", () => {
   beforeEach(() => {
     vi.mocked(getCashRegisters).mockReset();
     vi.mocked(getOpenCashRegister).mockReset();
+  });
+
+  it.each(["C-0007", "c-7"])("finds a register by typing «%s»", async (text) => {
+    mockData();
+    const { user } = renderWithProviders(<CashRegisterHistory />);
+    await screen.findByRole("columnheader", { name: "Caja" });
+
+    await user.type(screen.getByRole("textbox"), text);
+
+    await waitFor(() => expect(dataRows()).toHaveLength(1));
+    expect(within(dataRows()[0]).getByText("C-0007")).toBeInTheDocument();
   });
 
   it("muestra el estado de carga", () => {
@@ -361,6 +373,7 @@ describe("CashRegisterHistory", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Detalle del turno",
     });
+    expect(within(dialog).getByText("C-0020")).toBeInTheDocument();
     expect(within(dialog).getByText("Estado del turno")).toBeInTheDocument();
     expect(within(dialog).getByText("Cerrada")).toBeInTheDocument();
     expect(within(dialog).getByText("Monto inicial")).toBeInTheDocument();

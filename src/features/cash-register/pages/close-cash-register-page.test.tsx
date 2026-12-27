@@ -35,6 +35,7 @@ function makeRegister(
 ): CashRegisterCloseDetail {
   return {
     id: "1",
+    registerNumber: 12,
     initialAmount: 100_000,
     openedAt: "2026-11-20T13:00:00.000Z",
     status: "OPEN",
@@ -48,6 +49,7 @@ function makeRegister(
 
 const closedResult: CashRegister = {
   id: "1",
+  registerNumber: 12,
   initialAmount: 100_000,
   openedAt: "2026-11-20T13:00:00.000Z",
 };
@@ -76,6 +78,15 @@ describe("CloseCashRegister", () => {
     getByIdMock.mockReset();
     closeMock.mockReset();
     closeMock.mockResolvedValue(closedResult);
+  });
+
+  it("names the register being closed", async () => {
+    getByIdMock.mockResolvedValue(makeRegister());
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Cerrar caja C-0012" }),
+    ).toBeInTheDocument();
   });
 
   it("pide confirmación aunque el conteo cuadre exacto y no cierra hasta confirmar", async () => {

@@ -53,6 +53,7 @@ function buildSummary(
     status: "OPEN",
     openedAt: "2026-11-21T13:00:00.000Z",
     closedAt: null,
+    registerNumber: 12,
     initialAmount: 100_000,
     paymentsByMethod,
     expectedCashNow: 100_000 + paymentsByMethod.CASH,

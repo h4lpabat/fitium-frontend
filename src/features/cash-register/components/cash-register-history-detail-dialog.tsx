@@ -9,6 +9,7 @@ import {
   getCashRegisterDifference,
   parseCashRegisterDate,
 } from "@/features/cash-register/utils/cash-register";
+import { formatCashRegisterNumber } from "@/features/cash-register/utils/cash-register-number";
 import { formatDateTime } from "@/shared/utils/format";
 
 type CashRegisterHistoryDetailDialogProps = {
@@ -57,6 +58,12 @@ function CashRegisterHistoryDetailDialog({
         </div>
       }
       items={[
+        {
+          label: "Caja",
+          value: register
+            ? formatCashRegisterNumber(register.registerNumber)
+            : "No disponible",
+        },
         {
           label: "Monto inicial",
           value: <CashRegisterAmount amount={register?.initialAmount} />,

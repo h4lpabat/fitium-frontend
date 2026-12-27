@@ -20,6 +20,9 @@ export function buildSaleDetailPayload(
     cancelledById: null,
     cancellationReason: null,
     saleNumber: 45,
+    cashRegisterNumber: 12,
+    userName: "Ana Pérez",
+    cancelledByName: null,
     items: [
       {
         id: "item-1",
@@ -88,6 +91,7 @@ export function buildCancelledSaleDetailPayload(
     status: "CANCELLED",
     cancelledAt: "2026-12-03T14:30:00.000Z",
     cancelledById: "user-1",
+    cancelledByName: "Ana Pérez",
     cancellationReason: "Cliente pidió la devolución",
     ...overrides,
   });

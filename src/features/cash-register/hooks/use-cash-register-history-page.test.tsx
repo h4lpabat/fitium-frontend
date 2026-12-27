@@ -20,6 +20,7 @@ vi.mock("@/features/cash-register/api/cash-register.api", () => ({
 
 const openRegister: CashRegisterHistoryItem = {
   id: "c03",
+  registerNumber: 12,
   initialAmount: 80_000,
   openedAt: "2026-11-03T12:00:00Z",
   status: "OPEN",
@@ -30,6 +31,7 @@ const openRegister: CashRegisterHistoryItem = {
 
 const registerWithoutStatus: CashRegisterHistoryItem = {
   id: "c02",
+  registerNumber: 12,
   initialAmount: 70_000,
   openedAt: "2026-11-02T12:00:00Z",
   closedAt: "2026-11-02T14:00:00Z",
@@ -39,6 +41,7 @@ const registerWithoutStatus: CashRegisterHistoryItem = {
 
 const closedRegister: CashRegisterHistoryItem = {
   id: "c01",
+  registerNumber: 12,
   initialAmount: 60_000,
   openedAt: "2026-11-01T12:00:00Z",
   status: "CLOSED",
@@ -77,6 +80,7 @@ describe("useCashRegisterHistoryPage", () => {
     ]);
     getOpenCashRegister.mockResolvedValue({
       id: "c03",
+      registerNumber: 12,
       initialAmount: 80_000,
       openedAt: "2026-11-03T12:00:00Z",
     });

@@ -1,4 +1,5 @@
 import {
+  formatCashRegisterNumber,
   parseCashRegisterDate,
   type CashRegisterHistoryItem,
 } from "@/features/cash-register";
@@ -25,20 +26,26 @@ const STATUS_OPTIONS: Array<{ value: SaleListStatusFilter; label: string }> = [
   { value: "CANCELLED", label: "Canceladas" },
 ];
 
+function getCashRegisterStatusLabel(
+  cashRegister: CashRegisterHistoryItem,
+): string | null {
+  if (cashRegister.status === "OPEN") return "Abierta";
+
+  return cashRegister.status === "CLOSED" || cashRegister.closedAt
+    ? "Cerrada"
+    : null;
+}
+
 function getCashRegisterLabel(cashRegister: CashRegisterHistoryItem): string {
   const openedAt = parseCashRegisterDate(cashRegister.openedAt);
-  const statusLabel =
-    cashRegister.status === "OPEN"
-      ? "Abierta"
-      : cashRegister.status === "CLOSED" || cashRegister.closedAt
-        ? "Cerrada"
-        : "Caja";
 
-  if (!openedAt) {
-    return `${statusLabel} · ${cashRegister.id.slice(0, 8)}`;
-  }
-
-  return `${formatDateTime(openedAt)} · ${statusLabel}`;
+  return [
+    formatCashRegisterNumber(cashRegister.registerNumber),
+    openedAt ? formatDateTime(openedAt) : null,
+    getCashRegisterStatusLabel(cashRegister),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 type CashRegisterFilterFieldProps = {

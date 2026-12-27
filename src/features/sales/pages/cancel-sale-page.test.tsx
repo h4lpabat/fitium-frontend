@@ -60,6 +60,7 @@ const cancelledSale = parseSaleDetailResponse(
 );
 const openRegister = {
   id: "cash-1",
+  registerNumber: 12,
   initialAmount: 100_000,
   openedAt: "2026-12-01T13:00:00.000Z",
 };

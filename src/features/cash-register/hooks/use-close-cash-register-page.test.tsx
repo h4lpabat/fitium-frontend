@@ -21,6 +21,7 @@ vi.mock("@/features/cash-register/api/cash-register.api", () => ({
 
 const openRegister: CashRegisterCloseDetail = {
   id: "7",
+  registerNumber: 12,
   initialAmount: 100_000,
   openedAt: "2026-11-20T13:00:00.000Z",
   status: "OPEN",
@@ -68,6 +69,7 @@ describe("useCloseCashRegisterPage", () => {
   it("treats invalid stored amounts as unavailable", async () => {
     getCashRegisterCloseDetail.mockResolvedValue({
       ...openRegister,
+      registerNumber: 12,
       initialAmount: -5,
       cashMovement: Number.NaN,
       expectedAmount: Number.NaN,
@@ -83,6 +85,7 @@ describe("useCloseCashRegisterPage", () => {
   it("shows the cash received during the shift as reported by the server", async () => {
     getCashRegisterCloseDetail.mockResolvedValue({
       ...openRegister,
+      registerNumber: 12,
       initialAmount: 100_000,
       cashMovement: 80_000,
       expectedAmount: 180_000,

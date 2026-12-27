@@ -84,6 +84,12 @@ export type SaleMembershipOutput = z.infer<typeof saleMembershipResponseSchema>;
 
 /** Full sale (`GET /sales/:id`, backend `SaleDetailOutput`). */
 const saleDetailResponseSchema = saleSummaryResponseSchema.extend({
+  /** Consecutive number of the register the sale was made in. */
+  cashRegisterNumber: z.number().int().positive(),
+  /** Raw name of who made the sale (formatted only for display). */
+  userName: z.string().min(1),
+  /** Raw name of who cancelled it; `null` if it is not cancelled. */
+  cancelledByName: z.string().nullable(),
   items: z.array(saleItemResponseSchema),
   payments: z.array(salePaymentResponseSchema),
   memberships: z.array(saleMembershipResponseSchema),

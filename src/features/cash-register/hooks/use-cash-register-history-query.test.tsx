@@ -17,6 +17,7 @@ vi.mock("@/features/cash-register/api/cash-register.api", () => ({ getCashRegist
 
 const closedRegister: CashRegisterHistoryItem = {
   id: "c01",
+  registerNumber: 12,
   initialAmount: 60_000,
   openedAt: "2026-11-01T12:00:00Z",
   status: "CLOSED",

@@ -3,3 +3,4 @@ export { useCashRegisterHistoryQuery } from "./hooks/use-cash-register-history-q
 export { useOpenCashRegisterQuery } from "./hooks/use-open-cash-register-query";
 export type { CashRegister, CashRegisterHistoryItem } from "./types/cash-register.type";
 export { parseCashRegisterDate } from "./utils/cash-register";
+export { formatCashRegisterNumber } from "./utils/cash-register-number";

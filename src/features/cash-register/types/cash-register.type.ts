@@ -9,6 +9,8 @@ export type CashRegisterStatus = "OPEN" | "CLOSED";
 
 export type CashRegister = {
   id: string;
+  /** Consecutive number, the same on every screen (shown as C-0012). */
+  registerNumber: number;
   initialAmount: number;
   openedAt: string;
 };
@@ -39,6 +41,7 @@ export type ClosedCashRegister = CashRegister & {
  */
 export type CashRegisterCloseDetail = {
   id: string;
+  registerNumber: number;
   status: CashRegisterStatus;
   openedAt: string;
   closedAt: string | null;

@@ -12,7 +12,7 @@ function buildCashRegister(
   openedAt: string,
   closedAt: string | null,
 ): CashRegisterHistoryItem {
-  return { id, initialAmount: 0, openedAt, closedAt };
+  return { id, registerNumber: 12, initialAmount: 0, openedAt, closedAt };
 }
 
 const sameDayRegister = buildCashRegister(

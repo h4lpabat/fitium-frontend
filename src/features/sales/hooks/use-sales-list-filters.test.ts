@@ -12,18 +12,21 @@ import { useSalesListFilters } from "./use-sales-list-filters";
 const cashRegisterHistory = [
   {
     id: "cash-a",
+    registerNumber: 12,
     initialAmount: 0,
     openedAt: "2026-12-10T13:00:00Z",
     closedAt: "2026-12-10T22:00:00Z",
   },
   {
     id: "cash-b",
+    registerNumber: 12,
     initialAmount: 0,
     openedAt: "2026-12-10T04:30:00Z",
     closedAt: "2026-12-10T15:00:00Z",
   },
   {
     id: "cash-c",
+    registerNumber: 12,
     initialAmount: 0,
     openedAt: "2026-12-08T14:00:00Z",
     closedAt: null,

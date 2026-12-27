@@ -69,7 +69,7 @@ export type SaleListTotals = {
 /** Value of the "all users" option of the user filter. */
 export const ALL_USERS = "all";
 
-/** Short readable id of a user or cash register, which have no number. */
+/** Short readable id of a user, who has no number. */
 export function getShortId(id: string): string {
   return id.slice(0, 8).toUpperCase();
 }

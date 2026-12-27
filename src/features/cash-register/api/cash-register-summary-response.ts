@@ -16,6 +16,8 @@ const countSchema = z.number().int().nonnegative();
  */
 const cashRegisterSummaryResponseSchema = z.object({
   id: z.string().min(1),
+  /** Consecutive number, the same on every screen (shown as C-0012). */
+  registerNumber: z.number().int().positive(),
   status: z.enum(["OPEN", "CLOSED"]),
   openedAt: isoDateTimeSchema,
   closedAt: isoDateTimeSchema.nullable(),

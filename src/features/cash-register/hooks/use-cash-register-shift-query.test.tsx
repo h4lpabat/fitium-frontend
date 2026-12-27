@@ -18,6 +18,7 @@ const SHIFT: CashRegisterShift = {
     status: "OPEN",
     openedAt: "2026-11-21T15:30:00.000Z",
     closedAt: null,
+    registerNumber: 12,
     initialAmount: 150_000,
     paymentsByMethod: { CASH: 50_000, CARD: 0, TRANSFER: 0 },
     expectedCashNow: 200_000,

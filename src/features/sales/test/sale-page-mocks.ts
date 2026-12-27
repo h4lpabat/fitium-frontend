@@ -4,6 +4,7 @@ import { OPEN_REGISTER_ID } from "./create-sale-fixtures";
 /** Test fixtures shared by the new sale and charge page tests. */
 export const openRegister = {
   id: OPEN_REGISTER_ID,
+  registerNumber: 12,
   initialAmount: 100_000,
   openedAt: "2026-12-09T13:00:00.000Z",
 };

@@ -27,6 +27,7 @@ const SUMMARY_PAYLOAD = {
   // 21 Nov 2026 at 21:30 in Bogota.
   openedAt: "2026-11-22T02:30:00.000Z",
   closedAt: null,
+  registerNumber: 12,
   initialAmount: 150_000,
   paymentsByMethod: { CASH: 50_000, CARD: 0, TRANSFER: 0 },
   expectedCashNow: 200_000,
@@ -117,6 +118,7 @@ describe("getCashRegisterCloseDetail", () => {
       status: "OPEN",
       openedAt: "2026-11-22T02:30:00.000Z",
       closedAt: null,
+      registerNumber: 12,
       initialAmount: 150_000,
       cashMovement: 50_000,
       expectedAmount: 200_000,

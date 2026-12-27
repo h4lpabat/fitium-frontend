@@ -1,4 +1,4 @@
-import { useAuthStore } from "@/features/auth";
+import { formatCashRegisterNumber } from "@/features/cash-register";
 import {
   Card,
   CardContent,
@@ -9,12 +9,9 @@ import {
   DetailItem,
 } from "@/shared/ui";
 import { parseApiDate } from "@/shared/utils/date";
+import { formatPersonName } from "@/shared/utils/display-text";
 
 import type { SaleDetailOutput } from "../api/sale-response";
-import {
-  getSaleAttendeeName,
-  getSaleCashRegisterLabel,
-} from "../utils/sale-detail";
 import { SaleCustomerValue } from "./sale-customer-value";
 import {
   SaleListPaymentTypeBadge,
@@ -27,7 +24,6 @@ type SaleSummaryCardProps = {
 
 /** Customer, date, attendee, register, payment type and status of a sale. */
 function SaleSummaryCard({ sale }: SaleSummaryCardProps) {
-  const currentUser = useAuthStore((state) => state.user);
   const createdAtDate = parseApiDate(sale.createdAt);
 
   return (
@@ -57,13 +53,13 @@ function SaleSummaryCard({ sale }: SaleSummaryCardProps) {
           />
           <DetailItem
             label="Atendió"
-            value={getSaleAttendeeName(sale.userId, currentUser)}
+            value={formatPersonName(sale.userName)}
           />
           <DetailItem
             label="Caja"
             value={
-              <span className="font-mono tabular-nums">
-                {getSaleCashRegisterLabel(sale.cashRegisterId)}
+              <span className="tabular-nums">
+                {formatCashRegisterNumber(sale.cashRegisterNumber)}
               </span>
             }
           />

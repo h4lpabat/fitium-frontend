@@ -11,6 +11,7 @@ import {
 import { CloseCashRegisterRegisterView } from "@/features/cash-register/components/close-cash-register-register-view";
 import { CloseCashRegisterSuccessState } from "@/features/cash-register/components/close-cash-register-success-state";
 import { getCloseCashRegisterLoadErrorMessage } from "@/features/cash-register/hooks/use-close-cash-register-detail-query";
+import { formatCashRegisterNumber } from "@/features/cash-register/utils/cash-register-number";
 import { useCloseCashRegisterPage } from "@/features/cash-register/hooks/use-close-cash-register-page";
 
 function CloseCashRegister() {
@@ -85,7 +86,11 @@ function CloseCashRegister() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Cerrar caja"
+        title={
+          query.data
+            ? `Cerrar caja ${formatCashRegisterNumber(query.data.registerNumber)}`
+            : "Cerrar caja"
+        }
         description="Verifica el efectivo físico antes de cerrar el turno."
       />
 

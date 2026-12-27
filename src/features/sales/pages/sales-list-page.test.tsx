@@ -75,6 +75,7 @@ const testCustomers = [
 
 const testCashRegister = {
   id: "cash-1",
+  registerNumber: 12,
   initialAmount: 0,
   openedAt: "2026-12-07T12:00:00.000Z",
   status: "OPEN" as const,
@@ -482,18 +483,21 @@ describe("SalesListPage", () => {
     getCashRegisters.mockResolvedValue([
       {
         id: "cash-a",
+        registerNumber: 12,
         initialAmount: 0,
         openedAt: "2026-12-10T13:00:00Z",
         closedAt: "2026-12-10T22:00:00Z",
       },
       {
         id: "cash-b",
+        registerNumber: 12,
         initialAmount: 0,
         openedAt: "2026-12-10T04:30:00Z",
         closedAt: "2026-12-10T15:00:00Z",
       },
       {
         id: "cash-c",
+        registerNumber: 12,
         initialAmount: 0,
         openedAt: "2026-12-08T14:00:00Z",
         closedAt: null,
@@ -507,8 +511,8 @@ describe("SalesListPage", () => {
     const options = await screen.findAllByRole("option");
     expect(options.map((option) => option.textContent)).toEqual([
       "Todas las cajas",
-      `${formatDateTime(new Date("2026-12-10T04:30:00Z"))} · Cerrada`,
-      `${formatDateTime(new Date("2026-12-08T14:00:00Z"))} · Caja`,
+      `C-0012 · ${formatDateTime(new Date("2026-12-10T04:30:00Z"))} · Cerrada`,
+      `C-0012 · ${formatDateTime(new Date("2026-12-08T14:00:00Z"))}`,
     ]);
   });
 
@@ -518,6 +522,7 @@ describe("SalesListPage", () => {
     getCashRegisters.mockResolvedValue([
       {
         id: "cash-b",
+        registerNumber: 12,
         initialAmount: 0,
         openedAt: "2026-12-10T04:30:00Z",
         closedAt: "2026-12-10T15:00:00Z",
@@ -529,7 +534,7 @@ describe("SalesListPage", () => {
     await user.click(screen.getByRole("combobox", { name: "Filtrar por caja" }));
     await user.click(
       await screen.findByRole("option", {
-        name: `${formatDateTime(new Date("2026-12-10T04:30:00Z"))} · Cerrada`,
+        name: `C-0012 · ${formatDateTime(new Date("2026-12-10T04:30:00Z"))} · Cerrada`,
       }),
     );
     await user.click(screen.getByRole("button", { name: /^Fecha / }));

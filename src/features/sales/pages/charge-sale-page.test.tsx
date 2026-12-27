@@ -65,7 +65,7 @@ vi.mock("sonner", async (importOriginal) => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() },
 }));
 
-const openRegister = { id: OPEN_REGISTER_ID, initialAmount: 100_000, openedAt: "2026-12-09T13:00:00.000Z" };
+const openRegister = { id: OPEN_REGISTER_ID, registerNumber: 12, initialAmount: 100_000, openedAt: "2026-12-09T13:00:00.000Z" };
 const lucia = { id: CUSTOMER_ID, firstName: "Lucía", lastName: "Gómez", email: null, phone: "3001234567", status: true };
 const water = buildProductEntry({ price: 3_000, stock: 10 });
 const monthlyPlan = buildPlanEntry({ price: 80_000 });

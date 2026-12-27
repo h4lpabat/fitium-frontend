@@ -22,6 +22,7 @@ vi.mock("@/features/cash-register/api/cash-register.api", async (importOriginal)
 
 const OPEN_REGISTER = {
   id: "caja-1",
+  registerNumber: 12,
   initialAmount: 150000,
   openedAt: "2026-11-21T15:30:00Z",
 };
@@ -32,6 +33,7 @@ const SHIFT: CashRegisterShift = {
     status: "OPEN",
     openedAt: "2026-11-21T15:30:00Z",
     closedAt: null,
+    registerNumber: 12,
     initialAmount: 150000,
     paymentsByMethod: { CASH: 50000, CARD: 0, TRANSFER: 30000 },
     expectedCashNow: 200000,
@@ -112,7 +114,7 @@ describe("CashRegister", () => {
     renderWithProviders(<CashRegister />);
 
     expect(await screen.findByText("Turno activo")).toBeInTheDocument();
-    expect(screen.getByText("La caja está abierta")).toBeInTheDocument();
+    expect(screen.getByText("La caja C-0012 está abierta")).toBeInTheDocument();
     expect(screen.getByText(/Abierta el /)).toBeInTheDocument();
     expect(await screen.findByText("Efectivo esperado")).toBeInTheDocument();
     expect(screen.getByText(/200\.000/)).toBeInTheDocument();

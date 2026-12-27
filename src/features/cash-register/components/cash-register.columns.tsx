@@ -9,6 +9,7 @@ import {
   CashRegisterStatusBadge,
 } from "@/features/cash-register/components/cash-register-values";
 import { Button } from "@/shared/ui";
+import { formatCashRegisterNumber } from "@/features/cash-register/utils/cash-register-number";
 import { DateTimeStack } from "@/shared/ui/atoms/date-time-stack";
 import {
   getCashRegisterDifference,
@@ -36,6 +37,18 @@ function renderDateCell(value?: string | null) {
 const cashRegisterColumns: Array<
   ColumnDef<typeof cashRegisterFeatures, CashRegisterHistoryRow>
 > = [
+  {
+    id: "registerNumber",
+    accessorKey: "registerNumber",
+    header: "Caja",
+    // Same order as «Apertura», which already sorts.
+    enableSorting: false,
+    cell: ({ row }) => (
+      <span className="font-medium whitespace-nowrap tabular-nums">
+        {formatCashRegisterNumber(row.original.registerNumber)}
+      </span>
+    ),
+  },
   {
     id: "openedAt",
     accessorFn: (row) => parseCashRegisterDate(row.openedAt)?.getTime() ?? 0,

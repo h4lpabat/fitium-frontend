@@ -24,6 +24,7 @@ vi.mock("sonner", () => ({
 
 const openedRegister: CashRegister = {
   id: "caja-1",
+  registerNumber: 12,
   initialAmount: 50_000,
   openedAt: "2026-11-21T15:30:00Z",
 };

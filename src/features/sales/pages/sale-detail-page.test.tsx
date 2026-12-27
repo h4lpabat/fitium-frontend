@@ -90,6 +90,7 @@ beforeEach(() => {
   getCustomerById.mockResolvedValue(customer);
   getOpenCashRegister.mockResolvedValue({
     id: "cash-1",
+    registerNumber: 12,
     initialAmount: 100_000,
     openedAt: "2026-12-01T13:00:00.000Z",
   });
@@ -125,6 +126,7 @@ describe("SaleDetailPage - cancel action", () => {
 
     resolveOpenRegister({
       id: "cash-1",
+      registerNumber: 12,
       initialAmount: 100_000,
       openedAt: "2026-12-01T13:00:00.000Z",
     });
@@ -188,6 +190,7 @@ describe("SaleDetailPage - register payment action", () => {
   it("offers «Registrar abono» for a pending installments sale while a register is open", async () => {
     getOpenCashRegister.mockResolvedValue({
       id: "cash-9",
+      registerNumber: 12,
       initialAmount: 100_000,
       openedAt: "2026-12-08T13:00:00.000Z",
     });
@@ -257,6 +260,24 @@ describe("SaleDetailPage - register payment action", () => {
 });
 
 describe("SaleDetailPage - success", () => {
+  it("names whoever made and cancelled the sale, not only the signed-in user", async () => {
+    getSaleById.mockResolvedValue(
+      parseSaleDetailResponse(
+        buildCancelledSaleDetailPayload({
+          userId: "user-2",
+          userName: "LUIS GÓMEZ",
+          cancelledById: "user-3",
+          cancelledByName: "carla ruiz",
+        }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText("Luis Gómez")).toBeInTheDocument();
+    expect(screen.getByText("Carla Ruiz")).toBeInTheDocument();
+    expect(screen.queryByText(/^Usuario /)).not.toBeInTheDocument();
+  });
+
   it("shows customer, attendee, register, lines, payments and totals", async () => {
     renderPage();
 
@@ -271,7 +292,7 @@ describe("SaleDetailPage - success", () => {
     ).toHaveAttribute("href", "/clientes/customer-1");
     expect(getCustomerById).toHaveBeenCalledWith("customer-1");
     expect(screen.getByText("Ana Pérez")).toBeInTheDocument();
-    expect(screen.getByText("#CASH-1")).toBeInTheDocument();
+    expect(screen.getByText("C-0012")).toBeInTheDocument();
     expect(screen.getByText("Abonos")).toBeInTheDocument();
     expect(screen.getByText("Pendiente")).toBeInTheDocument();
 

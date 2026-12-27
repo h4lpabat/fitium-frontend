@@ -7,6 +7,7 @@ import { CashRegisterShiftSkeleton } from "@/features/cash-register/components/c
 import { CashRegisterShiftTotals } from "@/features/cash-register/components/cash-register-shift-totals";
 import { useCashRegisterShiftQuery } from "@/features/cash-register/hooks/use-cash-register-shift-query";
 import type { CashRegister as CashRegisterRecord } from "@/features/cash-register/types/cash-register.type";
+import { formatCashRegisterNumber } from "@/features/cash-register/utils/cash-register-number";
 import { Badge, Button } from "@/shared/ui";
 import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
 import { parseApiDate } from "@/shared/utils/date";
@@ -32,7 +33,8 @@ function ActiveCashRegisterPanel({
           <Badge variant="success">Turno activo</Badge>
           <div className="space-y-1">
             <h2 className="text-xl font-semibold tracking-tight">
-              La caja está abierta
+              La caja {formatCashRegisterNumber(register.registerNumber)} está
+              abierta
             </h2>
             <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
               {openedAt

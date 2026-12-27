@@ -8,6 +8,7 @@ import {
   roundCurrency,
 } from "@/shared/utils/format";
 import { toSearchDateText } from "@/shared/utils/table/search-filter";
+import { formatCashRegisterNumber } from "@/features/cash-register/utils/cash-register-number";
 import type {
   CashRegisterHistoryItem,
   CashRegisterHistoryRow,
@@ -38,6 +39,9 @@ export function getCashRegisterSearchValue(register: CashRegisterHistoryRow) {
   const difference = getCashRegisterDifference(register);
 
   return [
+    formatCashRegisterNumber(register.registerNumber),
+    // Also without zeros: «C-12» finds C-0012.
+    `C-${register.registerNumber}`,
     openedAt ? formatDate(openedAt) : "",
     openedAt ? formatTime(openedAt) : "",
     openedAt ? formatDateTime(openedAt) : "",

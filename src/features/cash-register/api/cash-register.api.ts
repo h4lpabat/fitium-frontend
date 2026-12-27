@@ -72,6 +72,7 @@ export async function getCashRegisterCloseDetail(
 
   return {
     id: summary.id,
+    registerNumber: summary.registerNumber,
     status: summary.status,
     openedAt: summary.openedAt,
     closedAt: summary.closedAt,

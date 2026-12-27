@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import { parseSaleDetailResponse } from "../api/sale-response";
 import { buildSaleDetailPayload } from "../test/sale-detail-fixtures";
 import {
-  getSaleAttendeeName,
-  getSaleCashRegisterLabel,
   getSaleMembershipPlanName,
   getSalePaymentMethodLabel,
   getSaleRegisteredPaymentsAmount,
@@ -19,30 +17,15 @@ describe("sale-detail utils", () => {
     expect(getSaleRegisteredPaymentsAmount([])).toBe(0);
   });
 
-  it("names the session user and falls back to the short id for others", () => {
-    const currentUser = { id: "user-1", name: "Ana Pérez" };
-
-    expect(getSaleAttendeeName("user-1", currentUser)).toBe("Ana Pérez");
-    expect(getSaleAttendeeName("abcdef123456", currentUser)).toBe(
-      "Usuario ABCDEF12",
-    );
-    expect(getSaleAttendeeName("abcdef123456", null)).toBe("Usuario ABCDEF12");
-  });
-
-  it("shows the session user and the plan name in sentence case", () => {
+  it("shows the plan name in sentence case", () => {
     const shoutedSale = parseSaleDetailResponse(
       buildSaleDetailPayload({
         items: [{ ...buildSaleDetailPayload().items[1], description: "PLAN MENSUAL" }],
       }),
     );
 
-    expect(getSaleAttendeeName("user-1", { id: "user-1", name: "JUAN PÉREZ" })).toBe("Juan Pérez");
     expect(getSaleMembershipPlanName(shoutedSale.items, "plan-1")).toBe("Plan mensual");
     expect(getSaleMembershipPlanName(shoutedSale.items, "plan-unknown")).toBe("Plan de membresía");
-  });
-
-  it("labels the cash register with its short id", () => {
-    expect(getSaleCashRegisterLabel("cash1234abcd")).toBe("#CASH1234");
   });
 
   it("labels each payment method in Spanish", () => {

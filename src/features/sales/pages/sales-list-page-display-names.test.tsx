@@ -56,6 +56,7 @@ beforeEach(() => {
   getCashRegisters.mockResolvedValue([
     {
       id: "cash-1",
+      registerNumber: 12,
       initialAmount: 0,
       openedAt: "2026-12-07T12:00:00.000Z",
       status: "OPEN",
