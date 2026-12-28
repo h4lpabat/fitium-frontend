@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/shared/test/render";
@@ -32,12 +32,20 @@ const plan = {
   durationMonths: 1,
 };
 
-async function confirmDeactivation(
-  user: ReturnType<typeof renderWithProviders>["user"],
-) {
-  await user.click(
-    await screen.findByRole("button", { name: "Desactivar Mensual" }),
-  );
+type User = ReturnType<typeof renderWithProviders>["user"];
+
+/** Picks an option of the row menu; returns the button that opened it. */
+async function chooseRowAction(user: User, name: string, action: string) {
+  const menuButton = await screen.findByRole("button", {
+    name: `Más acciones para ${name}`,
+  });
+  await user.click(menuButton);
+  await user.click(await screen.findByRole("menuitem", { name: action }));
+  return menuButton;
+}
+
+async function confirmDeactivation(user: User) {
+  await chooseRowAction(user, "Mensual", "Desactivar");
   const dialog = await screen.findByRole("alertdialog");
   await user.click(screen.getByRole("button", { name: /^desactivar$/i }));
   return dialog;
@@ -50,8 +58,7 @@ describe("MembershipPlanList - activar", () => {
     changeStatusPlan.mockResolvedValue({ ...inactive, status: true });
     const { user } = renderWithProviders(<MembershipPlanList />);
 
-    const button = await screen.findByRole("button", { name: "Activar Anual" });
-    await user.click(button);
+    const button = await chooseRowAction(user, "Anual", "Activar");
     const dialog = await screen.findByRole("alertdialog", {
       name: "Activar plan",
     });
@@ -115,26 +122,26 @@ describe("MembershipPlanList - cambio de estado seguro", () => {
 
   it("mientras la lista se recarga, el botón de cambiar estado sigue habilitado (la pre-lectura protege)", async () => {
     getMembershipPlans.mockResolvedValue([plan]);
-    const { queryClient } = renderWithProviders(<MembershipPlanList />);
-    const button = await screen.findByRole("button", {
-      name: "Desactivar Mensual",
-    });
-    expect(button).toBeEnabled();
+    const { user, queryClient } = renderWithProviders(<MembershipPlanList />);
+    await screen.findByRole("table");
 
     getMembershipPlans.mockReturnValue(new Promise(() => {}));
     void queryClient.invalidateQueries({ queryKey: ["plans"] });
 
     await waitFor(() => expect(getMembershipPlans).toHaveBeenCalledTimes(2));
-    expect(
-      screen.getByRole("button", { name: "Desactivar Mensual" }),
-    ).toBeEnabled();
+    await user.click(
+      screen.getByRole("button", { name: "Más acciones para Mensual" }),
+    );
+    expect(screen.getByRole("menuitem", { name: "Desactivar" })).not.toHaveAttribute(
+      "aria-disabled",
+    );
   });
 
   it("tras confirmar con éxito, el foco vuelve al botón de la fila aunque la lista siga recargando", async () => {
     getMembershipPlans.mockResolvedValue([plan]);
     const { user } = renderWithProviders(<MembershipPlanList />);
     const button = await screen.findByRole("button", {
-      name: "Desactivar Mensual",
+      name: "Más acciones para Mensual",
     });
     // 1.ª lectura (pre-lectura) responde; la recarga posterior queda pendiente.
     getMembershipPlans
@@ -164,7 +171,7 @@ describe("MembershipPlanList - cambio de estado seguro", () => {
     expect(screen.getByRole("button", { name: "Cancelar" })).toBeEnabled();
     // La lista no se contamina con el error de la pre-lectura.
     expect(
-      screen.getByRole("button", { name: "Desactivar Mensual", hidden: true }),
+      screen.getByRole("button", { name: "Más acciones para Mensual", hidden: true }),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^desactivar$/i }));
@@ -177,7 +184,7 @@ describe("MembershipPlanList - cambio de estado seguro", () => {
     getMembershipPlans.mockRejectedValue(new Error("red caída"));
     const { user } = renderWithProviders(<MembershipPlanList />);
     const button = await screen.findByRole("button", {
-      name: "Desactivar Mensual",
+      name: "Más acciones para Mensual",
     });
 
     const dialog = await confirmDeactivation(user);
@@ -187,6 +194,31 @@ describe("MembershipPlanList - cambio de estado seguro", () => {
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
     await waitFor(() => expect(button).toHaveFocus());
     expect(changeStatusPlan).not.toHaveBeenCalled();
+  });
+});
+
+describe("MembershipPlanList - status change with a filter", () => {
+  it("moves the focus to the list when the reload removes the row from the filter", async () => {
+    vi.clearAllMocks();
+    const other = { ...plan, id: "plan-2", name: "Trimestral" };
+    let finishReload = (_plans: (typeof plan)[]) => {};
+    getMembershipPlans
+      .mockResolvedValueOnce([plan, other])
+      .mockResolvedValueOnce([plan, other])
+      .mockReturnValue(new Promise((resolve) => { finishReload = resolve; }));
+    changeStatusPlan.mockResolvedValue({ ...plan, status: false });
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    await user.click(await screen.findByRole("button", { name: "Activos 2" }));
+
+    await confirmDeactivation(user);
+    const menuButton = await screen.findByRole("button", {
+      name: "Más acciones para Mensual",
+    });
+    await waitFor(() => expect(menuButton).toHaveFocus());
+    await act(async () => finishReload([{ ...plan, status: false }, other]));
+
+    await waitFor(() => expect(menuButton).not.toBeInTheDocument());
+    expect(screen.getByRole("heading", { name: "Listado de planes" })).toHaveFocus();
   });
 });
 
@@ -200,9 +232,7 @@ describe("MembershipPlanList - textos nuevos del cambio de estado", () => {
     getMembershipPlans.mockResolvedValue([plan]);
     const { user } = renderWithProviders(<MembershipPlanList />);
 
-    await user.click(
-      await screen.findByRole("button", { name: "Desactivar Mensual" }),
-    );
+    await chooseRowAction(user, "Mensual", "Desactivar");
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent(
       "Dejará de aparecer al vender. Las membresías asociadas se conservan.",
@@ -224,9 +254,7 @@ describe("MembershipPlanList - textos nuevos del cambio de estado", () => {
     changeStatusPlan.mockResolvedValue(plan);
     const { user } = renderWithProviders(<MembershipPlanList />);
 
-    await user.click(
-      await screen.findByRole("button", { name: "Activar Mensual" }),
-    );
+    await chooseRowAction(user, "Mensual", "Activar");
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent(
       "Volverá a estar disponible para crear membresías.",
@@ -247,9 +275,7 @@ describe("MembershipPlanList - textos nuevos del cambio de estado", () => {
       .mockResolvedValue([plan]);
     const { user } = renderWithProviders(<MembershipPlanList />);
 
-    await user.click(
-      await screen.findByRole("button", { name: "Activar Mensual" }),
-    );
+    await chooseRowAction(user, "Mensual", "Activar");
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: /^activar$/i }));
 

@@ -1,10 +1,10 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Tag } from "lucide-react";
 
 import { formatDisplayName } from "@/shared/utils/display-text";
 import { createListFeatures } from "@/shared/utils/table/list-features";
-import { EditStatusRowActions } from "@/shared/ui/molecules/edit-status-row-actions";
-import { EntityNameCell } from "@/shared/ui/molecules/entity-name-cell";
+import { DenseNameButton } from "@/shared/ui/atoms/dense-name-button";
+import { DenseNameCell } from "@/shared/ui/molecules/dense-name-cell";
+import { EditStatusRowMenu } from "@/shared/ui/organisms/edit-status-row-menu";
 
 import type { MembershipPlan } from "../types/membership-plan";
 import { PlanPrice, PlanStatusBadge } from "./plan-values";
@@ -43,8 +43,20 @@ export const planColumns: Array<ColumnDef<typeof planFeatures, MembershipPlan>> 
       header: "Nombre",
       sortFn: (first, second) =>
         planCollator.compare(first.original.name, second.original.name),
-      cell: ({ row }) => (
-        <EntityNameCell icon={Tag} name={formatDisplayName(row.original.name)} />
+      cell: ({ row, table }) => (
+        <DenseNameCell
+          renderName={(className) => (
+            <DenseNameButton
+              name={formatDisplayName(row.original.name)}
+              onOpen={(trigger) =>
+                table.options.meta?.onEdit(row.original, trigger)
+              }
+              className={className}
+            />
+          )}
+          secondary={`${row.original.status ? "" : "Inactivo · "}${formatDuration(row.original)}`}
+          secondarySlot="row-duration"
+        />
       ),
       meta: { cardSlot: "title" },
     },
@@ -71,6 +83,7 @@ export const planColumns: Array<ColumnDef<typeof planFeatures, MembershipPlan>> 
           {formatDuration(row.original)}
         </span>
       ),
+      meta: { className: "max-lg:hidden" },
     },
     {
       id: "status",
@@ -78,15 +91,16 @@ export const planColumns: Array<ColumnDef<typeof planFeatures, MembershipPlan>> 
       header: "Estado",
       enableSorting: false,
       cell: ({ row }) => <PlanStatusBadge status={row.original.status} />,
+      meta: { className: "max-lg:hidden" },
     },
     {
       id: "actions",
       header: "Acciones",
       enableSorting: false,
       cell: ({ row, table }) => (
-        <EditStatusRowActions
+        <EditStatusRowMenu
           name={formatDisplayName(row.original.name)}
-          active={row.original.status}
+          isActive={row.original.status}
           onEdit={(trigger) => table.options.meta?.onEdit(row.original, trigger)}
           onToggleStatus={(trigger) =>
             table.options.meta?.onToggleStatus(row.original, trigger)

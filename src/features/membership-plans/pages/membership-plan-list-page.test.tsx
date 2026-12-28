@@ -66,11 +66,18 @@ function visibleNames() {
   return within(table)
     .getAllByRole("row")
     .slice(1)
-    .map((row) => within(row).getAllByRole("cell")[0].textContent);
+    .map((row) => within(row).getAllByRole("button")[0].textContent);
 }
 
-function statValue(label: string) {
-  return screen.getByText(label).nextElementSibling?.textContent;
+function getStatusFilter() {
+  return screen.getByRole("group", { name: "Filtrar por estado" });
+}
+
+/** The line under the name, the only secondary fact of a row on phones. */
+function secondaryLine(name: RegExp) {
+  return screen
+    .getByRole("row", { name })
+    .querySelector('[data-slot="row-duration"]')?.textContent;
 }
 
 async function openEditDialog() {
@@ -104,21 +111,23 @@ describe("MembershipPlanList - lista", () => {
     expect(
       await screen.findByRole("table", { name: "Listado de planes" }),
     ).toBeInTheDocument();
-    expect(visibleNames()).toEqual(["Mensual", "Anual", "Trimestral"]);
+    expect(visibleNames()).toEqual(["Anual", "Mensual", "Trimestral"]);
 
     const anual = screen.getByRole("row", { name: /Anual/ });
     expect(within(anual).getByText(/400\.000/)).toBeInTheDocument();
     expect(within(anual).getByText("Inactivo")).toBeInTheDocument();
     expect(
-      within(anual).getByRole("button", { name: "Activar Anual" }),
+      within(anual).getByRole("button", { name: "Más acciones para Anual" }),
     ).toBeInTheDocument();
     expect(
       within(anual).getByRole("button", { name: "Editar Anual" }),
     ).toBeInTheDocument();
 
-    expect(statValue("Total de planes")).toBe("3");
-    expect(statValue("Planes activos")).toBe("2");
-    expect(statValue("Planes inactivos")).toBe("1");
+    expect(
+      within(getStatusFilter())
+        .getAllByRole("button")
+        .map((option) => option.textContent),
+    ).toEqual(["Todos 3", "Activos 2", "Inactivos 1"]);
     expect(
       screen.getByRole("heading", { name: "Listado de planes" }),
     ).toBeInTheDocument();
@@ -130,12 +139,14 @@ describe("MembershipPlanList - lista", () => {
     await screen.findByRole("table");
 
     expect(
-      within(screen.getByRole("row", { name: /Trimestral/ })).getByText(
-        "3 meses",
-      ),
+      within(screen.getByRole("row", { name: /Trimestral/ })).getByRole("cell", {
+        name: "3 meses",
+      }),
     ).toBeInTheDocument();
     expect(
-      within(screen.getByRole("row", { name: /Anual/ })).getByText("12 meses"),
+      within(screen.getByRole("row", { name: /Anual/ })).getByRole("cell", {
+        name: "12 meses",
+      }),
     ).toBeInTheDocument();
   });
 
@@ -146,29 +157,107 @@ describe("MembershipPlanList - lista", () => {
     expect(await screen.findByText("Cargando planes")).toBeInTheDocument();
   });
 
-  it("ordena por nombre y por precio, sin volver al orden original", async () => {
+  it("empieza en orden alfabético y ordena por nombre, por precio o con un solo botón", async () => {
     const { user } = renderWithProviders(<MembershipPlanList />);
     await screen.findByRole("table");
-
-    const sortButton = screen.getByRole("button", { name: /^Nombre/ });
-    await user.click(sortButton);
-    expect(visibleNames()).toEqual(["Anual", "Mensual", "Trimestral"]);
     expect(screen.getByRole("columnheader", { name: /Nombre/ })).toHaveAttribute(
       "aria-sort",
       "ascending",
     );
 
-    await user.click(sortButton);
+    await user.click(screen.getByRole("button", { name: /^Nombre/ }));
     expect(visibleNames()).toEqual(["Trimestral", "Mensual", "Anual"]);
 
-    await user.click(sortButton);
-    expect(screen.getByRole("columnheader", { name: /Nombre/ })).toHaveAttribute(
-      "aria-sort",
-      "ascending",
-    );
+    await user.click(screen.getByRole("button", { name: "Z–A, cambiar el orden" }));
+    expect(visibleNames()).toEqual(["Anual", "Mensual", "Trimestral"]);
 
     await user.click(screen.getByRole("button", { name: /^Precio/ }));
     expect(visibleNames()).toEqual(["Mensual", "Trimestral", "Anual"]);
+  });
+
+  it("filters with the figures", async () => {
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    await screen.findByRole("table");
+
+    const inactiveOption = within(getStatusFilter()).getByRole("button", {
+      name: "Inactivos 1",
+    });
+    await user.click(inactiveOption);
+
+    expect(inactiveOption).toHaveAttribute("aria-pressed", "true");
+    expect(visibleNames()).toEqual(["Anual"]);
+  });
+
+  it("offers the way back when the filter and the search leave nothing", async () => {
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    await screen.findByRole("table");
+    await user.click(
+      within(getStatusFilter()).getByRole("button", { name: "Inactivos 1" }),
+    );
+    await user.type(screen.getByRole("textbox", { name: "Buscar planes" }), "zzz");
+
+    await user.click(screen.getByRole("button", { name: "Ver todos los planes" }));
+
+    expect(visibleNames()).toHaveLength(3);
+    expect(screen.getByRole("textbox", { name: "Buscar planes" })).toHaveValue("");
+    expect(screen.getByRole("heading", { name: "Listado de planes" })).toHaveFocus();
+  });
+
+  it("shows the duration under the name and says when the plan is inactive", async () => {
+    renderWithProviders(<MembershipPlanList />);
+    await screen.findByRole("table");
+
+    expect(secondaryLine(/Trimestral/)).toBe("3 meses");
+    expect(secondaryLine(/Anual/)).toBe("Inactivo · 12 meses");
+  });
+
+  it("opens the edit form from the plan name and returns the focus to it", async () => {
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const nameButton = await screen.findByRole("button", { name: "Mensual" });
+
+    await user.click(nameButton);
+    const dialog = await screen.findByRole("dialog", { name: "Editar plan" });
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(nameButton).toHaveFocus());
+  });
+
+  it("edits also from the row menu and returns the focus to its button", async () => {
+    const { user } = renderWithProviders(<MembershipPlanList />);
+    const menuButton = await screen.findByRole("button", {
+      name: "Más acciones para Mensual",
+    });
+
+    await user.click(menuButton);
+    await user.click(await screen.findByRole("menuitem", { name: "Editar" }));
+    const dialog = await screen.findByRole("dialog", { name: "Editar plan" });
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(menuButton).toHaveFocus());
+  });
+
+  it("explains an empty status when nothing was searched", async () => {
+    vi.mocked(getMembershipPlans).mockResolvedValue([plan]);
+    const { user } = renderWithProviders(<MembershipPlanList />);
+
+    await user.click(await screen.findByRole("button", { name: "Inactivos 0" }));
+
+    expect(screen.getByText("No hay planes en este estado.")).toBeInTheDocument();
+  });
+
+  it("keeps the chosen status after a failed reload", async () => {
+    const { user, queryClient } = renderWithProviders(<MembershipPlanList />);
+    await user.click(await screen.findByRole("button", { name: "Inactivos 1" }));
+
+    vi.mocked(getMembershipPlans).mockRejectedValueOnce(new Error("red caída"));
+    void queryClient.invalidateQueries({ queryKey: ["plans"] });
+    await screen.findByText("No pudimos cargar los planes");
+    await user.click(screen.getByRole("button", { name: /Reintentar/ }));
+
+    await screen.findByRole("table");
+    expect(visibleNames()).toEqual(["Anual"]);
   });
 
   it("busca por nombre y, sin coincidencias, muestra «Sin resultados»", async () => {
@@ -184,7 +273,9 @@ describe("MembershipPlanList - lista", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByText("Sin resultados")).toBeInTheDocument();
     expect(
-      screen.getByText("No hay planes que coincidan con la búsqueda."),
+      screen.getByText(
+        "No hay planes que coincidan con la búsqueda y el estado elegidos.",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -210,7 +301,7 @@ describe("MembershipPlanList - lista", () => {
     renderWithProviders(<MembershipPlanList />);
 
     expect(await screen.findByText("Todavía no hay planes")).toBeInTheDocument();
-    expect(screen.queryByText("Total de planes")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Filtrar por estado" })).toBeNull();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Nuevo plan" })).toBeInTheDocument();
   });
@@ -225,7 +316,7 @@ describe("MembershipPlanList - lista", () => {
     expect(
       screen.getByText("Revisa tu conexión e inténtalo de nuevo."),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Total de planes")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Filtrar por estado" })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: /Reintentar/ }));
 
@@ -531,17 +622,6 @@ describe("MembershipPlanList - comportamientos nuevos", () => {
     expect(rowText(/Mensual/)).toBe("1 mes");
     expect(rowText(/Quincenal/)).toBe("15 días");
     expect(rowText(/Diario/)).toBe("1 día");
-  });
-
-  it("corrige las erratas de los textos de la lista", async () => {
-    renderWithProviders(<MembershipPlanList />);
-    await screen.findByRole("table");
-
-    expect(
-      screen.getByText("Gestiona los planes disponibles para crear membresías."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Disponibles para vender")).toBeInTheDocument();
-    expect(screen.queryByText("Disponibles en inventario")).toBeNull();
   });
 
   it("corrige las erratas del estado vacío", async () => {

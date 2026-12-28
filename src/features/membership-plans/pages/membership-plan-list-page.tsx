@@ -5,12 +5,12 @@ import { PageHeader } from "@/shared/ui/atoms/page-header";
 import { QueryStateView } from "@/shared/ui/organisms/query-state-view";
 import { EmptyState } from "@/shared/ui/molecules/state-view";
 import { Button } from "@/shared/ui";
+import type { StatusFilter } from "@/shared/utils/status-filter";
 
 import { MembershipPlanTable } from "../components/membership-plan-table";
 import { PlanCreateDialog } from "../components/plan-create-dialog";
 import { PlanEditDialog } from "../components/plan-edit-dialog";
 import { PLAN_LIST_HEADING_ID } from "../components/plan-list-heading";
-import { PlanStats } from "../components/plan-stats";
 import { PlanStatusToggleDialog } from "../components/plan-status-toggle-dialog";
 import { getPlanListErrorMessage } from "../hooks/get-plan-list-error-message";
 import { usePlanListDialogs } from "../hooks/use-plan-list-dialogs";
@@ -18,6 +18,8 @@ import { usePlansQuery } from "../hooks/use-plans-query";
 
 function MembershipPlanList() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  // Kept here so it survives a failed reload of the list.
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const createButtonRef = useRef<HTMLButtonElement>(null);
 
   const plansQuery = usePlansQuery();
@@ -31,13 +33,14 @@ function MembershipPlanList() {
   } = usePlanListDialogs();
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <PageHeader
         title="Planes"
-        description="Organiza y clasifica los planes de tu negocio de forma eficiente."
+        isCompact
         action={
           <Button
             ref={createButtonRef}
+            size="sm"
             onClick={() => setIsCreateOpen(true)}
           >
             <Plus aria-hidden="true" />
@@ -69,14 +72,13 @@ function MembershipPlanList() {
         }
       >
         {(plans, { isRefreshing }) => (
-          <>
-            <PlanStats plans={plans} />
-            <MembershipPlanTable
-              plans={plans}
-              meta={tableMeta}
-              busy={isRefreshing}
-            />
-          </>
+          <MembershipPlanTable
+            plans={plans}
+            statusFilter={statusFilter}
+            onStatusFilterChange={setStatusFilter}
+            meta={tableMeta}
+            isBusy={isRefreshing}
+          />
         )}
       </QueryStateView>
 

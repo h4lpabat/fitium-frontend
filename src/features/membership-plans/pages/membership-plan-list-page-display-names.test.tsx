@@ -80,7 +80,7 @@ describe("MembershipPlanList - display names", () => {
     expect(within(table).queryByText("PLAN TRIMESTRAL")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Editar Plan trimestral" })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Desactivar Plan trimestral" }),
+      screen.getByRole("button", { name: "Más acciones para Plan trimestral" }),
     ).toBeInTheDocument();
   });
 
@@ -91,15 +91,16 @@ describe("MembershipPlanList - display names", () => {
     expect(within(table).getByText("Plan VIP")).toBeInTheDocument();
     expect(within(table).getByText("CrossFit")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Editar Plan VIP" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Activar CrossFit" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Más acciones para CrossFit" })).toBeInTheDocument();
   });
 
   it("shows the formatted name in the status toggle confirmation", async () => {
     const { user } = renderWithProviders(<MembershipPlanList />);
 
     await user.click(
-      await screen.findByRole("button", { name: "Desactivar Plan trimestral" }),
+      await screen.findByRole("button", { name: "Más acciones para Plan trimestral" }),
     );
+    await user.click(await screen.findByRole("menuitem", { name: "Desactivar" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Desactivar plan" });
 
     expect(dialog).toHaveTextContent("¿Seguro que deseas desactivar el plan «Plan trimestral»?");
