@@ -28,7 +28,7 @@ function ForgotPasswordPage() {
         description={
           isRequestSent
             ? undefined
-            : "Escribe el correo con el que entras a Fitium y te enviaremos un enlace."
+            : "Escribe el correo con el que entras a Fierki y te enviaremos un enlace."
         }
       />
 

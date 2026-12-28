@@ -130,6 +130,7 @@ describe("ChargeSalePage: current prices (I-3)", () => {
     expect(mocks.getProducts).toHaveBeenCalled();
     expect(within(getSummary()).getAllByText(money(7_000)).length).toBeGreaterThan(0);
     expect(within(getSummary()).queryByText(money(6_000))).not.toBeInTheDocument();
+    expect(within(getSummary()).getByText("Con los precios actuales.")).toBeInTheDocument();
   });
 
   it("lists every change and blocks charging until the cart is updated", async () => {

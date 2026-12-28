@@ -65,7 +65,7 @@ function ChargeSaleSummary({
           <div className="flex items-end justify-between gap-4 border-t border-border/60 pt-4">
             <div>
               <p className="text-sm font-medium">Total a cobrar</p>
-              <p className="text-xs text-muted-foreground">Con los precios actuales del servidor.</p>
+              <p className="text-xs text-muted-foreground">Con los precios actuales.</p>
             </div>
             <MoneyAmount amount={chargeForm.total} className="text-2xl font-semibold tracking-tight" />
           </div>

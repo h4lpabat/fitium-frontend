@@ -32,7 +32,7 @@ function Dashboard() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Dashboard"
+        title="Inicio"
         description={buildPageDescription(greeting)}
         action={
           <Button asChild>

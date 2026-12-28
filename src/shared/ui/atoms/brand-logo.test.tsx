@@ -7,8 +7,8 @@ describe("BrandLogo", () => {
   it("is announced once, as an image named after the product", () => {
     render(<BrandLogo />);
 
-    expect(screen.getAllByRole("img", { name: "Fitium" })).toHaveLength(1);
-    expect(screen.queryByText("Fitium")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: "Fierki" })).toHaveLength(1);
+    expect(screen.queryByText("Fierki")).not.toBeInTheDocument();
   });
 
   it("draws the name in the text colour, so it reads on light and dark", () => {
@@ -22,6 +22,6 @@ describe("BrandLogo", () => {
   it("accepts extra classes", () => {
     render(<BrandLogo className="h-10" />);
 
-    expect(screen.getByRole("img", { name: "Fitium" })).toHaveClass("h-10");
+    expect(screen.getByRole("img", { name: "Fierki" })).toHaveClass("h-10");
   });
 });

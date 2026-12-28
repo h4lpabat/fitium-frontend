@@ -1,11 +1,11 @@
 import { useEffect } from "react";
 
-const APP_NAME = "Fitium";
+const APP_NAME = "Fierki";
 
 /**
  * Mantiene el título de la ventana sincronizado con la vista actual.
  * Los lectores de pantalla y la ventana de Tauri reciben un título único
- * por pantalla en lugar de mostrar siempre "Fitium".
+ * por pantalla en lugar de mostrar siempre "Fierki".
  */
 function useDocumentTitle(title?: string) {
   useEffect(() => {

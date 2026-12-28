@@ -309,7 +309,7 @@ describe("Login: page structure", () => {
   it("shows the brand in the page header", () => {
     renderWithProviders(<Login />);
 
-    const brand = screen.getByRole("img", { name: "Fitium" });
+    const brand = screen.getByRole("img", { name: "Fierki" });
     expect(brand.closest("header")).not.toBeNull();
     expect(screen.getByRole("main")).not.toContainElement(brand);
   });

@@ -12,7 +12,7 @@ The owner of a small gym in Colombia, who runs the whole operation alone: opens 
 
 ## Product Purpose
 
-Fitium is the gym's management system: cash register shifts, sales, products and inventory, membership plans, memberships and members. Success means the owner can charge, register and check the day's money in seconds, without training, and trust that the numbers are right.
+Fierki is the gym's management system: cash register shifts, sales, products and inventory, membership plans, memberships and members. Success means the owner can charge, register and check the day's money in seconds, without training, and trust that the numbers are right.
 
 ## Operating Context
 
@@ -31,7 +31,7 @@ Fitium is the gym's management system: cash register shifts, sales, products and
 
 ## Brand Commitments
 
-- Name: Fitium.
+- Name: Fierki.
 - Brand direction chosen by the owner on 2026-12-04: "Terminal verde" (electric green on charcoal, pink as a rare detail), inspired by HTTPie. Replaces the previous warm orange/ember identity.
 
 ## Evidence on Hand

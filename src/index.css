@@ -4,7 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ------------------------------------------------------------------
-   Fitium · tokens — "Terminal verde"
+   Fierki · tokens — "Terminal verde"
    Electric green on charcoal; pink only as a rare detail.
    Dark is the default mode. No loose colors in components:
    use these tokens.
@@ -243,7 +243,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Notificaciones Sonner alineadas con los tokens de Fitium. */
+/* Notificaciones Sonner alineadas con los tokens de Fierki. */
 :root [data-sonner-toaster][data-sonner-theme] {
   --border-radius: var(--radius);
 

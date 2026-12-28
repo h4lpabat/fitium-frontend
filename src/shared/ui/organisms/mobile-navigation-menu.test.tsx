@@ -53,7 +53,7 @@ describe("MobileNavigationMenu", () => {
     expect(
       menu.getAllByRole("link").map((link) => link.textContent),
     ).toEqual([
-      "Dashboard",
+      "Inicio",
       "Caja",
       "Ventas",
       "Membresías",

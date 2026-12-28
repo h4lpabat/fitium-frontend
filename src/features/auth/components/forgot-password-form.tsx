@@ -40,7 +40,7 @@ function ForgotPasswordForm({
                 {...field}
                 type="email"
                 autoComplete="email"
-                placeholder="tu@fitium.app"
+                placeholder="tu@correo.com"
                 readOnly={isPending}
                 autoFocus
                 {...register("email")}

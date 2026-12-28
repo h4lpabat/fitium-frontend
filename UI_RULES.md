@@ -1,4 +1,4 @@
-# Reglas de interfaz · Fitium
+# Reglas de interfaz · Fierki
 
 > **Fuente de verdad visual del proyecto.**
 > Todo componente, página o contenido nuevo debe seguir estas reglas. Si algo no está cubierto aquí, se resuelve reutilizando los tokens y patrones existentes de `src/index.css` y `src/components/ui`, no inventando estilos nuevos.
@@ -22,7 +22,7 @@
 | Archivo | Rol |
 | --- | --- |
 | `src/index.css` | Tokens de color, tipografía, radios, sombras, fondo y utilidades del sistema. |
-| `src/components/ui/*` | Primitivos shadcn/ui ya adaptados a Fitium. |
+| `src/components/ui/*` | Primitivos shadcn/ui ya adaptados a Fierki. |
 | `src/components/page-header.tsx` | Cabecera estándar de página. |
 | `src/components/stat-card.tsx` | Tarjeta de métrica estándar. |
 | `src/lib/utils.ts` | Utilidad `cn()` para combinar clases. |
@@ -293,7 +293,7 @@ Usa siempre `PageHeader`:
 
 ### 7.9 Moneda
 
-- Fitium opera únicamente en pesos colombianos (COP), sin centavos.
+- Fierki opera únicamente en pesos colombianos (COP), sin centavos.
 - Todo importe visible se formatea con `formatCurrency` de `src/lib/format.ts`. Para diferencias usa `formatSignedCurrency`.
 - No dupliques `Intl.NumberFormat` ni antepongas `$` manualmente en el JSX; el formateador ya incluye el símbolo.
 - Los inputs monetarios usan `type="number"`, `inputMode="numeric"`, `step="1"` y validación de entero. No aceptes decimales.

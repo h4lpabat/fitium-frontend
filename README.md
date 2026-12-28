@@ -1,6 +1,6 @@
 # frontend-fitium
 
-Frontend de Fitium construido con **Vite**, **React + TypeScript**, **Tailwind CSS**, **shadcn/ui** y **Tauri**.
+Frontend de Fierki construido con **Vite**, **React + TypeScript**, **Tailwind CSS**, **shadcn/ui** y **Tauri**.
 
 ## Requisitos
 

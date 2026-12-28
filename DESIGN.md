@@ -1,5 +1,5 @@
 ---
-name: Fitium
+name: Fierki
 description: Gym management app — "Terminal verde": electric green on charcoal, dark by default.
 colors:
   primary: "#4ade80"
@@ -92,7 +92,7 @@ components:
     rounded: "{rounded.2xl}"
 ---
 
-# Fitium design system — "Terminal verde"
+# Fierki design system — "Terminal verde"
 
 ## Overview
 

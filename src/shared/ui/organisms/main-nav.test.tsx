@@ -41,7 +41,7 @@ describe("MainNav", () => {
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Inicio" })).not.toHaveAttribute(
       "aria-current",
     );
   });

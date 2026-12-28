@@ -21,7 +21,7 @@ type NavigationItem = {
 };
 
 const primaryNavigation: NavigationItem[] = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/", label: "Inicio", icon: LayoutDashboard, end: true },
   { to: "/cajas", label: "Caja", icon: Wallet, aliases: ["/abrir", "/cerrar"] },
   { to: "/ventas", label: "Ventas", icon: ReceiptText },
   { to: "/membresias", label: "Membresías", icon: CreditCard },

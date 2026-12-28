@@ -11,7 +11,7 @@ import {
 
 const exactItem: NavigationItem = {
   to: "/",
-  label: "Dashboard",
+  label: "Inicio",
   icon: LayoutDashboard,
   end: true,
 };

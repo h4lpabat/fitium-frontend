@@ -28,10 +28,10 @@ describe("ForgotPasswordPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Escribe el correo con el que entras a Fitium y te enviaremos un enlace.",
+        "Escribe el correo con el que entras a Fierki y te enviaremos un enlace.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Fitium" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Fierki" })).toBeInTheDocument();
   });
 
   it("replaces the form with the neutral message and sends only once", async () => {

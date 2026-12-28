@@ -24,7 +24,7 @@ const timeFormatter = new Intl.DateTimeFormat("es-ES", {
 /**
  * Formato único de moneda del proyecto.
  *
- * Fitium opera únicamente en pesos colombianos (COP), que no usan centavos.
+ * Fierki opera únicamente en pesos colombianos (COP), que no usan centavos.
  * Todos los importes se redondean a pesos enteros antes de mostrarse.
  */
 const currencyFormatter = new Intl.NumberFormat("es-CO", {

@@ -96,7 +96,7 @@ function AppLayout({ accountSession }: AppLayoutProps) {
 
       <footer className="px-4 sm:px-6 pb-8 text-sm text-muted-foreground">
         <div className="mx-auto w-full max-w-6xl">
-          Fitium · Gestión integral del gimnasio
+          Fierki · Gestión integral del gimnasio
         </div>
       </footer>
     </div>
